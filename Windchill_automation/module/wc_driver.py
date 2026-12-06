@@ -1,7 +1,7 @@
 """
 wc_driver.py — Selenium Edge driver management for Windchill environments.
 
-Supports TEST, QA, DEVA and PROD out of the box via set_environment(), plus any number
+Supports TEST and PROD out of the box via set_environment(), plus any number
 of additional environments registered at runtime (see add_environment() /
 seed_default_environments()) and persisted to
 data/preferences/windchill_automation_preferences.json so they survive a restart.
@@ -22,11 +22,8 @@ import os
 import re
 import subprocess
 import time
-import urllib.request
 
 from common.utils.windchill_env import BUILTIN_ENVIRONMENTS, DEFAULT_ENV_SEED
-from common.tracker_timing_preferences import tracker_timing
-from common.config import ENV as OPS_ENV
 
 # ── Environment registry ──────────────────────────────────────────────────────
 #
@@ -46,7 +43,7 @@ def _slugify(name: str) -> str:
 
 def _next_debug_port() -> int:
     used = {cfg["debug_port"] for cfg in ENVIRONMENTS.values()}
-    port = 9228
+    port = 9226
     while port in used:
         port += 1
     return port
@@ -216,58 +213,6 @@ def get_active_environment() -> dict:
     }
 
 
-def recover_surviving_window(driver, steps=None) -> str:
-    """Rebind Selenium when a Windchill wizard closed its current tab.
-
-    Windchill's ``Submit Later`` flow closes the named wizard window.  Edge
-    can leave Selenium's current handle pointing at that closed web view even
-    though the original search/product tab is still alive.  Probe the current
-    view first, then select the newest surviving handle that accepts commands.
-    """
-    # Edge can briefly answer ``current_url`` for a web view that has already
-    # disappeared.  Treat the current view as usable only while its handle is
-    # still present in the browser's live handle list.
-    try:
-        current = driver.current_window_handle
-        handles = list(driver.window_handles)
-        if current in handles:
-            _ = driver.current_url
-            return current
-    except Exception:
-        handles = []
-
-    last_error = None
-    try:
-        handles = list(driver.window_handles)
-    except Exception as exc:
-        handles = []
-        last_error = exc
-    for handle in reversed(handles):
-        try:
-            driver.switch_to.window(handle)
-            _ = driver.current_url
-            if steps is not None:
-                steps.append("Recovered the surviving Windchill tab after the wizard closed")
-            return handle
-        except Exception as exc:
-            last_error = exc
-
-    # If Submit Later closed the only tracked web view, create a clean tab in
-    # the same Edge session.  The caller will navigate it to the active
-    # environment's Windchill URL immediately afterwards.
-    try:
-        driver.switch_to.new_window("tab")
-        handle = driver.current_window_handle
-        if steps is not None:
-            steps.append("Opened a new Windchill tab after the wizard closed")
-        return handle
-    except Exception as exc:
-        last_error = exc
-
-    detail = f": {last_error}" if last_error else ""
-    raise RuntimeError(f"Could not reuse or open a Windchill browser tab{detail}")
-
-
 # ── Edge management ───────────────────────────────────────────────────────────
 
 def _edge_exe():
@@ -278,39 +223,6 @@ def _edge_exe():
         if os.path.exists(path):
             return path
     return None
-
-
-def debug_port_ready(timeout: float = 1.0) -> bool:
-    """Return quickly when the active environment's Edge debug endpoint is usable."""
-    try:
-        with urllib.request.urlopen(
-            f"http://127.0.0.1:{DEBUG_PORT}/json/version", timeout=timeout
-        ) as response:
-            return response.status == 200
-    except Exception:
-        return False
-
-
-def _collapse_duplicate_windchill_tabs():
-    """Keep one active Windchill tab after a fresh profile launch."""
-    driver = build_driver()
-    active = driver.current_window_handle
-    expected_host = re.sub(r"^https?://", "", TEST_WC_BASE).split("/", 1)[0].casefold()
-    matching = []
-    for handle in driver.window_handles:
-        driver.switch_to.window(handle)
-        host = re.sub(r"^https?://", "", driver.current_url).split("/", 1)[0].casefold()
-        if host == expected_host:
-            matching.append(handle)
-    if len(matching) < 2:
-        return
-    keep = active if active in matching else matching[-1]
-    for handle in matching:
-        if handle == keep:
-            continue
-        driver.switch_to.window(handle)
-        driver.close()
-    driver.switch_to.window(keep)
 
 
 def launch_edge(environment: str = None) -> dict:
@@ -339,88 +251,22 @@ def launch_edge(environment: str = None) -> dict:
         "--new-window",
         "--auth-server-whitelist=*.volvo.net",
         "--auth-negotiate-delegate-whitelist=*.volvo.net",
-        "about:blank",
+        f"{TEST_WC_BASE}/app/",
     ])
-    edge_launch_timeout = tracker_timing("windchill_automation", "edge_launch_timeout")
-    deadline = time.time() + edge_launch_timeout
-    while time.time() < deadline:
-        try:
-            with urllib.request.urlopen(
-                f"http://127.0.0.1:{DEBUG_PORT}/json/version", timeout=1
-            ):
-                break
-        except Exception:
-            time.sleep(0.5)
-    else:
-        return {"success": False, "message": f"Edge debug port {DEBUG_PORT} did not start"}
-
-    try:
-        from windchill_monitoring.module.windchill_credentials import (
-            authenticate_http_challenge,
-        )
-        authenticated = authenticate_http_challenge(
-            DEBUG_PORT,
-            timeout=tracker_timing("windchill_automation", "authentication_timeout"),
-            navigate_url=f"{TEST_WC_BASE}/app/",
-        )
-    except Exception as exc:
-        return {
-            "success": False,
-            "environment": _active_env,
-            "message": f"Saved Windchill credential authentication failed: {exc}",
-        }
-    if not authenticated:
-        return {
-            "success": False,
-            "environment": _active_env,
-            "message": (
-                "No saved Windchill credential was available for automatic "
-                f"authentication on {TEST_WC_BASE}."
-            ),
-        }
-    # Edge may restore the previous profile tab in addition to the page target
-    # used for authentication. Normalize the fresh launch to one Windchill tab
-    # so Selenium cannot attach to a stale duplicate.
-    _collapse_duplicate_windchill_tabs()
+    time.sleep(4)
     return {
         "success":     True,
         "environment": _active_env,
         "message": (
             f"Edge launched for {_active_env} Windchill on debug port {DEBUG_PORT} "
-            f"(profile: {_USER_DATA_DIR}) and authenticated with the saved "
-            "OPS Platform Windchill credential."
+            f"(profile: {_USER_DATA_DIR}). "
+            "Log in, then click Test Connection."
         ),
     }
 
 
 def build_driver():
     """Attach Selenium to the running Edge session on the active environment's debug port."""
-    if not debug_port_ready(timeout=2):
-        raise RuntimeError(
-            f"Edge debug port {DEBUG_PORT} is not available for {_active_env}. "
-            "Launch Edge for this environment and sign in if prompted."
-        )
-    # A reusable Edge profile may already be stopped at Chromium's native
-    # HTTP-auth dialog. Selenium cannot see or operate that browser chrome, so
-    # install the DevTools auth handler and reload the target before attaching.
-    # This also refreshes credentials changed in OPS Platform without requiring
-    # the operator to close and relaunch Edge.
-    from windchill_monitoring.module.windchill_credentials import (
-        authenticate_http_challenge,
-    )
-    try:
-        authenticated = authenticate_http_challenge(
-            DEBUG_PORT,
-            timeout=tracker_timing("windchill_automation", "authentication_timeout"),
-            navigate_url=f"{TEST_WC_BASE}/app/",
-        )
-    except Exception as exc:
-        raise RuntimeError(f"Saved Windchill credential authentication failed: {exc}") from exc
-    if not authenticated:
-        raise RuntimeError(
-            "No saved Windchill credential was available for automatic "
-            f"authentication on {TEST_WC_BASE}."
-        )
     from selenium import webdriver
     from selenium.webdriver.edge.options import Options
 
@@ -429,15 +275,6 @@ def build_driver():
     opts.add_experimental_option("debuggerAddress", f"127.0.0.1:{DEBUG_PORT}")
     driver = webdriver.Edge(options=opts)
     driver.set_page_load_timeout(30)
-    # DCN automation uses its own Edge profiles/ports, so the monitoring
-    # module's banner worker does not cover these tabs. Inject immediately in
-    # the attached tab and keep a worker alive for refreshes and wizard popups.
-    from common.utils.edge_banner import banner_script, ensure_banner_worker
-    try:
-        driver.execute_script(banner_script(OPS_ENV, DEBUG_PORT, _active_env))
-    except Exception:
-        pass
-    ensure_banner_worker(DEBUG_PORT, OPS_ENV, _active_env)
     return driver
 
 

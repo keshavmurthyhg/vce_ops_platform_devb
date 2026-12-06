@@ -5,13 +5,13 @@ Strategy:
   1. Load the home page; scan links for PDMLinkProduct OIDs to discover products.
      (advSearch?type=wt.pdmlink.PDMLinkProduct causes a 500 on this instance.)
   2. Click the product link; capture its container OID from the href.
-  3. Search through Windchill's supported global-search control and Part facet.
+  3. Use advSearch with type + containerRef (product OID) to find parts/documents.
   4. Fall back to clicking the Parts/Documents folder in the left-nav tree.
   5. Parse the results table and filter by lifecycle state / keyword.
 """
 import re
 import time
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
@@ -42,27 +42,25 @@ def _wait_click(driver, locator, timeout=TIMEOUT):
 
 
 def _js_click(driver, el):
-    # Use the page's native click first. Selenium's click/visibility atoms are
-    # incompatible with the current Edge 155 build on the automation host.
     try:
-        driver.execute_script("arguments[0].click();", el)
-    except Exception:
         el.click()
+    except Exception:
+        driver.execute_script("arguments[0].click();", el)
 
 
 def _find_text(driver, text, tags=("a", "button", "span"), timeout=8, exact=True):
-    """Find a text element without Selenium's Edge-incompatible visibility atom."""
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        for tag in tags:
-            xpath = (
-                f"//{tag}[normalize-space(text())='{text}']" if exact
-                else f"//{tag}[contains(normalize-space(text()), '{text}')]"
+    """Find first clickable element matching text."""
+    for tag in tags:
+        xpath = (
+            f"//{tag}[normalize-space(text())='{text}']" if exact
+            else f"//{tag}[contains(normalize-space(text()), '{text}')]"
+        )
+        try:
+            return WebDriverWait(driver, max(2, timeout // len(tags))).until(
+                EC.element_to_be_clickable((By.XPATH, xpath))
             )
-            elements = driver.find_elements(By.XPATH, xpath)
-            if elements:
-                return elements[0]
-        time.sleep(0.25)
+        except TimeoutException:
+            continue
     return None
 
 
@@ -96,7 +94,7 @@ def _extract_oid(url):
 
 # ── Public API ─────────────────────────────────────────────────────────────────
 
-def get_products(driver, steps=None, exclude_do_not_use=True):
+def get_products(driver, steps=None):
     """
     Return list of product names by scanning the home page for PDMLinkProduct links.
 
@@ -106,80 +104,31 @@ def get_products(driver, steps=None, exclude_do_not_use=True):
     """
     if steps is None:
         steps = []
-    steps.append("Opening Browse > Recent Products > View All...")
-    driver.get(f"{_wcd.TEST_WC_BASE}/app/#ptc1/comp/netmarkets.product.list")
+    steps.append("Loading home page to discover products (filtering by PDMLinkProduct OID)...")
+    driver.get(f"{_wcd.TEST_WC_BASE}/app/")
     time.sleep(5)
 
     products = []
     seen_oids = set()
 
     try:
-        # A reused Edge session preserves the table's previous scroll offset.
-        # Always rewind the product grid or the dropdown contains only the
-        # alphabetic tail that happened to be visible in the last session.
-        driver.execute_script("""
-            const grids = Array.from(document.querySelectorAll('.x-grid3-scroller'))
-              .filter(e => e.scrollHeight > e.clientHeight);
-            grids.forEach(grid => {
-              grid.scrollTop = 0;
-              grid.dispatchEvent(new Event('scroll', {bubbles:true}));
-            });
-        """)
-        time.sleep(1)
-
-        # The product grid virtualizes its rows. Walk its internal scrollbar so
-        # all products (not only the first visible page) enter the DOM.
-        stagnant_rounds = 0
-        for _ in range(200):
-            all_links = driver.find_elements(By.TAG_NAME, "a")
-            for link in all_links:
-                try:
-                    if driver.execute_script("return !!arguments[0].closest('#navigatorPanel')", link):
-                        continue
-                    href = link.get_dom_attribute("href") or ""
-                    oid = _extract_oid(href)
-                    if oid and oid not in seen_oids:
-                        name = link.text.strip()
-                        if name:
-                            seen_oids.add(oid)
-                            products.append(name)
-                except StaleElementReferenceException:
-                    continue
-
-            scroll = driver.execute_script("""
-                const grids = Array.from(document.querySelectorAll('.x-grid3-scroller'))
-                  .filter(e => e.scrollHeight > e.clientHeight);
-                if (!grids.length) return {moved:false};
-                const grid = grids.reduce((a,b) => b.scrollHeight > a.scrollHeight ? b : a);
-                const before = grid.scrollTop;
-                grid.scrollTop = Math.min(grid.scrollTop + Math.max(300, grid.clientHeight * .8),
-                                          grid.scrollHeight - grid.clientHeight);
-                grid.dispatchEvent(new Event('scroll', {bubbles:true}));
-                return {moved:grid.scrollTop > before, top:grid.scrollTop};
-            """)
-            if not scroll or not scroll.get("moved"):
-                stagnant_rounds += 1
-                if stagnant_rounds >= 3:
-                    break
-            else:
-                stagnant_rounds = 0
-            time.sleep(0.35)
+        all_links = driver.find_elements(By.TAG_NAME, "a")
+        for link in all_links:
+            try:
+                href = link.get_attribute("href") or ""
+                oid = _extract_oid(href)
+                if oid and oid not in seen_oids:
+                    name = link.text.strip()
+                    if name:
+                        seen_oids.add(oid)
+                        products.append(name)
+            except StaleElementReferenceException:
+                continue
     except Exception as exc:
         steps.append(f"Warning scanning links: {exc}")
 
-    if exclude_do_not_use:
-        products = [name for name in products if not _is_do_not_use_product(name)]
-    products.sort(key=str.casefold)
-    steps.append(f"Found {len(products)} product(s) in the full product list.")
-    driver.get(f"{_wcd.TEST_WC_BASE}/app/#ptc1/homepage")
-    steps.append("Returned Windchill to the home page after loading products.")
+    steps.append(f"Found {len(products)} product(s).")
     return products
-
-
-def _is_do_not_use_product(name):
-    """Identify the X-DO NOT USE naming family regardless of separators."""
-    compact = re.sub(r"[^a-z0-9]+", "", str(name or "").casefold())
-    return compact.startswith("xdonotuse")
 
 
 def navigate_to_product(driver, product_name, steps):
@@ -191,74 +140,16 @@ def navigate_to_product(driver, product_name, steps):
     alongside Workspaces/DCNs — we identify them by checking the link href for a
     valid PDMLinkProduct container OID.
     """
-    if _is_do_not_use_product(product_name):
-        raise ValueError(f"Product '{product_name}' is marked X_DO_NOT_USE")
-
-    # Creation wizards close themselves after Submit Later.  Always recover
-    # the surviving parent/search tab before issuing the next navigation.
-    _wcd.recover_surviving_window(driver, steps)
-    steps.append(f"Finding product '{product_name}' in Browse > View All...")
-    driver.get(f"{_wcd.TEST_WC_BASE}/app/#ptc1/comp/netmarkets.product.list")
+    steps.append(f"Finding product '{product_name}' on home page...")
+    driver.get(f"{_wcd.TEST_WC_BASE}/app/")
     time.sleep(5)
 
     product_el, oid = _find_product_link(driver, product_name)
 
     if not product_el:
-        try:
-            field = driver.find_element(By.ID, "netmarkets.product.list.searchInListTextBox")
-            driver.execute_script("""
-                const e=arguments[0], value=arguments[1];
-                e.focus(); e.value=value;
-                e.dispatchEvent(new Event('input',{bubbles:true}));
-                e.dispatchEvent(new Event('change',{bubbles:true}));
-                ['keydown','keypress','keyup'].forEach(type => e.dispatchEvent(
-                    new KeyboardEvent(type,{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true})));
-            """, field, product_name)
-            time.sleep(4)
-            product_el, oid = _find_product_link(driver, product_name)
-            if product_el:
-                steps.append("Filtered the full product table to the requested product")
-        except Exception as exc:
-            steps.append(f"Product-table filter unavailable: {exc}")
-
-    # The full list virtualizes rows, so scroll until the requested hyperlink
-    # is materialized, then click that real table link into Product > Folders.
-    for _ in range(30):
-        if product_el:
-            break
-        scroll = driver.execute_script("""
-            const grids = Array.from(document.querySelectorAll('.x-grid3-scroller'))
-              .filter(e => e.scrollHeight > e.clientHeight);
-            if (!grids.length) return false;
-            const grid = grids.reduce((a,b) => b.scrollHeight > a.scrollHeight ? b : a);
-            const before = grid.scrollTop;
-            grid.scrollTop = Math.min(grid.scrollTop + Math.max(300, grid.clientHeight * .8),
-                                      grid.scrollHeight - grid.clientHeight);
-            grid.dispatchEvent(new Event('scroll', {bubbles:true}));
-            return grid.scrollTop > before;
-        """)
-        if not scroll:
-            break
-        time.sleep(0.5)
-        product_el, oid = _find_product_link(driver, product_name)
-
-    # Fallback for older Windchill layouts where the full product table route
-    # is unavailable but Browse > Recent Products is populated.
-    if not product_el:
-        try:
-            browse = driver.find_element(By.ID, "object_main_navigation_nav")
-            _js_click(driver, browse)
-            time.sleep(3)
-            product_el, oid = _find_product_link(driver, product_name)
-            if product_el:
-                steps.append("Opened Navigator > Browse to resolve the product context")
-        except Exception as exc:
-            steps.append(f"Navigator Browse fallback unavailable: {exc}")
-
-    if not product_el:
         raise RuntimeError(
-            f"Product '{product_name}' not found in the full product list. "
-            "Reload the product dropdown and pick the exact name."
+            f"Product '{product_name}' not found on the home page. "
+            "Use the ↻ button to reload the product list and pick the exact name."
         )
 
     _js_click(driver, product_el)
@@ -285,21 +176,14 @@ def _find_product_link(driver, product_name):
     best_el, best_oid = None, None
 
     try:
-        # Prefer the full Products grid. The Navigator may contain a same-name
-        # recent-product tree link whose click only expands the tree.
         all_links = driver.find_elements(By.TAG_NAME, "a")
         for link in all_links:
             try:
-                if driver.execute_script("return !!arguments[0].closest('#navigatorPanel')", link):
-                    continue
                 text = link.text.strip()
                 if not text:
                     continue
-                if text.lower() == name_lower and not _is_do_not_use_product(text):
-                    # get_attribute() in some Selenium/Edge combinations can
-                    # fail while loading Selenium's boolean-property helper.
-                    # The raw DOM attribute is all this lookup requires.
-                    href = link.get_dom_attribute("href") or ""
+                if text.lower() == name_lower or name_lower in text.lower():
+                    href = link.get_attribute("href") or ""
                     oid = _extract_oid(href)
                     if oid:
                         return link, oid
@@ -332,7 +216,7 @@ def search_parts(driver, product_name, part_types, lifecycle_states, keyword, st
         for ptype in (part_types or ["wt.part.WTPart"]):
             steps.append(f"Searching type: {ptype}")
 
-            rows = _search_url(driver, product_oid, ptype, steps, keyword)
+            rows = _search_url(driver, product_oid, ptype, steps)
 
             if not rows:
                 steps.append("URL search returned 0 — trying folder browse...")
@@ -372,143 +256,21 @@ def search_parts(driver, product_name, part_types, lifecycle_states, keyword, st
 
 # ── Internal search strategies ──────────────────────────────────────────────────
 
-def _search_url(driver, product_oid, ptype, steps, keyword=""):
-    """Use Windchill's supported search control; direct advSearch URLs fail in TEST."""
-    if not keyword:
-        steps.append("No exact keyword supplied; using the product folder table.")
-        return []
+def _search_url(driver, product_oid, ptype, steps):
+    """Navigate to Windchill advanced-search URL for a specific type."""
+    url = f"{_wcd.TEST_WC_BASE}/app/#ptc1/tcomp/advSearch?type={quote(ptype)}"
 
-    steps.append(f"Searching {PART_TYPE_LABELS.get(ptype, ptype)} through global search")
-    try:
-        field = driver.find_element(By.ID, "gloabalSearchField")
-    except Exception:
-        candidates = driver.find_elements(
-            By.CSS_SELECTOR,
-            "input[id*='lobalSearch'], input[placeholder*='Search'], input[title*='Search']",
-        )
-        field = candidates[0] if candidates else None
-    if field is None:
-        raise RuntimeError("Windchill global search field was not found after opening the product.")
-
-    if ptype == "wt.part.WTPart":
-        selected_type = driver.execute_script(r"""
-            const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);
-              return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'};
-            const selects=[...document.querySelectorAll('select')].filter(visible);
-            for(const select of selects){
-              const option=[...select.options].find(o =>
-                /wt\.part\.WTPart/i.test(o.value||'') || /^Part$/i.test((o.textContent||'').trim()));
-              if(option){select.value=option.value;option.selected=true;
-                select.dispatchEvent(new Event('change',{bubbles:true}));return true;}
-            }
-            return false;
-        """)
-        steps.append(
-            "Global search type set to Part (WTPart)" if selected_type
-            else "WTPart selector was not exposed; the Part results facet will be enforced"
-        )
-
-    driver.execute_script("""
-        const field=arguments[0], value=arguments[1];
-        field.focus(); field.value=value;
-        field.dispatchEvent(new Event('input',{bubbles:true}));
-        field.dispatchEvent(new Event('change',{bubbles:true}));
-    """, field, keyword)
-    triggers = driver.find_elements(
-        By.CSS_SELECTOR,
-        "#globalSearch img.global-search-trigger, #globalSearch button, [id*='globalSearch'] img",
-    )
-    if triggers:
-        _js_click(driver, triggers[0])
+    # Only add containerRef when it's a valid Product/Library OID.
+    # Passing a Change Order or Part OID causes Windchill 500 error.
+    if product_oid and any(t in product_oid for t in _VALID_CONTAINER_TYPES):
+        url += f"&containerRef={quote(product_oid)}"
+        steps.append(f"Searching with container filter: {product_oid.split(':')[1] if ':' in product_oid else product_oid}")
     else:
-        driver.execute_script("""
-            const field=arguments[0];
-            ['keydown','keypress','keyup'].forEach(type => field.dispatchEvent(
-              new KeyboardEvent(type,{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true})));
-        """, field)
+        steps.append("No valid container OID — searching globally (results may include all products)")
 
+    driver.get(url)
     time.sleep(5)
-    page_text = driver.find_element(By.TAG_NAME, "body").text
-    if "TypeBasedRedirectionInterceptor" in page_text or "Windchill Error" in page_text:
-        raise RuntimeError("Windchill returned an error while opening search results.")
-    if "infopage" in driver.current_url.casefold():
-        result = _part_from_info_page(driver, keyword, page_text)
-        if result:
-            steps.append("Exact global search opened the matching Part information page")
-            return [result]
-    if ptype == "wt.part.WTPart":
-        _select_part_refiner(driver, steps)
-    return _parse_table(driver, steps, timeout=15, expected_number=keyword)
-
-
-def _part_from_info_page(driver, keyword, page_text):
-    """Read the minimum routing fields when an exact search auto-opens one result."""
-    url = driver.current_url
-    if "wt.part.WTPart" not in unquote(url):
-        return None
-    compact = re.sub(r"\s+", " ", page_text or "")
-    state = ""
-    for candidate in ("UNDER REVIEW", "IN WORK", "RELEASED", "REWORK", "OBSOLETE"):
-        if re.search(rf"\b{re.escape(candidate)}\b", compact, re.I):
-            state = candidate
-            break
-    title = re.sub(r"\s*[-|].*$", "", driver.title or "").strip()
-    version_match = re.search(
-        r"\bVersion\s*[:\-]?\s*(\d+(?:\.\d+)+)", compact, re.I
-    )
-    version = version_match.group(1) if version_match else ""
-    return {
-        "number": keyword,
-        "name": title if title.casefold() != keyword.casefold() else "",
-        "state": state,
-        "version": version,
-        "revision": _revision_from_version(version),
-        "oid": url,
-    }
-
-
-def _select_part_refiner(driver, steps):
-    """Select the Part facet when global search returns several object types."""
-    try:
-        toggle = driver.execute_script("""
-            const fieldset=document.getElementById('_Type_');
-            return fieldset && fieldset.classList.contains('x-panel-collapsed')
-              ? fieldset.querySelector('legend,.x-tool-toggle') : null;
-        """)
-        if toggle is not None:
-            _js_click(driver, toggle)
-            time.sleep(1)
-        control = driver.execute_script(r"""
-            const norm=s=>(s||'').replace(/\s+/g,' ').trim();
-            const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);
-              return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'};
-            const facet=document.getElementById('typeAndContextFacet');
-            const items=[...document.querySelectorAll('a,button,input,label,[role="option"],[role="checkbox"]')]
-              .filter(visible);
-            const inFacet=e=>facet ? facet.contains(e) : /refine results/i.test(
-              (e.closest('fieldset,section,div')||{}).innerText||'');
-            const item=items.find(e=>inFacet(e)&&/^part(?:s)?(?:\s*\(\d+\))?$/i.test(norm(
-              e.innerText||e.value||e.getAttribute('aria-label')||e.title)));
-            if(!item) return null;
-            if(item.tagName==='LABEL'&&item.htmlFor) return document.getElementById(item.htmlFor)||item;
-            return item.tagName==='LABEL' ? (item.querySelector('input')||item) : item;
-        """)
-        if control is not None:
-            selected = driver.execute_script(
-                "return arguments[0].checked===true || arguments[0].getAttribute('aria-checked')==='true';",
-                control,
-            )
-            if not selected:
-                _js_click(driver, control)
-                time.sleep(3)
-            steps.append("Applied the Part object-type refiner")
-            return True
-        else:
-            steps.append("Part refiner was not shown; exact-number filtering will validate results")
-            return False
-    except Exception as exc:
-        steps.append(f"Part refiner unavailable; using exact-number validation: {exc}")
-        return False
+    return _parse_table(driver, steps, timeout=15)
 
 
 def _browse_folder(driver, ptype, steps):
@@ -534,7 +296,7 @@ def _browse_folder(driver, ptype, steps):
 
 # ── Table parsing ──────────────────────────────────────────────────────────────
 
-def _parse_table(driver, steps, timeout=15, expected_number=None):
+def _parse_table(driver, steps, timeout=15):
     """Parse the visible Windchill results table into a list of dicts."""
     results = []
     try:
@@ -558,8 +320,6 @@ def _parse_table(driver, steps, timeout=15, expected_number=None):
             try:
                 data = _parse_row(row)
                 if data:
-                    if expected_number and expected_number.casefold() in row.text.casefold():
-                        data["number"] = expected_number
                     results.append(data)
             except StaleElementReferenceException:
                 continue
@@ -571,7 +331,7 @@ def _parse_table(driver, steps, timeout=15, expected_number=None):
 
 
 def _parse_row(row):
-    """Extract number, lifecycle, revision/version and OID from a result row."""
+    """Extract {number, name, state, version, oid} from one table row."""
     cells = row.find_elements(By.XPATH, ".//td | .//div[@role='gridcell']")
     if len(cells) < 2:
         return None
@@ -588,10 +348,7 @@ def _parse_row(row):
         "REWORK", "OBSOLETE", "INREVIEW", "IN REVIEW",
     }
 
-    data = {
-        "number": "", "name": "", "state": "", "version": "",
-        "revision": "", "oid": "",
-    }
+    data = {"number": "", "name": "", "state": "", "version": "", "oid": ""}
 
     # Extract OID from any link
     links = row.find_elements(By.TAG_NAME, "a")
@@ -608,9 +365,8 @@ def _parse_row(row):
         upper = text.replace(" ", "").upper()
         if upper in {s.replace(" ", "") for s in STATE_SET}:
             data["state"] = text
-        elif re.match(r'^\d+(?:\.\d+)+(?:\s*\([^)]*\))?$', text) and len(text) <= 30:
-            data["version"] = re.match(r'^(\d+(?:\.\d+)+)', text).group(1)
-            data["revision"] = _revision_from_version(data["version"])
+        elif re.match(r'^\d+(\.\d+)*[A-Z]?$', text) and len(text) <= 8:
+            data["version"] = text
         elif re.match(r'^[A-Za-z0-9][\w\-\.]+$', text) and len(text) >= 3 and not data["number"]:
             data["number"] = text
         elif data["number"] and not data["name"] and len(text) > 2:
@@ -620,9 +376,3 @@ def _parse_row(row):
         return None
 
     return data
-
-
-def _revision_from_version(version):
-    """Map Windchill version 05.4 to revision 05 without losing zero padding."""
-    value = str(version or "").strip()
-    return value.split(".", 1)[0] if value else ""

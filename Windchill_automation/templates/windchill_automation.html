@@ -6,45 +6,6 @@
 <link rel="stylesheet" href="{{ url_for('windchill_automation.static', filename='windchill_automation.css') }}">
 {% endblock %}
 
-{% block toolbar_left %}
-<div class="wc-toolbar-target" title="Windchill automation target">
-    <select id="toolbarEnvSelect" class="wc-toolbar-env-select" aria-label="Windchill environment"
-            onchange="setEnvironment(this.value)">
-        <option value="TEST">TEST</option>
-        <option value="QA">QA</option>
-        <option value="DEVA">DEVA</option>
-    </select>
-    <span>port</span><strong id="toolbarPortBadge">9223</strong>
-</div>
-<button class="mod-btn accent" type="button" onclick="launchEdge()" title="Launch Edge for the selected Windchill environment">
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14" aria-hidden="true">
-        <path d="M7 4h9v9"/><path d="M16 4 8.5 11.5"/><path d="M13 10v6H4V7h6"/>
-    </svg>
-    Launch Edge
-</button>
-<button class="mod-btn" type="button" onclick="testConnection()" title="Test the selected Windchill environment connection">
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14" aria-hidden="true">
-        <path d="M6.5 7.5 3.8 10.2a3 3 0 0 0 4.2 4.2l2.7-2.7"/>
-        <path d="m13.5 12.5 2.7-2.7A3 3 0 0 0 12 5.6L9.3 8.3"/>
-        <path d="m7.5 12.5 5-5"/>
-    </svg>
-    Test Connection
-</button>
-{% endblock %}
-
-{% block toolbar_right %}
-<div class="wc-toolbar-workflow-label" title="Current automation stage">
-    <strong>Change Notice workflow</strong>
-    <span>Next: resolve Release Conflicts</span>
-</div>
-<button class="mod-btn" type="button" onclick="openDcnHistory()" title="Open the DCN history board">
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" width="14" height="14" aria-hidden="true">
-        <path d="M3 4h14v13H3z"/><path d="M6 2v4M14 2v4M3 8h14"/><path d="M6 11h3M6 14h6"/>
-    </svg>
-    DCN History
-</button>
-{% endblock %}
-
 {# ── Rail icons ── #}
 {% block rail_icons %}
 <button class="rail-btn" id="railDashboard" title="Dashboard"
@@ -58,6 +19,13 @@
         onclick="openFlyPanel('panel-connect', this, 'Connection')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
         <path d="M5 12h14M12 5l7 7-7 7"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railEnvironments" title="Manage Environments"
+        onclick="openSettingsModal('wc-environments','module')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M3 12h18M12 3c2.5 2.6 4 6 4 9s-1.5 6.4-4 9c-2.5-2.6-4-6-4-9s1.5-6.4 4-9z"/>
     </svg>
 </button>
 <button class="rail-btn" id="railSearch" title="Search"
@@ -128,8 +96,6 @@
     <select id="envSelect" class="wc-input wc-select" onchange="setEnvironment(this.value)"
             style="margin-bottom:8px">
         <option value="TEST">TEST — testvcewindchill.got.volvo.net</option>
-        <option value="QA">QA — qavcewindchill.got.volvo.net</option>
-        <option value="DEVA">DEVA — devavcewindchill.got.volvo.net</option>
         <option value="PROD">PROD — vcewindchill.got.volvo.net</option>
     </select>
 
@@ -175,9 +141,8 @@
 
     <label class="wc-label">Product</label>
     <div style="display:flex;gap:4px;margin-bottom:8px">
-        <select id="productInput" class="wc-input wc-select wc-product-select" style="flex:1">
-            <option value="">Load products…</option>
-        </select>
+        <input id="productInput" class="wc-input" type="text"
+               placeholder="e.g. AEnCT-Other" style="flex:1">
         <button class="panel-btn" style="padding:0 8px" onclick="loadProducts()" title="Load products list">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
                 <polyline points="23 4 23 10 17 10"/>
@@ -262,14 +227,10 @@
         </div>
         <div class="scenario-body" id="sbody-dcn">
             <div class="scenario-desc">
-                Paste part numbers or upload an Excel file. The tool searches
+                Upload an Excel file with part numbers. The tool searches
                 for each part in Windchill and creates a DCN with them
-                as Resulting Objects using one shared change summary.
+                as Resulting Objects.
             </div>
-
-            <label class="wc-label">Part Numbers</label>
-            <textarea id="dcnPartNumbers" class="wc-input" rows="4"
-                      placeholder="One per line, or separated by commas/spaces"></textarea>
 
             <label class="wc-label">Excel / CSV File</label>
             <input type="file" id="excelFile1" accept=".xlsx,.xls,.xlsm,.csv"
@@ -291,14 +252,16 @@
             </div>
 
             <label class="wc-label" style="margin-top:8px">Product</label>
-            <select id="dcnProduct" class="wc-input wc-select wc-product-select">
-                <option value="">Load products…</option>
-            </select>
+            <input id="dcnProduct" class="wc-input" type="text"
+                   placeholder="Product name in Windchill">
 
-            <div class="panel-note" style="margin-top:8px">
-                DCN name and description are generated automatically from the workbook and part list.
-                CMP-Soil mandatory defaults and one user per required participant role are assigned automatically.
-            </div>
+            <label class="wc-label" style="margin-top:6px">DCN Name</label>
+            <input id="dcnName" class="wc-input" type="text"
+                   placeholder="e.g. DCN-TEST-2026-001">
+
+            <label class="wc-label" style="margin-top:6px">Description</label>
+            <textarea id="dcnDesc" class="wc-input" rows="3"
+                      placeholder="Test scenario: create DCN from Excel part list..."></textarea>
 
             <button class="panel-btn accent" style="margin-top:8px;width:100%"
                     onclick="runScenarioDCNFromExcel()">
@@ -344,9 +307,8 @@
             </div>
 
             <label class="wc-label" style="margin-top:8px">Product</label>
-            <select id="validateProduct" class="wc-input wc-select wc-product-select">
-                <option value="">Load products…</option>
-            </select>
+            <input id="validateProduct" class="wc-input" type="text"
+                   placeholder="Product name in Windchill">
 
             <button class="panel-btn accent" style="margin-top:8px;width:100%"
                     onclick="runScenarioValidateParts()">
@@ -392,9 +354,8 @@
             </div>
 
             <label class="wc-label" style="margin-top:8px">Product</label>
-            <select id="whereusedProduct" class="wc-input wc-select wc-product-select">
-                <option value="">Load products…</option>
-            </select>
+            <input id="whereusedProduct" class="wc-input" type="text"
+                   placeholder="Product name in Windchill">
 
             <button class="panel-btn accent" style="margin-top:8px;width:100%"
                     onclick="runScenarioBulkWhereUsed()">
@@ -413,7 +374,7 @@
     <div class="panel-heading">How to Use</div>
     <div class="wm-steps-note">
         <strong>Step 1 — Connect</strong><br>
-        Pick TEST, QA or DEVA from the environment dropdown,<br>
+        Pick TEST or PROD from the environment dropdown,<br>
         click <em>Launch Edge</em>.<br>
         Log in, then click <em>Test Connection</em>.<br><br>
         <strong>Step 2 — Search</strong><br>
@@ -491,100 +452,59 @@
 {% block content %}
 <div class="wc-workspace">
 
-    {# ── Workflow stage ── #}
-    <div class="wc-steps-bar wc-workflow-stage-bar">
-        <div class="wc-target-badge" title="Windchill automation target">
-            OPS Platform <span>|</span> <strong id="targetEnvBadge">TEST</strong>
-            <span>|</span> port <strong id="targetPortBadge">9223</strong>
+    {# ── Step indicator strip ── #}
+    <div class="wc-steps-bar">
+        <div class="wc-step active" id="step1Indicator" onclick="showStep(1)">
+            <span class="step-num">1</span> Connect
         </div>
-        <div class="wc-current-workflow"><strong>Change Notice workflow</strong><span>Create and verify DCN / DCT</span></div>
-        <div class="wc-next-workflow"><strong>Next stage</strong><span>Automatically complete DCT/DCN tasks by resolving Release Conflicts</span></div>
+        <div class="wc-step-arrow">›</div>
+        <div class="wc-step" id="step2Indicator" onclick="showStep(2)">
+            <span class="step-num">2</span> Search
+        </div>
+        <div class="wc-step-arrow">›</div>
+        <div class="wc-step" id="step3Indicator" onclick="showStep(3)">
+            <span class="step-num">3</span> Results
+        </div>
+        <div class="wc-step-arrow">›</div>
+        <div class="wc-step" id="step4Indicator" onclick="showStep(4)">
+            <span class="step-num">4</span> Create CN
+        </div>
     </div>
 
     {# ── Step 1: Connect ── #}
-    <section class="wc-pipeline-card" aria-labelledby="pipelineTitle">
-        <div class="wc-pipeline-head">
-            <div class="wc-pipeline-heading">
-                <div class="wc-card-title" id="pipelineTitle">DCN automation pipeline</div>
-                <div class="wc-card-desc" id="pipelineSummary">Ready — load an Excel file to begin.</div>
-            </div>
-            <div class="wc-method-picker" role="group" aria-label="DCN creation method">
-                <button type="button" class="active" data-dcn-method="method1" onclick="selectDcnMethod('method1')">Method 1</button>
-                <button type="button" data-dcn-method="method2" onclick="selectDcnMethod('method2')">Method 2</button>
-                <button type="button" data-dcn-method="method3" onclick="selectDcnMethod('method3')">Method 3</button>
-                <small id="dcnMethodHint">DCT object entry</small>
-            </div>
-            <div class="wc-main-dropzone" id="mainExcelDropzone" tabindex="0" role="button"
-                 onclick="document.getElementById('mainExcelFile').click()"
-                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('mainExcelFile').click();}">
-                <input type="file" id="mainExcelFile" accept=".xlsx,.xls,.xlsm,.csv" hidden>
-                <span class="wc-drop-icon">⇩</span>
-                <div><strong>Drop Change Summary Excel here</strong><small>or click to browse · starts automatically</small></div>
-            </div>
-            <div class="wc-live-indicator" id="pipelineLive"><span></span> Idle</div>
-        </div>
-        <div class="wc-pipeline" id="dcnPipeline">
-            <div class="wc-pipe-step" data-stage="excel"><span class="wc-pipe-dot">1</span><strong>Excel</strong><small>Read part numbers</small></div>
-            <div class="wc-pipe-link"></div>
-            <div class="wc-pipe-step" data-stage="environment"><span class="wc-pipe-dot">2</span><strong id="pipelineEnvLabel">TEST</strong><small>Test connection</small></div>
-            <div class="wc-pipe-link"></div>
-            <div class="wc-pipe-step" data-stage="lookup"><span class="wc-pipe-dot">3</span><strong>Lookup</strong><small>Exact WTPart details</small></div>
-            <div class="wc-pipe-link"></div>
-            <div class="wc-pipe-step" data-stage="route"><span class="wc-pipe-dot">4</span><strong>Route</strong><small>Lifecycle routing</small></div>
-            <div class="wc-pipe-link"></div>
-            <div class="wc-pipe-step" data-stage="approve"><span class="wc-pipe-dot">5</span><strong>Approve</strong><small>Validate DCN/DCT values</small></div>
-            <div class="wc-pipe-link"></div>
-            <div class="wc-pipe-step" data-stage="compose"><span class="wc-pipe-dot">6</span><strong>Generate</strong><small>Create DCN and DCT</small></div>
-            <div class="wc-pipe-link"></div>
-            <div class="wc-pipe-step" data-stage="review"><span class="wc-pipe-dot">7</span><strong>Finish</strong><small>Share DCN number</small></div>
-        </div>
-        <div class="wc-pipeline-message" id="pipelineMessage" role="status"><strong>Next action:</strong> Drop the Change Summary workbook above.</div>
-        <div class="wc-stage-cards" id="pipelineStageCards">
-            {% for key, title in [('excel','Excel / part list'),('environment','Test connection'),('lookup','Part lookup'),('route','Lifecycle routing'),('approve','Validation & approval'),('compose','DCN / DCT generation'),('review','Auto finish & DCN number')] %}
-            <article class="wc-stage-card" data-stage-card="{{ key }}">
-                <div class="wc-stage-card-head"><strong>{{ title }}</strong><span>Waiting</span></div>
-                <div class="wc-stage-card-body">No information collected yet.</div>
-            </article>
-            {% endfor %}
-        </div>
-        <div class="wc-approval-modal" id="dcnApprovalModal" hidden>
-            <div class="wc-approval-dialog" role="dialog" aria-modal="true" aria-labelledby="dcnApprovalTitle">
-                <div class="wc-approval-header">
-                    <h3 id="dcnApprovalTitle">Approve DCN / DCT generation</h3>
-                    {% if current_user and current_user.role == 'admin' %}
-                    <aside class="wc-admin-verification" aria-label="Admin verification mode" title="Prepare and verify the DCT in Edge, then stop before submitting the Change Notice.">
-                        <span class="wc-admin-verification-badge">Admin only</span>
-                        <label for="dcnApprovalHoldBeforeSubmit">
-                            <input type="checkbox" id="dcnApprovalHoldBeforeSubmit">
-                            <span>Verification mode</span>
-                        </label>
-                    </aside>
-                    {% endif %}
-                    <div class="wc-approval-actions"><a class="wc-btn" id="downloadDcnReportButton" href="#" download hidden>Download Excel report</a><button class="wc-btn" id="cancelDcnButton" onclick="cancelDcnGeneration()">Cancel workflow</button><button class="wc-btn primary" id="approveDcnButton" onclick="approveDcnGeneration()">Generate report and create DCN/DCT</button></div>
-                </div>
-                <div id="dcnApprovalSummary"></div>
-            </div>
-        </div>
-        <div class="wc-approval-modal" id="method3CriteriaModal" hidden>
-            <div class="wc-approval-dialog" role="dialog" aria-modal="true" aria-labelledby="method3CriteriaTitle">
-                <div class="wc-approval-header">
-                    <h3 id="method3CriteriaTitle">Method 3 — Random lifecycle-based Part selection</h3>
-                    <div class="wc-approval-actions"><button class="wc-btn" type="button" onclick="closeMethod3Criteria()">Cancel</button><button type="button" class="wc-btn primary" onclick="runMethod3()">Collect and select Parts</button></div>
-                </div>
-                <div class="wc-method3-config" id="method3Config">
-                    <label><span>Product</span><select id="method3Product" class="wc-product-select"><option value="">Select a product…</option></select></label>
-                    <label><span>Lifecycle state</span><select id="method3State"><option value="">Loading refinements…</option></select></label>
-                    <label><span>Part category</span><select id="method3Category"><option value="">Loading categories…</option></select></label>
-                    <label><span>Number of objects</span><input id="method3Count" type="number" min="1" max="200" value="100"></label>
-                </div>
-            </div>
-        </div>
-    </section>
+    <div class="wc-step-content" id="step1">
+        <div class="wc-card">
+            <div class="wc-card-title">Connect to Windchill</div>
+            <p class="wc-card-desc">
+                Select the target environment, then launch Edge and log in once.
+                The session is reused for all operations in that environment.
+            </p>
 
-    <div class="wc-approval-modal" id="dcnHistoryModal" hidden>
-        <div class="wc-approval-dialog wc-history-dialog" role="dialog" aria-modal="true" aria-labelledby="dcnHistoryTitle">
-            <div class="wc-approval-header"><div><h3 id="dcnHistoryTitle">DCN history board</h3><small>Recorded in data/history/windchill_created_dcns.xlsx</small></div><div class="wc-approval-actions"><button class="wc-btn" onclick="loadDcnHistory(true)">Refresh</button><button class="wc-btn" onclick="closeDcnHistory()">Close</button></div></div>
-            <div id="dcnHistoryList" class="wc-dcn-list"></div>
+            <div class="wc-conn-row">
+                <button class="wc-btn primary" onclick="launchEdge()">
+                    Launch Edge
+                </button>
+                <button class="wc-btn" onclick="testConnection()">
+                    Test Connection
+                </button>
+            </div>
+
+            <div id="connStatus" class="wc-status-box" style="display:none"></div>
+
+            <div class="wc-info-grid">
+                <div class="wc-info-item">
+                    <div class="wc-info-label">Environment</div>
+                    <div class="wc-info-value" id="infoEnv">TEST</div>
+                </div>
+                <div class="wc-info-item">
+                    <div class="wc-info-label">Debug Port</div>
+                    <div class="wc-info-value" id="infoPort">9223</div>
+                </div>
+                <div class="wc-info-item">
+                    <div class="wc-info-label">Auth</div>
+                    <div class="wc-info-value">NTLM / SSO</div>
+                </div>
+            </div>
         </div>
     </div>
 

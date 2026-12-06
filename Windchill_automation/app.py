@@ -22,4 +22,4 @@ app.register_blueprint(windchill_automation_bp)
 app.register_blueprint(windchill_automation_help_bp)
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=6015, debug=True, use_reloader=False)
+    app.run(host="0.0.0.0", port=6115, debug=True, use_reloader=False)
