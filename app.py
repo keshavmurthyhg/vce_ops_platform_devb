@@ -452,13 +452,13 @@ def _add_dir(zf, src_dir, arc_prefix):
 
 def _make_standalone_app(module_name):
     port_map = {
-        'bulk': 6005, 'converter': 6004, 'dcn_analytics': 6009,
-        'excel_compare': 6006, 'excel_merge': 6007,
-        'operations_center': 6001, 'report': 6002, 'search': 6003,
-        'word_compare': 6010, 'windchill_monitoring': 6011,
-        'gz_reader': 6012, 'log_analyzer': 6013, 'windchill_automation': 6015,
-        'gantt': 6016, 'checklist': 6017, 'debug_studio': 6023, 'event_viewer': 6021,
-        'leave_tracker': 6022, 'windchill_debugger': 6024,
+        'bulk': 6105, 'converter': 6104, 'dcn_analytics': 6109,
+        'excel_compare': 6106, 'excel_merge': 6107,
+        'operations_center': 6101, 'report': 6102, 'search': 6103,
+        'word_compare': 6110, 'windchill_monitoring': 6111,
+        'gz_reader': 6112, 'log_analyzer': 6113, 'windchill_automation': 6115,
+        'gantt': 6116, 'checklist': 6117, 'debug_studio': 6123, 'event_viewer': 6121,
+        'leave_tracker': 6122, 'windchill_debugger': 6124,
 }
     # debug_studio would land on 6020 under the same +1000-from-DEV offset
     # as everything else here (DEV's own debug_studio is 5020) - but 6020

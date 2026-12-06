@@ -1972,7 +1972,13 @@ function enablePreviewCollapsibles(modal, reset = false) {
         fields.dataset.collapseContent = "info";
         if (reset) {
             fields.hidden = false;
-            heading.querySelector(".cc-section-toggle")?.setAttribute("aria-expanded", "true");
+            heading.classList.add("cc-section-active");
+            const toggle = heading.querySelector(".cc-section-toggle");
+            toggle?.setAttribute("aria-expanded", "true");
+            if (toggle) {
+                toggle.innerHTML = "&#9650;";
+                toggle.title = "Hide information";
+            }
         }
     }
     body.querySelectorAll(":scope > section").forEach((section, index) => {
@@ -1986,6 +1992,7 @@ function enablePreviewCollapsibles(modal, reset = false) {
         section.dataset.collapseSection = String(index);
         if (reset || isNewSection) {
             section.classList.add("cc-section-collapsed");
+            heading.classList.remove("cc-section-active");
             const toggle = heading.querySelector(".cc-section-toggle");
             toggle?.setAttribute("aria-expanded", "false");
             if (toggle) {
@@ -2017,6 +2024,7 @@ function collapseOtherPreviewSections(body, activeHeading) {
     const infoHeading = fields?.previousElementSibling;
     if (fields && infoHeading !== activeHeading) {
         fields.hidden = true;
+        infoHeading?.classList.remove("cc-section-active");
         const infoToggle = infoHeading?.querySelector(".cc-section-toggle");
         infoToggle?.setAttribute("aria-expanded", "false");
         if (infoToggle) {
@@ -2028,6 +2036,7 @@ function collapseOtherPreviewSections(body, activeHeading) {
         const heading = section.querySelector(":scope > h3");
         if (heading === activeHeading) return;
         section.classList.add("cc-section-collapsed");
+        heading?.classList.remove("cc-section-active");
         const toggle = heading?.querySelector(".cc-section-toggle");
         toggle?.setAttribute("aria-expanded", "false");
         if (toggle) {
@@ -2045,6 +2054,7 @@ document.addEventListener("click", event => {
     if (section) {
         const collapsed = section.classList.toggle("cc-section-collapsed");
         if (!collapsed) collapseOtherPreviewSections(heading.closest(".cc-preview-body"), heading);
+        heading.classList.toggle("cc-section-active", !collapsed);
         toggle.setAttribute("aria-expanded", String(!collapsed));
         toggle.innerHTML = collapsed ? "&#9660;" : "&#9650;";
         toggle.title = collapsed ? "Show section" : "Hide section";
@@ -2056,6 +2066,7 @@ document.addEventListener("click", event => {
     if (fields) {
         fields.hidden = !fields.hidden;
         if (!fields.hidden) collapseOtherPreviewSections(body, heading);
+        heading.classList.toggle("cc-section-active", !fields.hidden);
         toggle.setAttribute("aria-expanded", String(!fields.hidden));
         toggle.innerHTML = fields.hidden ? "&#9660;" : "&#9650;";
         toggle.title = fields.hidden ? "Show information" : "Hide information";

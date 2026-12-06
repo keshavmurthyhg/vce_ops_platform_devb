@@ -809,8 +809,11 @@ body:not(.cc-new-look-page) #workQueue td.cc-mail-categories-cell{
 @media (max-width:640px){ .cc-preview-fields div.cc-preview-linked-record{ grid-template-columns:1fr auto; } .cc-preview-linked-type,.cc-preview-linked-status{ justify-self:start; } }
 .cc-preview-body section{ margin-bottom:18px; }
 .cc-preview-body section h3{ margin:0 0 10px; padding-bottom:7px; border-bottom:2px solid var(--ds-border, #e5e7eb); color:var(--ds-text-heading, #172b46); font-size:12px; text-transform:uppercase; }
-.cc-collapsible-heading{ position:sticky; top:0; z-index:4; display:flex; align-items:center; justify-content:space-between; gap:10px; margin:12px 0 10px; padding:7px 0; border-bottom:2px solid var(--ds-border, #e5e7eb); background:var(--ds-modal-bg, var(--ds-bg-surface, #fff)); color:var(--ds-text-heading, #172b46); font-size:12px; text-transform:uppercase; }
-.cc-preview-body > section > .cc-collapsible-heading{ top:-1px; }
+/* Collapsed section rows stay in the document flow. Only the section the user
+   has expanded is pinned, keeping its close control available without hiding
+   the other rows behind the Information heading. */
+.cc-collapsible-heading{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:12px 0 10px; padding:7px 0; border-bottom:2px solid var(--ds-border, #e5e7eb); background:var(--ds-modal-bg, var(--ds-bg-surface, #fff)); color:var(--ds-text-heading, #172b46); font-size:12px; text-transform:uppercase; }
+.cc-collapsible-heading.cc-section-active{ position:sticky; top:-16px; z-index:4; margin:0 0 10px; padding:19px 0 7px; }
 .cc-section-toggle{ display:inline-grid; width:22px; height:22px; margin-left:auto; padding:0; place-items:center; border:0; border-radius:3px; background:#16a34a; color:#fff; font-size:11px; font-weight:800; line-height:1; cursor:pointer; }
 .cc-section-toggle[aria-expanded="false"]{ background:#9333ea; }
 .cc-section-collapsed > :not(h3){ display:none !important; }
