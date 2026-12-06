@@ -1,0 +1,792 @@
+/* =========================================================
+   MAIN 2-COLUMN PARENT CONTAINER
+========================================================= */
+/* Match Ops Center's dashboard density: the dashboard owns its outer inset,
+   so the shared page wrapper must not add a second 20px padding layer. */
+.page-scroll:has(.dashboard-grid-container) {
+    padding: 0;
+}
+
+.dashboard-grid-container {
+    padding: 8px;
+    height: 100%; /* Fill the available page area while retaining all four 8px insets */
+    display: grid;
+    grid-template-columns: 1.6fr 0.9fr; /* Left column wider, right column tighter */
+    gap: 8px;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+/* =========================================================
+   LEFT COLUMN (CHART ON TOP, DAILY SUMMARY ON BOTTOM)
+========================================================= */
+.dashboard-left-column {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* Splits vertical space inside the left column equally */
+.chart-card-wrapper {
+    flex: 1;
+    min-height: 0;
+}
+
+.daily-summary-card-wrapper {
+    flex: 1;
+    min-height: 0;
+}
+
+/* =========================================================
+   RIGHT COLUMN (FULL HEIGHT PIVOT)
+========================================================= */
+.dashboard-right-column {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.pivot-full-height-card {
+    height: 100%;
+}
+
+/* =========================================================
+   TABLE SCROLL & WRAPPERS
+========================================================= */
+.table-scroll-wrapper {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: auto;
+    position: relative; /* Fixes sticky header jitter */
+}
+
+/* =========================================================
+   PIVOT TABLE — HEAD / SCROLLING BODY / FOOT SPLIT
+   Three separate <table class="analytics-table"> elements (all
+   table-layout:fixed with the same 5 equal-width columns, so they stay
+   column-aligned) stacked in a flex column instead of one <table> with a
+   sticky <tfoot>. position:sticky only re-anchors an element that would
+   otherwise scroll out of view — it does NOT stretch a shorter table to
+   fill a taller fixed-height card, so whenever the 12 data rows didn't
+   exactly fill pivot-full-height-card's height (theme padding, browser
+   font metrics, zoom level — anything shifting row height by even a
+   couple px), the old sticky <tfoot> just sat in its natural flow
+   position, leaving a gap under the Total row instead of touching the
+   card's bottom edge. That was patched at least twice by tuning cell
+   padding to make 12 rows + header land on an exact pixel match (see the
+   wc-theme override below) and kept breaking again. Here pivot-body-scroll
+   is the flex:1 child — it always consumes exactly the remaining space
+   between the fixed head and foot tables, so pivot-foot-table (and the
+   Total row inside it) is unconditionally flush with the bottom of the
+   card, independent of exact content height.
+========================================================= */
+.pivot-flex-wrapper {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.pivot-body-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.pivot-head-table,
+.pivot-foot-table {
+    flex: none;
+}
+
+/* Kill generic parent scrolling scopes */
+.module-content {
+    overflow: hidden !important;
+}
+
+/* =========================================================
+   CHART CONTROLS
+========================================================= */
+.chart-wrapper {
+    position: relative;
+    width: 100%;
+    height: calc(100% - 58px);
+    padding: 14px 18px 18px 18px;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+#monthlyTrendChart {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+/* =========================================================
+   GLOBAL SEARCH BAR DESIGN ALIGNMENT FIXED
+========================================================= */
+.toolbar-search-input {
+    height: 34px; /* Matches exact height of home and module title boxes */
+    padding: 0 14px;
+    font-size: 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #334155;
+    outline: none;
+    box-sizing: border-box;
+    transition: all 0.2s ease;
+    width: 240px;
+}
+
+.toolbar-search-input:focus {
+    border-color: #366092;
+    box-shadow: 0 0 0 3px rgba(54, 96, 146, 0.15);
+    width: 280px; /* Smooth elegant expansion animation on active typing */
+}
+
+/* =========================================================
+   TOP-BAR EXPANDED SEARCH VERTICAL SPACING CORRECTION
+========================================================= */
+
+/* Overrides framework .top-search-wrapper expanded state dimensions.
+   Deliberately no `display` here — that stays theme-controlled
+   (hidden by default / common_wc.css, shown only for Snow), otherwise
+   this leaks the Snow-only search trigger into every other theme. */
+.top-search-wrapper,
+.top-search-wrapper.expanded,
+.toolbar-right-section {
+    height: 34px !important;
+    max-height: 34px !important;
+    min-height: 34px !important;
+    align-items: center !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    margin-top: auto !important;
+    margin-bottom: auto !important;
+    box-sizing: border-box !important;
+}
+
+/* Fixes internal input bounding heights inside header bars */
+.toolbar-search-input,
+.top-search-input,
+.top-search-wrapper.expanded .top-search-input {
+    height: 32px !important;
+    max-height: 32px !important;
+    line-height: 32px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* Align trigger buttons to prevent vertical cell line-overflow leaks */
+.search-trigger-btn {
+    height: 32px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+}
+
+/* =========================================================
+   TOOLBAR
+========================================================= */
+.toolbar-btn {
+    height: 34px;
+    padding: 0 16px;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.primary-btn {
+    background: #0078d4;
+    color: white;
+}
+
+.upload-toolbar-btn {
+    height: 34px;
+    min-width: 180px;
+    background: #0f6cbd;
+    color: white;
+    border-radius: 6px;
+    padding: 0 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* =========================================================
+   DOCK ITEM
+========================================================= */
+.dock-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 52px;
+    cursor: pointer;
+}
+
+.active-dock {
+    background: rgba(255,255,255,0.12);
+    border-left: 3px solid #4da3ff;
+}
+
+/* =========================================================
+   SIDEBAR GENERAL
+========================================================= */
+.module-sidebar-section {
+    padding: 8px 16px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.sidebar-collapsed .module-sidebar-section {
+    display: none;
+}
+
+.sidebar-collapsed .processing-status {
+    display: block;
+}
+
+/* =========================================================
+   KPI SECTION
+========================================================= */
+.sidebar-kpi-title {
+    color: #242424;
+    font-size: 18px;
+    font-weight: 700;
+    text-align: left;
+    margin-bottom: 20px;
+}
+
+.sidebar-kpi-grid {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    margin-bottom: 16px;
+}
+
+.sidebar-kpi-card {
+    flex: 1;
+    width: 110px;
+    height: 80px;
+    background: #f3f2f1;
+    border: 1px solid #e1dfdd;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.sidebar-kpi-label {
+    color: #616161;
+    font-size: 11px;
+    margin-bottom: 4px;
+}
+
+.sidebar-kpi-value {
+    color: #242424;
+    font-size: 20px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.success-kpi {
+    color: #4ade80;
+}
+
+/* =========================================================
+   LATEST DCN
+========================================================= */
+.latest-dcn-wrapper {
+    width: 100%;
+    margin-top: 12px;
+    padding: 12px;
+    background: #f3f2f1;
+    border: 1px solid #e1dfdd;
+    border-radius: 8px;
+    box-sizing: border-box;
+}
+
+.latest-dcn-title {
+    color: #616161;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 8px;
+}
+
+.latest-dcn-list {
+    color: #ff6b6b;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.7;
+    text-align: center;
+    word-break: break-word;
+}
+
+/* =========================================================
+   LAST UPDATED
+========================================================= */
+.sidebar-last-updated {
+    margin-top: 16px;
+    text-align: center;
+    color: #616161;
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.sidebar-last-updated span {
+    display: block;
+    color: #242424;
+    font-weight: 700;
+    margin-top: 4px;
+}
+
+/* =========================================================
+   DASHBOARD CARDS & HEADERS
+========================================================= */
+.dashboard-card {
+    background: white;
+    border: 1px solid #dcdcdc;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.card-header {
+    padding: 12px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    border-bottom: 1px solid #e0e0e0;
+    background: #fafafa;
+    color: #333;
+    flex-shrink: 0;
+}
+
+/* =========================================================
+   TABLES CORE DESIGN
+========================================================= */
+.analytics-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed; /* Ensures strict assignment constraints */
+}
+
+.analytics-table th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #f5f5f5;
+    box-shadow: 0 1px 0 #d9d9d9;
+    padding: 12px;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.analytics-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #eee;
+    font-size: 12px;
+}
+
+/* Keep dashboard table headings the same height as their data rows. */
+.pivot-head-table th,
+.daily-summary-table th {
+    padding: 8px 10px;
+}
+
+.analytics-table tbody tr:hover {
+    background: #f9fafb;
+}
+
+/* Tight strict column measurements to maximize room — scoped to the Daily
+   Summary table specifically (#dailySummaryBody) since bare
+   .analytics-table td:nth-child() selectors would also hit the Pivot
+   table's Month/2023/2024 columns, forcing them to these unrelated
+   pixel widths and knocking them out of alignment with their headers. */
+.analytics-table th.col-sl-no,
+#dailySummaryBody td:nth-child(1) {
+    width: 55px !important;
+    text-align: center;
+}
+
+.analytics-table th.col-date,
+#dailySummaryBody td:nth-child(2) {
+    width: 105px !important;
+}
+
+.analytics-table th.col-sequence,
+#dailySummaryBody td:nth-child(3) {
+    width: 140px !important;
+    text-align: center;
+}
+
+/* Align values neatly under metrics headers */
+#dailySummaryBody td:nth-child(1),
+#dailySummaryBody td:nth-child(3) {
+    text-align: center;
+}
+
+#dailySummaryBody td:last-child {
+    min-width: 350px;
+    color: #d63031;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* =========================================================
+   PROCESSING STATUS
+========================================================= */
+.search-progress-wrapper {
+    margin-top: 10px;
+}
+
+.search-status-heading {
+    color: #242424;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.search-status-text {
+    color: #424242;
+    font-size: 13px;
+    line-height: 1.4;
+    margin-bottom: 10px;
+}
+
+.search-progress-bar {
+    width: 100%;
+    height: 10px;
+    background: #e1dfdd;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.search-progress-fill {
+    width: 0%;
+    height: 100%;
+    border-radius: 20px;
+    transition: width 0.35s ease;
+}
+
+.search-progress-fill.active-progress {
+    animation: progressPulse 1s infinite ease-in-out;
+}
+
+.hidden {
+    display: none;
+}
+
+@keyframes progressPulse {
+    0% { opacity: 0.65; transform: scaleY(1); }
+    50% { opacity: 1; transform: scaleY(1.08); }
+    100% { opacity: 0.65; transform: scaleY(1); }
+}
+
+/* =========================================================
+   DOWNLOAD PANEL
+========================================================= */
+#download-section {
+    padding: 8px 16px 16px 16px;
+    box-sizing: border-box;
+}
+
+#download-section .sidebar-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.download-report-btn {
+    width: 100%;
+    height: 46px;
+    background: #0f6cbd;
+    border: 1px solid #0a5ba4;
+    border-radius: 12px;
+    color: white;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.download-report-btn:hover {
+    background: #0a5ba4;
+}
+
+/* =========================================================
+   FILTER PANEL
+========================================================= */
+#filter-section {
+    padding: 8px 16px 16px 16px;
+    box-sizing: border-box;
+}
+
+#filter-section select,
+#filter-section input[type="date"] {
+    width: 100%;
+    height: 40px;
+    margin-bottom: 14px;
+    background: #ffffff;
+    color: #242424;
+    border: 1px solid #c8c6c4;
+    border-radius: 8px;
+    padding: 0 12px;
+    font-size: 13px;
+    box-sizing: border-box;
+    outline: none;
+}
+
+#filter-section select option {
+    color: #242424;
+}
+
+#filter-section .filter-label {
+    color: #424242;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.date-sub-section {
+    display: none;
+    margin-top: 14px;
+}
+
+.date-sub-section.active-date-section {
+    display: block;
+}
+
+.year-checkbox-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.year-checkbox-grid label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #242424;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.year-checkbox-grid input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: #4da3ff;
+    cursor: pointer;
+}
+
+.quick-radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.quick-radio-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #242424;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.quick-radio-item input[type="radio"] {
+    width: 15px;
+    height: 15px;
+    accent-color: #4da3ff;
+    cursor: pointer;
+}
+
+#filter-section .card-title,
+#download-section .card-title {
+    background: transparent !important;
+    border-bottom: none !important;
+    padding: 0 0 14px 0 !important;
+    color: #242424 !important;
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    line-height: 1.3;
+}
+
+.dock-section {
+    display: none;
+    width: 100%;
+}
+
+.dock-section.active-section {
+    display: block;
+}
+
+/* =========================================================
+   RESPONSIVE & TABLET ADAPTATION
+========================================================= */
+@media (max-width: 1100px) {
+    .dashboard-grid-container {
+        grid-template-columns: 1fr;
+        overflow-y: auto;
+        height: auto;
+    }
+    .chart-wrapper {
+        height: 380px;
+    }
+    .sidebar-kpi-grid {
+        flex-direction: column;
+        align-items: center;
+    }
+    .sidebar-kpi-card {
+        width: 100%;
+    }
+    .pivot-flex-wrapper {
+        flex: none;
+        height: auto;
+        overflow: visible;
+    }
+    .pivot-body-scroll {
+        max-height: max(180px, calc(100vh - 220px));
+        overflow-y: auto;
+    }
+}
+
+
+/* =========================================================
+   TEXT ALIGNMENT CONTROLS FOR ANALYTICS TABLES
+========================================================= */
+
+/* Center align all header blocks across both dashboard tables */
+.analytics-table th {
+    text-align: center !important;
+}
+
+/* Center align all standard cell data values */
+.analytics-table td {
+    text-align: center;
+}
+
+/* Target Left alignment specifically for data columns */
+.analytics-table th:last-child {
+    text-align: left !important; /* Daily: Skipped DCN Numbers header */
+}
+
+#dailySummaryBody td:last-child {
+    text-align: left !important;  /* Daily: Skipped DCN Numbers cell content */
+    padding-left: 14px;
+}
+
+.pivot-full-height-card .analytics-table th,
+.pivot-full-height-card .analytics-table th:last-child,
+#pivotTableBody td,
+#pivotTableFoot td {
+    text-align: center !important;
+}
+
+/* =========================================================
+   PIVOT SUMMARY FOOTER TOTAL ROW STYLES
+========================================================= */
+.pivot-total-row {
+    background: #f1f3f5 !important; /* Distinct grey separator background */
+    font-weight: 700 !important;
+    border-top: 2px solid #ced4da;
+    box-shadow: 0 -1px 0 #ced4da;
+}
+
+.pivot-total-row td {
+    font-size: 13px !important;
+    color: #111827 !important;
+    padding: 10px !important;
+}
+
+/* common_wc.css's platform-wide dense-table rule ([data-theme="wc"]
+   .page-scroll table:not(#ganttTable) th/td) shrinks header/row padding
+   below what light/dark/snow use. Purely cosmetic density parity now —
+   the pivot Total row's bottom-pinning no longer depends on row height
+   arithmetic (see pivot-flex-wrapper above), so this can't reintroduce
+   that bug even if it's ever removed. NOTE: that wc rule's
+   :not(#ganttTable) secretly carries ID-level specificity (a :not()
+   argument's specificity counts), so no amount of extra classes here can
+   out-specificity it — !important is required, not optional; a previous
+   fix that relied on stacking .dashboard-card onto the selector silently
+   lost to it again. */
+[data-theme="wc"] .dashboard-card .analytics-table th {
+    padding: 12px !important;
+}
+[data-theme="wc"] .dashboard-card .analytics-table td {
+    padding: 8px 10px !important;
+}
+[data-theme="wc"] .dashboard-card .pivot-head-table th,
+[data-theme="wc"] .dashboard-card .daily-summary-table th {
+    padding: 8px 10px !important;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   DCN TOOLBAR / CHART ICON BUTTONS  (moved from inline <style>)
+   ══════════════════════════════════════════════════════════════ */
+.chart-icon-btn {
+    background:transparent; border:1px solid transparent;
+    font-size:15px; padding:2px 6px; cursor:pointer;
+    border-radius:4px; transition:all 0.2s ease;
+}
+.chart-icon-btn:hover { background:#e5e7eb; }
+.chart-icon-btn.active-chart-view { background:#dbeafe; border-color:#bfdbfe; }
+.mod-toolbar-btn {
+    height:30px; padding:0 14px;
+    border:1px solid #c8c6c4; border-radius:3px;
+    background:#fff; color:#242424;
+    font-size:12px; font-weight:500;
+    display:inline-flex; align-items:center; gap:5px;
+    cursor:pointer; white-space:nowrap; transition:background 0.15s;
+}
+.mod-toolbar-btn:hover { background:#f3f2f1; }
+.mod-toolbar-btn.accent { background:#0f6cbd; border-color:#0f6cbd; color:#fff; }
+.mod-toolbar-btn label { cursor:pointer; }
+.dcn-toolbar-meta {
+    font-size:11px; color:var(--ds-text-secondary, #616161);
+    white-space:nowrap; margin-left:2px;
+}
+.dcn-toolbar-meta #dataRefreshedToolbar { font-weight:600; color:var(--ds-text-primary, #242424); }
+
+/* ── Dark mode overrides ── */
+[data-theme="dark"] .chart-icon-btn:hover { background:#333 !important; }
+[data-theme="dark"] .chart-icon-btn.active-chart-view { background:#1a2e4a !important; border-color:#2563eb !important; }
+[data-theme="dark"] .mod-toolbar-btn:not(.accent) {
+    background:#2a2a2a !important; border-color:#404040 !important; color:#d8d8d8 !important;
+}
+[data-theme="dark"] .mod-toolbar-btn:not(.accent):hover { background:#333 !important; }
+[data-theme="dark"] .mod-toolbar-btn.accent { background:#1a5276 !important; border-color:#2e86c1 !important; }
+[data-theme="dark"] .dashboard-card { background:#242424 !important; border-color:#3a3a3a !important; }
+[data-theme="dark"] .card-header { background:#1e1e1e !important; border-bottom-color:#3a3a3a !important; color:#d0d0d0 !important; }
+[data-theme="dark"] .analytics-table th { background:#1e1e1e !important; color:#c0c0c0 !important; box-shadow:0 1px 0 #3a3a3a !important; }
+[data-theme="dark"] .analytics-table td { border-bottom-color:#3a3a3a !important; color:#b8b8b8 !important; }
+[data-theme="dark"] .analytics-table tbody tr:hover { background:#2a2a2a !important; }
+
+.help-load-state {
+    padding: 12px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.help-load-error { color: #c50f1f; }
+
+[data-theme="dark"] .help-load-state { color: #aeb6c2; }
+[data-theme="dark"] .help-load-error { color: #ff99a4; }
+[data-theme="dark"] .pivot-total-row { background:#1e2a1e !important; border-top-color:#3a5a3a !important; }
+[data-theme="dark"] .pivot-total-row td { color:#d0e0d0 !important; }

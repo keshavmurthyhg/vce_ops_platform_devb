@@ -1,0 +1,5 @@
+{% from "modals/_tracker_modal.html" import tracker_modal %}
+{{ tracker_modal("wmIntegrationModal", "wm_integration_failures", "WM-INT", "WM Integration Failure", [
+    ("id", "Transaction"), ("title", "Object"), ("owner", "Target"),
+    ("status", "State"), ("created_by", "Details"), ("created", "Captured")
+]) }}

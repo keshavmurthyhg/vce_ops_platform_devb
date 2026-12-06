@@ -1,0 +1,203 @@
+{% extends "main.html" %}
+{% block page_title %}RCA Report Generator{% endblock %}
+{% block module_name %}RCA Report Generator{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('report.static', filename='report.css') }}">
+{% endblock %}
+
+{% block rail_icons %}
+<button class="rail-btn" id="railRca" title="RCA Editor" onclick="openFlyPanel('panel-rca', this, 'RCA Editor')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+</button>
+<button class="rail-btn" id="railDownloads" title="Downloads" onclick="openFlyPanel('panel-downloads', this, 'Downloads')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+</button>
+<button class="rail-btn" id="railOptions" title="Options" onclick="openFlyPanel('panel-options', this, 'Options')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+</button>
+<button class="rail-btn" id="railKpi" title="KPI" onclick="openFlyPanel('panel-kpi', this, 'KPI')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+</button>
+{% endblock %}
+
+{% block fly_panel %}
+<div id="panel-rca" class="panel-section">
+    <div class="panel-heading">RCA Sections</div>
+    <div class="rca-sidebar-rows">
+        <div class="rca-sb-row" onclick="toggleRCAZone('problem')"><span class="rca-sb-dot problem"></span><span class="rca-sb-label">Problem</span><span class="rca-sb-chip" id="sbChipProblem">0</span><span class="rca-sb-chevron" id="sbChevProblem">›</span></div>
+        <div class="rca-sb-row" onclick="toggleRCAZone('root')"><span class="rca-sb-dot rootcause"></span><span class="rca-sb-label">Root Cause</span><span class="rca-sb-chip" id="sbChipRoot">0</span><span class="rca-sb-chevron" id="sbChevRoot">›</span></div>
+        <div class="rca-sb-row" onclick="toggleRCAZone('resolution')"><span class="rca-sb-dot resolution"></span><span class="rca-sb-label">Resolution</span><span class="rca-sb-chip" id="sbChipResolution">0</span><span class="rca-sb-chevron" id="sbChevResolution">›</span></div>
+        <div class="rca-sb-row" onclick="toggleRCAZone('references')"><span class="rca-sb-dot references"></span><span class="rca-sb-label">References</span><span class="rca-sb-chip" id="sbChipReferences">0</span><span class="rca-sb-chevron" id="sbChevReferences">›</span></div>
+    </div>
+    <div class="sb-divider" style="margin:12px 0 8px;border-top:1px solid #e1dfdd"></div>
+    <button class="panel-btn accent" onclick="triggerUpdatePreview()">↻ Update Preview</button>
+</div>
+
+<div id="panel-downloads" class="panel-section">
+    <div class="panel-heading">Report Format</div>
+    <div id="downloadButtons" style="display:flex;flex-direction:column;gap:5px">
+        <button class="panel-btn" onclick="downloadReport('word')">⬇️ Word</button>
+        <button class="panel-btn" onclick="downloadReport('pdf')">⬇️ PDF</button>
+        <button class="panel-btn" onclick="downloadReport('html')">⬇️ Interactive HTML</button>
+        <button class="panel-btn" onclick="downloadReport('xlsx')">⬇️ Excel</button>
+        <button class="panel-btn accent" onclick="downloadReport('zip')">📦 ZIP (Both)</button>
+    </div>
+    <div style="border-top:1px solid #e1dfdd;margin:10px 0 8px"></div>
+    <div class="panel-heading">Export as PPT</div>
+    <button id="exportPptBtn" class="panel-btn" onclick="downloadReport('ppt')">📊 Export as PPT</button>
+    <p id="downloadStatus" class="sidebar-hint" style="font-size:11px;color:#a19f9d;margin-top:8px">Not generated</p>
+    <p id="downloadMessage" class="sidebar-hint" style="font-size:11px;color:#a19f9d;margin-top:2px">Load an incident to enable downloads.</p>
+</div>
+
+<div id="panel-options" class="panel-section">
+    <div class="panel-heading">Images in Report</div>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px">
+        <label style="font-size:12px;cursor:pointer"><input type="radio" name="imagesInDoc" id="imgModeAll" value="all" checked> All uploaded images</label>
+        <label style="font-size:12px;cursor:pointer"><input type="radio" name="imagesInDoc" id="imgModeNone" value="none"> Text only</label>
+    </div>
+</div>
+
+<div id="panel-kpi" class="panel-section">
+    <div class="panel-heading">KPI</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div style="background:#f0f6ff;border:1px solid #c7dfff;border-radius:3px;padding:10px;text-align:center">
+            <div style="font-size:20px;font-weight:700;color:#0f6cbd" id="reportsCount">0</div>
+            <div style="font-size:10px;color:#616161;font-weight:600;text-transform:uppercase">Today</div>
+        </div>
+        <div style="background:#fff8e1;border:1px solid #f9d55a;border-radius:3px;padding:10px;text-align:center">
+            <div style="font-size:20px;font-weight:700;color:#8b6914" id="pendingCount">0</div>
+            <div style="font-size:10px;color:#616161;font-weight:600;text-transform:uppercase">Pending</div>
+        </div>
+    </div>
+    <div style="margin-top:12px;border-top:1px solid #e1dfdd;padding-top:10px">
+        <div class="panel-heading">Active Incident</div>
+        <div id="activeIncident" style="font-size:13px;font-weight:600;color:#0f6cbd;padding:3px 0;">-</div>
+        <div class="panel-heading" style="margin-top:8px">Last Action</div>
+        <div id="lastAction" style="font-size:11px;color:#616161;padding:3px 0;">Waiting for input</div>
+    </div>
+</div>
+{% endblock %}
+
+{% block module_status %}{% endblock %}
+
+{% block toolbar_left %}
+<input type="text" id="incident_number" class="toolbar-search-input" placeholder="Enter Incident Number">
+<button class="primary-btn" onclick="loadPreview()">Preview</button>
+{% endblock %}
+
+{% block toolbar_right %}
+<button class="mod-btn" onclick="clearPreview()">Clear</button>
+<button class="mod-btn warn" onclick="triggerUpdatePreview()">↻ Update Preview</button>
+<a href="/converter" class="mod-btn">📄 Converter</a>
+<a href="/bulk" class="mod-btn">📦 Bulk</a>
+{% endblock %}
+
+{% block content %}
+<div class="card preview-card">
+    <h3>Preview</h3>
+    <div id="previewContainer">Preview will appear here</div>
+</div>
+
+<div class="card rca-editor-card" id="rcaEditorCard">
+    <div class="rca-panel-header">
+        <div><h3>Editable RCA</h3><p class="rca-subtitle">Edit each section below. Use ↻ Update Preview to see changes inline.</p></div>
+        <button class="rca-expand-all-btn" onclick="expandAllZones()">⊞ Expand All</button>
+    </div>
+    {% for zone_id, emoji, title, cls, toolbar_items, ta_ph in [
+        ('problem','🔴','Problem Statement','problem',[('• Bullet','• '),('Impact','[IMPACT] '),('Date/Time','[DATE/TIME] '),('System','[SYSTEM] ')],'Describe the problem: what failed, when, who was affected...'),
+        ('root','🟡','Root Cause','rootcause',[('• Bullet','• '),('Root Cause','[ROOT CAUSE] '),('Factor','[FACTOR] '),('Evidence','[EVIDENCE] ')],'Explain the root cause: why it failed, contributing factors...'),
+        ('resolution','🟢','Resolution','resolution',[('• Bullet','• '),('Action','[ACTION] '),('Prevention','[PREVENTION] '),('Owner','[OWNER] ')],'Describe the fix: actions taken, preventive measures, owners...'),
+    ] %}
+    <div class="rca-zone {{ cls }}" id="zone-{{ zone_id }}">
+        <div class="rca-zone-header rca-collapsible-header" onclick="toggleRCAZone('{{ zone_id }}')" id="zone-header-{{ zone_id }}">
+            <div class="rca-zone-icon {{ cls }}">{{ emoji }}</div>
+            <span class="rca-zone-title">{{ title }}</span>
+            <div class="rca-zone-meta">
+                <span class="rca-text-status" id="zoneTextStatus-{{ zone_id }}"></span>
+                <span class="rca-img-count" id="zoneImgCount-{{ zone_id }}">0 images</span>
+                <span class="rca-chevron" id="zoneChev-{{ zone_id }}">▼</span>
+            </div>
+        </div>
+        <div class="rca-zone-body" id="zone-body-{{ zone_id }}">
+            <div class="rta-toolbar">
+                <select class="rta-font-size" title="Font size" onmousedown="rtaSaveSelection('{{ zone_id }}')" onchange="applyRTACmd('{{ zone_id }}','fontSize',this.value)">
+                    {% for s in [8,9,10,11,12,14,16,18,20,24,28,32,36] %}<option value="{{ s }}" {{ 'selected' if s==11 else '' }}>{{ s }}</option>{% endfor %}
+                </select>
+                <div class="rta-sep"></div>
+                <button class="rta-btn" title="Bold" onmousedown="rtaSaveSelection('{{ zone_id }}')" onclick="applyRTACmd('{{ zone_id }}','bold')"><b>B</b></button>
+                <button class="rta-btn" title="Italic" onmousedown="rtaSaveSelection('{{ zone_id }}')" onclick="applyRTACmd('{{ zone_id }}','italic')"><i>I</i></button>
+                <button class="rta-btn" title="Underline" onmousedown="rtaSaveSelection('{{ zone_id }}')" onclick="applyRTACmd('{{ zone_id }}','underline')"><u>U</u></button>
+                <button class="rta-btn rta-allcaps" title="Cycle case" onmousedown="rtaSaveSelection('{{ zone_id }}')" onclick="applyRTACmd('{{ zone_id }}','allCaps')">Aa</button>
+                <div class="rta-sep"></div>
+                <button class="rta-btn rta-color-btn" title="Text colour" onmousedown="rtaSaveSelection('{{ zone_id }}')" onclick="_toggleColorPopup(this,'{{ zone_id }}','foreColor')"><span style="border-bottom:3px solid #1e293b;padding-bottom:1px;">A</span></button>
+                <button class="rta-btn rta-color-btn" title="Highlight" onmousedown="rtaSaveSelection('{{ zone_id }}')" onclick="_toggleColorPopup(this,'{{ zone_id }}','hiliteColor')"><span style="background:#fef9c3;padding:0 3px;">▐</span></button>
+                <div class="rta-sep"></div>
+                <button class="rta-btn" title="Bullet list" onmousedown="rtaSaveSelection('{{ zone_id }}')" onclick="applyRTACmd('{{ zone_id }}','insertUnorderedList')">☰</button>
+                <button class="rta-btn" title="Numbered list" onmousedown="rtaSaveSelection('{{ zone_id }}')" onclick="applyRTACmd('{{ zone_id }}','insertOrderedList')">①</button>
+                <button class="rta-btn" title="Alphabet list" onmousedown="rtaSaveSelection('{{ zone_id }}')" onclick="applyRTACmd('{{ zone_id }}','insertAlphaList')" style="font-style:italic;font-weight:700;">a.</button>
+                <button class="rta-btn" title="Indent" onmousedown="rtaSaveSelection('{{ zone_id }}')" onclick="applyRTACmd('{{ zone_id }}','indent')">→</button>
+                <button class="rta-btn" title="Outdent" onmousedown="rtaSaveSelection('{{ zone_id }}')" onclick="applyRTACmd('{{ zone_id }}','outdent')">←</button>
+                <div class="rta-sep"></div>
+                <button class="rta-btn rta-reset" title="Reset formatting" onmousedown="rtaSaveSelection('{{ zone_id }}')" onclick="applyRTACmd('{{ zone_id }}','reset')">✕</button>
+            </div>
+            <div class="rta-editor {{ cls }}" id="rca-editor-{{ zone_id }}" contenteditable="true" placeholder="{{ ta_ph }}" oninput="onZoneTextChange('{{ zone_id }}')" onkeydown="onRTAKeydown('{{ zone_id }}',event)" onfocus="_rtaSavedSel=null"></div>
+            <div class="rca-insert-row">
+                {% for label, val in toolbar_items %}<button onclick="insertRCAPlaceholder('{{ zone_id }}','{{ val }}')">{{ label }}</button>{% endfor %}
+                <button class="rca-clear-text-btn" onclick="clearZoneText('{{ zone_id }}')">✕ Clear</button>
+            </div>
+            <div class="rca-img-upload-row">
+                <label class="rca-img-upload-btn">📎 Add Images<input type="file" id="{{ zone_id }}_images" multiple accept="image/*" onchange="handleImageUpload('{{ zone_id }}', this)"></label>
+                <span class="rca-img-upload-hint">or drag &amp; drop image files here</span>
+            </div>
+            <div id="{{ zone_id }}_preview_files" class="rca-file-chips"></div>
+        </div>
+    </div>
+    {% endfor %}
+
+    <div class="rca-zone references" id="zone-references">
+        <div class="rca-zone-header rca-collapsible-header" onclick="toggleRCAZone('references')" id="zone-header-references">
+            <div class="rca-zone-icon references">🔗</div>
+            <span class="rca-zone-title">References</span>
+            <div class="rca-zone-meta">
+                <span class="rca-text-status" id="zoneTextStatus-references"></span>
+                <span class="rca-img-count" id="zoneImgCount-references">0 references</span>
+                <span class="rca-chevron" id="zoneChev-references">▼</span>
+            </div>
+        </div>
+        <div class="rca-zone-body" id="zone-body-references">
+            <p class="rca-refs-hint">Azure DevOps user stories (VPA) and PTC articles extracted from incident notes. Auto-filled from ServiceNow — edit freely.</p>
+            <div class="rta-editor references" id="rca-editor-references" contenteditable="true" placeholder="No references found. Paste Azure user story URLs or PTC article links here..." oninput="onZoneTextChange('references')" onfocus="_rtaSavedSel=null" style="min-height:80px;"></div>
+            <div class="rca-refs-rendered" id="refsRendered"></div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block page_js %}
+<script src="{{ url_for('report.static', filename='report.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('railRca');
+    if (btn) openFlyPanel('panel-rca', btn, 'RCA Editor');
+});
+async function loadModuleHelpData() {
+    const ip = document.getElementById('helpModalIndexPane');
+    const cp = document.getElementById('helpModalContentPane');
+    if (!ip || !cp) return;
+    ip.innerHTML = "<div style='font-size:12px;color:#a19f9d;padding:12px;'>Loading…</div>";
+    try {
+        const r = await fetch('/api/help/report'); const d = await r.json();
+        document.getElementById('helpModuleTitle').innerText = d.module_title;
+        ip.innerHTML = '';
+        d.topics.forEach(t => {
+            const b = document.createElement('button'); b.className = 'help-index-item'; b.innerText = t.title;
+            b.onclick = () => { document.querySelectorAll('.help-index-item').forEach(x=>x.classList.remove('active-help-topic')); b.classList.add('active-help-topic'); cp.innerHTML=t.content; };
+            ip.appendChild(b);
+        });
+        if (d.topics.length) ip.firstChild.click();
+    } catch(e) { ip.innerHTML = "<div style='font-size:12px;color:#ef4444;padding:12px;'>Failed.</div>"; }
+}
+</script>
+{% endblock %}

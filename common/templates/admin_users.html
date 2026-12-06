@@ -1,0 +1,768 @@
+{% extends "main.html" %}
+
+{% block page_title %}Manage Users — Ops Platform{% endblock %}
+{% block module_name %}Admin Preferences / {{ admin_title|default('Accounts') }}{% endblock %}
+
+{% block page_css %}
+<style>
+    .admin-wrap { padding: 16px 24px 24px; max-width: 1440px; margin: 0 auto; }
+    .admin-section {
+        background: var(--ds-bg-surface); border: 1px solid var(--ds-border);
+        border-radius: 8px; padding: 18px 20px; margin-bottom: 20px;
+    }
+    .admin-section h2 { font-size: 15px; margin: 0 0 12px; color: var(--ds-text-heading); }
+    .admin-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+    .admin-row label { font-size: 12.5px; color: var(--ds-text-secondary); min-width: 130px; }
+    .admin-row input[type="text"], .admin-row input[type="email"] {
+        padding: 6px 8px; border: 1px solid var(--ds-border-medium); border-radius: 5px;
+        font-size: 12.5px; background: var(--ds-bg-inset); color: var(--ds-text-primary); min-width: 220px;
+    }
+    .admin-code {
+        font-family: Consolas, monospace; font-size: 15px; font-weight: 700;
+        letter-spacing: 0.08em; background: var(--ds-bg-inset); padding: 6px 12px;
+        border-radius: 5px; border: 1px solid var(--ds-border-medium); color: var(--ds-accent-text);
+    }
+    .admin-btn {
+        padding: 6px 12px; border-radius: 5px; border: 1px solid var(--ds-border-medium);
+        background: var(--ds-bg-surface); color: var(--ds-text-primary); font-size: 12px; cursor: pointer;
+    }
+    .admin-btn:hover { background: var(--ds-bg-inset); }
+    .admin-btn.primary { background: var(--ds-accent); color: var(--ds-accent-on); border-color: var(--ds-accent); }
+    .admin-btn.danger { color: #b3261e; border-color: #f5c2bd; }
+    .admin-btn.danger:hover { background: #fdecea; }
+
+    table.admin-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    table.admin-table th, table.admin-table td {
+        text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--ds-border-subtle);
+        vertical-align: top;
+    }
+    table.admin-table th { color: var(--ds-text-muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; }
+    .admin-badge {
+        display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600;
+    }
+    .admin-badge.admin { background: var(--ds-accent-light); color: var(--ds-accent-text); }
+    .admin-badge.viewer { background: var(--ds-bg-inset); color: var(--ds-text-secondary); }
+    .admin-badge.suspended { background: #fdecea; color: #b3261e; }
+    .admin-badge.locked { background: #fff4e5; color: #9a6700; }
+    .admin-modules-list {
+        display: flex; flex-direction: column; gap: 4px; max-width: 460px;
+        max-height: 220px; overflow-y: auto; border: 1px solid var(--ds-border-subtle);
+        border-radius: 5px; padding: 6px 8px; background: var(--ds-bg-inset);
+    }
+    .admin-module-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        padding-bottom: 4px; border-bottom: 1px solid var(--ds-border-subtle);
+    }
+    .admin-module-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .admin-module-name {
+        font-size: 11px; color: var(--ds-text-secondary); white-space: nowrap;
+        overflow: hidden; text-overflow: ellipsis; width: 110px; flex-shrink: 0;
+    }
+    .admin-temp-badge {
+        font-size: 10px; font-weight: 600; white-space: nowrap; flex-shrink: 0;
+        padding: 1px 6px; border-radius: 8px;
+        background: #fff4e5; color: #9a6700; border: 1px solid #f5d99b;
+    }
+    .admin-module-caps { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+    .admin-module-caps label {
+        font-size: 10.5px; color: var(--ds-text-secondary); display: flex;
+        align-items: center; gap: 3px; white-space: nowrap; cursor: pointer;
+    }
+    .admin-module-caps input { margin: 0; }
+    .admin-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .admin-status-msg { font-size: 12px; margin-left: 8px; }
+    .admin-audit-fail { color: #b3261e; }
+    .admin-audit-ok { color: #1e7e34; }
+
+    .admin-role-tabs { display: flex; align-items: center; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid var(--ds-border-subtle); }
+    .admin-role-tab {
+        padding: 6px 14px; border: none; background: none; cursor: pointer;
+        font-size: 12.5px; color: var(--ds-text-secondary); border-bottom: 2px solid transparent;
+        margin-bottom: -1px;
+    }
+    .admin-role-tab.active { color: var(--ds-accent-text); border-bottom-color: var(--ds-accent); font-weight: 600; }
+    .admin-role-save { display: flex; align-items: center; gap: 8px; margin-left: auto; padding-bottom: 5px; }
+    .admin-role-save .admin-status-msg { margin-left: 0; white-space: nowrap; }
+    .admin-role-note {
+        font-size: 11.5px; color: var(--ds-text-muted); background: var(--ds-bg-inset);
+        border: 1px solid var(--ds-border-subtle); border-radius: 5px; padding: 8px 10px; margin-bottom: 12px;
+    }
+    .admin-quick-launch-list {
+        display: flex; flex-wrap: wrap; gap: 6px 14px; max-height: 160px; overflow-y: auto;
+        border: 1px solid var(--ds-border-subtle); border-radius: 5px; padding: 8px 10px;
+        background: var(--ds-bg-inset); margin-bottom: 14px;
+    }
+    .admin-quick-launch-list label {
+        font-size: 11.5px; color: var(--ds-text-secondary); display: flex; align-items: center;
+        gap: 5px; white-space: nowrap; cursor: pointer; width: 200px;
+    }
+    .admin-quick-launch-list input { margin: 0; }
+    .role-workspace-layout {
+        display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 10px;
+        margin-bottom: 14px;
+    }
+    .role-workspace-tabs {
+        display: flex; flex-direction: column; gap: 5px;
+        padding: 6px; border: 1px solid var(--ds-border-subtle); border-radius: 5px;
+        background: var(--ds-bg-inset);
+    }
+    .role-workspace-tab {
+        padding: 6px 12px; border: 1px solid var(--ds-border-medium); border-radius: 5px;
+        background: var(--ds-bg-surface); color: var(--ds-text-secondary); font-size: 11.5px;
+        font-weight: 600; cursor: pointer; text-align: left; width: 100%;
+    }
+    .role-workspace-tab:hover { background: var(--ds-bg-inset); }
+    .role-workspace-tab.active {
+        color: var(--ds-accent-on); background: var(--ds-accent); border-color: var(--ds-accent);
+    }
+    .role-workspace-panel[hidden] { display: none !important; }
+    .role-workspace-viewport {
+        height: 246px; min-width: 0; border: 1px solid var(--ds-border-subtle);
+        border-radius: 5px; background: var(--ds-bg-inset); overflow: hidden;
+    }
+    #roleDefaultsBody .admin-modules-list {
+        max-width: none; max-height: none; height: 100%; overflow: visible;
+        box-sizing: border-box; margin: 0; border: 0; border-radius: 0;
+    }
+    #roleDefaultsBody .admin-module-row {
+        align-items: center; flex-direction: row; gap: 8px; padding: 5px 4px;
+    }
+    #roleDefaultsBody .admin-module-name { width: 130px; font-weight: 600; }
+    #roleDefaultsBody .admin-module-caps { gap: 4px 8px; }
+    .account-section-tabs { display: flex; gap: 6px; margin-bottom: 14px; padding: 4px; width: fit-content; border: 1px solid var(--ds-border); border-radius: 8px; background: var(--ds-bg-inset); }
+    .account-section-tab { padding: 7px 14px; border: 0; border-radius: 5px; background: transparent; color: var(--ds-text-secondary); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .account-section-tab.active { color: var(--ds-accent-on); background: var(--ds-accent); }
+    .account-panel[hidden] { display: none; }
+    .account-panel .admin-section { margin-bottom: 0; }
+    .account-create-grid { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) minmax(180px, 1fr) 150px; gap: 10px 14px; align-items: end; }
+    .account-field { display: flex; flex-direction: column; gap: 5px; }
+    .account-field label { font-size: 11.5px; color: var(--ds-text-secondary); }
+    .account-field input, .account-field select { min-width: 0; width: 100%; box-sizing: border-box; }
+    .account-browser { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; margin: 16px 0 12px; border: 1px solid var(--ds-border-subtle); border-radius: 7px; background: var(--ds-bg-inset); }
+    .account-browser__controls { display: flex; align-items: center; gap: 7px; }
+    .account-browser select { min-width: 230px; max-width: 360px; }
+    .account-position { color: var(--ds-text-muted); font-size: 11.5px; white-space: nowrap; }
+    .account-detail { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(480px, 2fr); gap: 16px; }
+    .account-card { border: 1px solid var(--ds-border-subtle); border-radius: 7px; padding: 14px; background: var(--ds-bg-surface); }
+    .account-card h3 { margin: 0 0 12px; font-size: 13px; color: var(--ds-text-heading); }
+    .account-summary { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 10px; align-items: center; }
+    .account-summary__label { color: var(--ds-text-muted); font-size: 11px; text-transform: uppercase; }
+    .account-summary select { width: 100%; max-width: 280px; }
+    .account-detail .admin-modules-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; max-width: none; max-height: clamp(280px, calc(100vh - 390px), 560px); overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+    .account-detail .admin-module-name { width: 125px; }
+    .account-actions-inline { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--ds-border-subtle); }
+    .account-actions-inline h4 { margin: 0 0 9px; font-size: 12px; color: var(--ds-text-heading); }
+    .account-empty { padding: 24px; text-align: center; color: var(--ds-text-muted); }
+    @media (max-width: 980px) {
+        .account-create-grid { grid-template-columns: 1fr 1fr; }
+        .account-detail { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+        .admin-wrap { padding: 12px; }
+        .role-workspace-layout { grid-template-columns: 1fr; }
+        .role-workspace-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .role-workspace-viewport { height: auto; min-height: 246px; }
+        #roleDefaultsBody .admin-module-row { align-items: flex-start; flex-direction: column; gap: 4px; }
+        #roleDefaultsBody .admin-module-name { width: 100%; }
+        .account-section-tabs { width: 100%; overflow-x: auto; }
+        .account-section-tab { flex: 1 0 auto; }
+        .account-create-grid { grid-template-columns: 1fr; }
+        .account-detail .admin-modules-list { grid-template-columns: 1fr; max-height: 48vh; }
+        .account-browser { align-items: stretch; flex-direction: column; }
+        .account-browser__controls { flex-wrap: wrap; }
+        .account-browser select { flex: 1; min-width: 0; }
+    }
+</style>
+{% endblock %}
+
+{% block toolbar_left %}
+{% set admin_group = 'access-security' %}
+{% set admin_group_label = 'Access and security' %}
+{% include '_admin_group_nav.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="admin-wrap">
+
+    {% if admin_view != 'role_defaults' %}
+    <div class="account-section-tabs" role="tablist" aria-label="Account settings sections">
+        <button class="account-section-tab" id="accountTab-signup" role="tab" aria-selected="false" aria-controls="accountPanel-signup" onclick="switchAccountSection('signup')">Self sign-up</button>
+        <button class="account-section-tab" id="accountTab-create" role="tab" aria-selected="false" aria-controls="accountPanel-create" onclick="switchAccountSection('create')">Create account</button>
+        <button class="account-section-tab active" id="accountTab-manage" role="tab" aria-selected="true" aria-controls="accountPanel-manage" onclick="switchAccountSection('manage')">Manage accounts</button>
+        <button class="account-section-tab" id="accountTab-activity" role="tab" aria-selected="false" aria-controls="accountPanel-activity" onclick="switchAccountSection('activity')">Sign-in activity</button>
+    </div>
+    {% endif %}
+
+    <div class="account-panel" id="accountPanel-signup" role="tabpanel" aria-labelledby="accountTab-signup" hidden>
+    <div class="admin-section">
+        <h2>Self sign-up</h2>
+        <div class="admin-row">
+            <label>Allow self sign-up</label>
+            <input type="checkbox" id="signupEnabled">
+        </div>
+        <div class="admin-row">
+            <label>Invite code</label>
+            <span class="admin-code" id="inviteCodeDisplay">——</span>
+            <button class="admin-btn" onclick="regenerateInviteCode()">Regenerate</button>
+        </div>
+        <div class="admin-row">
+            <label>Notify email on new signup</label>
+            <input type="email" id="notifyEmail" placeholder="you@company.com">
+            <button class="admin-btn" onclick="saveSignupSettings()">Save</button>
+            <span class="admin-status-msg" id="signupSaveStatus"></span>
+        </div>
+        <p style="font-size:11.5px;color:var(--ds-text-muted);margin:6px 0 0;">
+            Share the invite code only with people you want to have access. New accounts
+            are created as viewers with the default access set in Role Defaults below —
+            adjust any individual account's grants in Manage accounts.
+        </p>
+    </div>
+    </div>
+
+    <div class="admin-section" {% if admin_view != 'role_defaults' %}hidden{% endif %}>
+        <h2>Role Defaults / Access Control</h2>
+        <p style="font-size:11.5px;color:var(--ds-text-muted);margin:0 0 12px;">
+            Applied automatically whenever an account is assigned that role for the first time
+            (self sign-up always lands as Viewer). Changing these does not affect existing accounts —
+            adjust those individually in Accounts below.
+        </p>
+        <div class="admin-role-tabs">
+            <button class="admin-role-tab active" id="roleTabBtn-viewer" onclick="switchRoleTab('viewer')">Viewer</button>
+            <button class="admin-role-tab" id="roleTabBtn-admin" onclick="switchRoleTab('admin')">Admin</button>
+            <div class="admin-role-save">
+                <span class="admin-status-msg" id="roleDefaultsSaveStatus"></span>
+                <button class="admin-btn primary" onclick="saveRoleDefaults()">Save Role Defaults</button>
+            </div>
+        </div>
+        <div id="roleDefaultsBody">Loading…</div>
+    </div>
+
+    <div class="account-panel" id="accountPanel-create" role="tabpanel" aria-labelledby="accountTab-create" hidden>
+    <div class="admin-section">
+        <h2>Create account</h2>
+
+        <div class="account-create-grid">
+            <div class="account-field"><label for="newUserUsername">Username</label>
+            <input type="text" id="newUserUsername" placeholder="jdoe" autocomplete="off"></div>
+            <div class="account-field"><label for="newUserDisplayName">Display name</label>
+            <input type="text" id="newUserDisplayName" placeholder="Jane Doe" autocomplete="off"></div>
+            <div class="account-field"><label for="newUserPassword">Password</label>
+            <input type="text" id="newUserPassword" placeholder="At least 4 characters" autocomplete="off"></div>
+            <div class="account-field"><label for="newUserRole">Role</label>
+            <select id="newUserRole">
+                <option value="viewer">Viewer</option>
+                <option value="admin">Admin</option>
+            </select></div>
+        </div>
+        <div class="admin-row" style="margin-top:10px;">
+            <button class="admin-btn primary" onclick="createUserAccount()">Create account</button>
+            <span class="admin-status-msg" id="createUserStatus"></span>
+        </div>
+        <p style="font-size:11.5px;color:var(--ds-text-muted);margin:6px 0 14px;">
+            Creates the account immediately with no invite code — it lands on that role's
+            current Role Defaults above (module access + Quick Launch), same as self sign-up
+            does for Viewer. Adjust its individual grants in Manage accounts afterward if needed.
+        </p>
+    </div>
+    </div>
+
+    <div class="account-panel" id="accountPanel-manage" role="tabpanel" aria-labelledby="accountTab-manage" {% if admin_view == 'role_defaults' %}hidden{% endif %}>
+    <div class="admin-section">
+        <h2>Manage accounts</h2>
+        <div class="account-browser">
+            <div class="account-browser__controls">
+                <button class="admin-btn" id="previousUserBtn" onclick="stepUser(-1)" aria-label="Previous account">&larr;</button>
+                <label for="accountSelector" class="account-position">View account</label>
+                <select id="accountSelector" onchange="selectUser(this.value)" aria-label="Select account"></select>
+                <button class="admin-btn" id="nextUserBtn" onclick="stepUser(1)" aria-label="Next account">&rarr;</button>
+            </div>
+            <span class="account-position" id="accountPosition" aria-live="polite">Loading…</span>
+        </div>
+        <div id="userDetail" aria-live="polite"><div class="account-empty">Loading…</div></div>
+    </div>
+    </div>
+
+    <div class="account-panel" id="accountPanel-activity" role="tabpanel" aria-labelledby="accountTab-activity" hidden>
+    <div class="admin-section">
+        <h2>Recent sign-in activity</h2>
+        <table class="admin-table" id="auditTable">
+            <thead>
+                <tr><th>Time</th><th>User</th><th>Result</th><th>IP</th><th>Reason</th></tr>
+            </thead>
+            <tbody id="auditTableBody">
+                <tr><td colspan="5">Loading…</td></tr>
+            </tbody>
+        </table>
+    </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script>
+/* ── Connect Help button to admin console help topics ── */
+async function loadModuleHelpData() {
+    const ip = document.getElementById('helpModalIndexPane');
+    const cp = document.getElementById('helpModalContentPane');
+    const mt = document.getElementById('helpModuleTitle');
+    if (!ip || !cp) return;
+    ip.innerHTML = "<div style='padding:14px;font-size:12px;color:#888'>Loading help…</div>";
+    try {
+        const r = await fetch('/api/help/admin-users');
+        const d = await r.json();
+        if (mt) mt.textContent = d.module_title || 'Manage Users Help';
+        ip.innerHTML = '';
+        (d.topics || []).forEach(t => {
+            const b = document.createElement('button');
+            b.className = 'help-index-item';
+            b.textContent = t.title;
+            b.onclick = () => {
+                document.querySelectorAll('.help-index-item').forEach(x => x.classList.remove('active-help-topic'));
+                b.classList.add('active-help-topic');
+                cp.innerHTML = t.content || '';
+            };
+            ip.appendChild(b);
+        });
+        if (d.topics && d.topics.length) ip.firstChild.click();
+    } catch (e) {
+        ip.innerHTML = "<div style='padding:14px;font-size:12px;color:#ef4444'>Help failed to load.</div>";
+    }
+}
+
+const ALL_MODULES = {{ modules | map(attribute='id') | list | tojson }};
+const MODULE_TITLES = {{ modules | map(attribute='title') | list | tojson }};
+let usersData = [];
+let usersModules = [];
+let selectedUsername = null;
+
+function switchAccountSection(section) {
+    ["signup", "create", "manage", "activity"].forEach(name => {
+        const tab = document.getElementById(`accountTab-${name}`);
+        const panel = document.getElementById(`accountPanel-${name}`);
+        if (!tab || !panel) return;
+        const active = name === section;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", String(active));
+        panel.hidden = !active;
+    });
+}
+
+async function api(url, opts) {
+    const r = await fetch(url, Object.assign({headers: {"Content-Type": "application/json"}}, opts || {}));
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || ("Request failed (" + r.status + ")"));
+    return data;
+}
+
+async function loadSignupSettings() {
+    const s = await api("/api/admin/signup-settings");
+    document.getElementById("signupEnabled").checked = !!s.signup_enabled;
+    document.getElementById("inviteCodeDisplay").textContent = s.invite_code;
+    document.getElementById("notifyEmail").value = s.notify_email || "";
+}
+
+document.getElementById("signupEnabled").addEventListener("change", saveSignupSettings);
+
+async function saveSignupSettings() {
+    const statusEl = document.getElementById("signupSaveStatus");
+    try {
+        await api("/api/admin/signup-settings", {
+            method: "POST",
+            body: JSON.stringify({
+                signup_enabled: document.getElementById("signupEnabled").checked,
+                notify_email: document.getElementById("notifyEmail").value,
+            }),
+        });
+        statusEl.textContent = "Saved.";
+        setTimeout(() => statusEl.textContent = "", 2000);
+    } catch (e) {
+        statusEl.textContent = e.message;
+    }
+}
+
+async function regenerateInviteCode() {
+    const s = await api("/api/admin/signup-settings/regenerate-code", {method: "POST"});
+    document.getElementById("inviteCodeDisplay").textContent = s.invite_code;
+}
+
+const CAPABILITIES = [
+    ["full_control", "Full Control"],
+    ["read", "Read"],
+    ["download", "Download"],
+    ["modify", "Modify"],
+    ["modify_content", "Modify Content"],
+];
+
+/* ── Role Defaults (Viewer / Admin tabs) ───────────────────────── */
+let roleDefaultsData = null;   // {defaults: {viewer:{...}, admin:{...}}, modules: [...]}
+let activeRoleTab = "viewer";
+let activeRoleWorkspace = null;
+
+function switchRoleTab(role) {
+    activeRoleTab = role;
+    document.getElementById("roleTabBtn-viewer").classList.toggle("active", role === "viewer");
+    document.getElementById("roleTabBtn-admin").classList.toggle("active", role === "admin");
+    renderRoleDefaultsBody();
+}
+
+async function loadRoleDefaults() {
+    roleDefaultsData = await api("/api/admin/role-defaults");
+    renderRoleDefaultsBody();
+}
+
+function renderRoleDefaultsBody() {
+    const body = document.getElementById("roleDefaultsBody");
+    if (!roleDefaultsData) { body.innerHTML = "Loading…"; return; }
+    const role = activeRoleTab;
+    const entry = roleDefaultsData.defaults[role] || {module_access: {}, quick_launch_ids: [], hidden_ids: [], highlighted_tile_id: null};
+    const modules = roleDefaultsData.modules;
+
+    const note = role === "admin"
+        ? '<div class="admin-role-note">Admin accounts bypass every module-access check, so the grants below are stored for record-keeping only and don\'t change what an admin can do. Quick Launch defaults below still apply.</div>'
+        : '';
+
+    const quickLaunchHtml = '<div class="admin-quick-launch-list">' + modules.map(m => {
+        const checked = entry.quick_launch_ids.includes(m.id) ? "checked" : "";
+        return `<label><input type="checkbox" class="rd-quick" data-module="${m.id}" ${checked}> ${m.title}</label>`;
+    }).join("") + '</div>';
+
+    const highlightOptions = ['<option value="">None</option>'].concat(modules.map(m => {
+        const selected = entry.highlighted_tile_id === m.id ? "selected" : "";
+        return `<option value="${m.id}" ${selected}>${m.title}</option>`;
+    })).join("");
+
+    const moduleRow = m => {
+        const caps = new Set(entry.module_access[m.id] || []);
+        const boxes = CAPABILITIES.map(([cap, label]) => {
+            const checked = caps.has(cap) ? "checked" : "";
+            return `<label title="${label}"><input type="checkbox" class="rd-cap" data-module="${m.id}" data-cap="${cap}" ${checked}> ${label}</label>`;
+        }).join("");
+        return `<div class="admin-module-row">
+            <span class="admin-module-name" title="${m.title}">${m.title}</span>
+            <div class="admin-module-caps">${boxes}</div>
+        </div>`;
+    };
+    const workspaces = Array.from(new Set(modules.map(m => m.category || "Other")));
+    if (!workspaces.includes(activeRoleWorkspace)) activeRoleWorkspace = workspaces[0] || null;
+    const moduleAccessHtml = `
+        <div class="role-workspace-layout">
+            <div class="role-workspace-tabs" role="tablist" aria-label="Module workspaces">
+                ${workspaces.map((workspace, index) => `
+                    <button type="button" class="role-workspace-tab ${workspace === activeRoleWorkspace ? "active" : ""}"
+                            role="tab" aria-selected="${workspace === activeRoleWorkspace}"
+                            onclick="switchRoleWorkspace(${index})">${workspace}</button>
+                `).join("")}
+            </div>
+            <div class="role-workspace-viewport">
+                ${workspaces.map((workspace, index) => `
+                    <div class="admin-modules-list role-workspace-panel" data-workspace-index="${index}"
+                         role="tabpanel" ${workspace === activeRoleWorkspace ? "" : "hidden"}>
+                        ${modules.filter(m => (m.category || "Other") === workspace).map(moduleRow).join("")}
+                    </div>
+                `).join("")}
+            </div>
+        </div>`;
+
+    body.innerHTML = `
+        ${note}
+        <div class="admin-row" style="margin-bottom:4px;"><label style="min-width:auto;font-weight:600;">Module access</label></div>
+        ${moduleAccessHtml}
+        <div class="admin-row" style="margin-bottom:4px;"><label style="min-width:auto;font-weight:600;">Quick Launch by default</label></div>
+        ${quickLaunchHtml}
+        <div class="admin-row">
+            <label style="font-weight:600;">Highlighted tile</label>
+            <select id="rdHighlightedTile">${highlightOptions}</select>
+            <span style="font-size:11px;color:var(--ds-text-muted);">Optional; displays one Quick Launch tile in blue.</span>
+        </div>
+    `;
+}
+
+function switchRoleWorkspace(index) {
+    const tabs = Array.from(document.querySelectorAll(".role-workspace-tab"));
+    const panels = Array.from(document.querySelectorAll(".role-workspace-panel"));
+    if (!tabs[index] || !panels[index]) return;
+    activeRoleWorkspace = tabs[index].textContent.trim();
+    tabs.forEach((tab, tabIndex) => {
+        const active = tabIndex === index;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", String(active));
+    });
+    panels.forEach((panel, panelIndex) => { panel.hidden = panelIndex !== index; });
+}
+
+async function saveRoleDefaults() {
+    const statusEl = document.getElementById("roleDefaultsSaveStatus");
+    const role = activeRoleTab;
+    const modules = roleDefaultsData.modules;
+
+    const quick_launch_ids = Array.from(document.querySelectorAll(".rd-quick:checked")).map(el => el.dataset.module);
+    const hidden_ids = modules.map(m => m.id).filter(id => !quick_launch_ids.includes(id));
+    const highlighted_tile_id = document.getElementById("rdHighlightedTile").value || null;
+
+    const module_access = {};
+    document.querySelectorAll(".rd-cap:checked").forEach(el => {
+        (module_access[el.dataset.module] = module_access[el.dataset.module] || []).push(el.dataset.cap);
+    });
+
+    try {
+        const result = await api(`/api/admin/role-defaults/${role}`, {
+            method: "POST",
+            body: JSON.stringify({module_access, quick_launch_ids, hidden_ids, highlighted_tile_id}),
+        });
+        roleDefaultsData.defaults[role] = result.defaults;
+        statusEl.textContent = "Saved.";
+        setTimeout(() => statusEl.textContent = "", 2000);
+    } catch (e) {
+        statusEl.textContent = e.message;
+    }
+}
+
+function moduleCheckboxes(username, moduleAccess, role, tempGrants) {
+    if (role === "admin") return '<span style="color:var(--ds-text-muted);font-size:11px;">All modules (full control)</span>';
+    tempGrants = tempGrants || {};
+    return '<div class="admin-modules-list">' + ALL_MODULES.map((id, i) => {
+        const caps = new Set(moduleAccess[id] || []);
+        const boxes = CAPABILITIES.map(([cap, label]) => {
+            const checked = caps.has(cap) ? "checked" : "";
+            return `<label title="${label}"><input type="checkbox" data-user="${username}" data-module="${id}" data-cap="${cap}" ${checked} onchange="onModuleToggle(this)"> ${label}</label>`;
+        }).join("");
+        const grant = tempGrants[id];
+        const timerHtml = grant
+            ? `<span class="admin-temp-badge" data-expires="${grant.expires_at}" title="Full Control auto-reverts to its previous access when this reaches 0:00">⏱ --:--</span>`
+            : "";
+        return `<div class="admin-module-row">
+            <span class="admin-module-name" title="${MODULE_TITLES[i]}">${MODULE_TITLES[i]}</span>
+            ${timerHtml}
+            <div class="admin-module-caps">${boxes}</div>
+        </div>`;
+    }).join("") + '</div>';
+}
+
+function tickAdminTempBadges() {
+    document.querySelectorAll(".admin-temp-badge").forEach(el => {
+        const remainingMs = new Date(el.dataset.expires).getTime() - Date.now();
+        if (remainingMs <= 0) { el.textContent = "⏱ expired"; return; }
+        const totalSec = Math.floor(remainingMs / 1000);
+        el.textContent = `⏱ ${Math.floor(totalSec / 60)}:${String(totalSec % 60).padStart(2, "0")}`;
+    });
+}
+setInterval(tickAdminTempBadges, 1000);
+
+/* ── Presence dots: polled on their own faster interval, updating only
+   the visible account's dot so an in-progress edit isn't interrupted. ── */
+async function refreshPresence() {
+    let presence;
+    try {
+        presence = await api("/api/admin/presence");
+    } catch (e) {
+        return;
+    }
+    document.querySelectorAll(".presence-dot[data-username]").forEach(el => {
+        const status = presence[el.dataset.username] || "offline";
+        el.className = `presence-dot presence-${status}`;
+        el.title = status;
+    });
+}
+setInterval(refreshPresence, 15000);
+
+async function onModuleToggle(el) {
+    const username = el.dataset.user;
+    const boxes = document.querySelectorAll(`input[data-user="${CSS.escape(username)}"][data-module]`);
+    const module_access = {};
+    boxes.forEach(b => {
+        if (!b.checked) return;
+        (module_access[b.dataset.module] = module_access[b.dataset.module] || []).push(b.dataset.cap);
+    });
+    try {
+        await api(`/api/admin/users/${encodeURIComponent(username)}/modules`, {
+            method: "POST", body: JSON.stringify({module_access}),
+        });
+    } catch (e) {
+        alert(e.message);
+    }
+}
+
+async function createUserAccount() {
+    const statusEl = document.getElementById("createUserStatus");
+    const username = document.getElementById("newUserUsername").value.trim();
+    const display_name = document.getElementById("newUserDisplayName").value.trim();
+    const password = document.getElementById("newUserPassword").value;
+    const role = document.getElementById("newUserRole").value;
+
+    if (!username || !password) {
+        statusEl.textContent = "Username and password are required.";
+        return;
+    }
+
+    try {
+        await api("/api/admin/users", {
+            method: "POST",
+            body: JSON.stringify({username, display_name, password, role}),
+        });
+        document.getElementById("newUserUsername").value = "";
+        document.getElementById("newUserDisplayName").value = "";
+        document.getElementById("newUserPassword").value = "";
+        document.getElementById("newUserRole").value = "viewer";
+        statusEl.textContent = `Created "${username}".`;
+        setTimeout(() => statusEl.textContent = "", 3000);
+        await loadUsers(username);
+        switchAccountSection("manage");
+    } catch (e) {
+        statusEl.textContent = e.message;
+    }
+}
+
+async function loadUsers(preferredUsername) {
+    const data = await api("/api/admin/users");
+    usersData = data.users || [];
+    usersModules = data.modules || [];
+    if (preferredUsername && usersData.some(u => u.username === preferredUsername)) selectedUsername = preferredUsername;
+    if (!usersData.some(u => u.username === selectedUsername)) selectedUsername = usersData[0]?.username || null;
+    renderUserSelector();
+    renderSelectedUser();
+}
+
+function renderUserSelector() {
+    const selector = document.getElementById("accountSelector");
+    const position = document.getElementById("accountPosition");
+    if (!selector || !position) return;
+    selector.innerHTML = usersData.map(u => `<option value="${u.username}" ${u.username === selectedUsername ? "selected" : ""}>${u.display_name || u.username} (${u.username})</option>`).join("");
+    selector.disabled = !usersData.length;
+    const index = usersData.findIndex(u => u.username === selectedUsername);
+    position.textContent = usersData.length ? `Account ${index + 1} of ${usersData.length}` : "No accounts";
+    document.getElementById("previousUserBtn").disabled = usersData.length < 2;
+    document.getElementById("nextUserBtn").disabled = usersData.length < 2;
+}
+
+function selectUser(username) {
+    selectedUsername = username;
+    renderUserSelector();
+    renderSelectedUser();
+}
+
+function stepUser(direction) {
+    if (usersData.length < 2) return;
+    const current = usersData.findIndex(u => u.username === selectedUsername);
+    const next = (current + direction + usersData.length) % usersData.length;
+    selectUser(usersData[next].username);
+}
+
+function renderSelectedUser() {
+    const detail = document.getElementById("userDetail");
+    if (!detail) return;
+    const u = usersData.find(user => user.username === selectedUsername);
+    if (!u) {
+        detail.innerHTML = '<div class="account-empty">No accounts yet. Create one above to get started.</div>';
+        return;
+    }
+    const statusBadges = [];
+    if (!u.active) statusBadges.push('<span class="admin-badge suspended">Suspended</span>');
+    if (u.locked_until) statusBadges.push('<span class="admin-badge locked">Locked</span>');
+    if (!statusBadges.length) statusBadges.push('<span style="color:var(--ds-text-muted);font-size:11px;">Active</span>');
+    const highlightOptions = ['<option value="">None</option>'].concat(
+        usersModules.map(m => `<option value="${m.id}" ${u.highlighted_tile === m.id ? "selected" : ""}>${m.title}</option>`)
+    ).join("");
+    detail.innerHTML = `<div class="account-detail">
+        <section class="account-card">
+            <h3><span class="presence-dot presence-${u.presence}" data-username="${u.username}" title="${u.presence}"></span>${u.display_name || u.username}</h3>
+            <div class="account-summary">
+                <span class="account-summary__label">Username</span><strong>${u.username}</strong>
+                <span class="account-summary__label">Role</span><select onchange="onRoleChange('${u.username}', this.value)"><option value="viewer" ${u.role === "viewer" ? "selected" : ""}>Viewer</option><option value="admin" ${u.role === "admin" ? "selected" : ""}>Admin</option></select>
+                <span class="account-summary__label">Status</span><span>${statusBadges.join(" ")}</span>
+                <span class="account-summary__label">Created</span><span style="font-size:11px;color:var(--ds-text-muted);">${(u.created_at || "").replace("T", " ")}<br>${u.created_by || ""}</span>
+                <span class="account-summary__label">Highlight</span><select title="Blue Quick Launch tile" onchange="onHighlightChange('${u.username}', this.value)">${highlightOptions}</select>
+            </div>
+            <div class="account-actions-inline"><h4>Account actions</h4><div class="admin-actions">
+                <button class="admin-btn" onclick="onToggleActive('${u.username}', ${!u.active})">${u.active ? "Suspend" : "Reactivate"}</button>
+                ${u.locked_until ? `<button class="admin-btn" onclick="onUnlock('${u.username}')">Unlock</button>` : ""}
+                <button class="admin-btn" onclick="onResetPassword('${u.username}')">Reset password</button>
+                <button class="admin-btn danger" onclick="onDelete('${u.username}')">Delete</button>
+            </div></div>
+        </section>
+        <section class="account-card"><h3>Module access</h3>${moduleCheckboxes(u.username, u.module_access, u.role, u.temp_grants)}</section>
+    </div>`;
+    tickAdminTempBadges();
+}
+
+async function onHighlightChange(username, tileId) {
+    try {
+        await api(`/api/admin/users/${encodeURIComponent(username)}/highlighted-tile`, {
+            method: "POST", body: JSON.stringify({highlighted_tile: tileId || null}),
+        });
+    } catch (e) {
+        alert(e.message);
+        loadUsers(username);
+    }
+}
+
+async function onRoleChange(username, role) {
+    try {
+        await api(`/api/admin/users/${encodeURIComponent(username)}/role`, {
+            method: "POST", body: JSON.stringify({role}),
+        });
+        loadUsers(username);
+    } catch (e) {
+        alert(e.message);
+        loadUsers(username);
+    }
+}
+
+async function onToggleActive(username, active) {
+    try {
+        await api(`/api/admin/users/${encodeURIComponent(username)}/active`, {
+            method: "POST", body: JSON.stringify({active}),
+        });
+        loadUsers(username);
+    } catch (e) { alert(e.message); }
+}
+
+async function onUnlock(username) {
+    try {
+        await api(`/api/admin/users/${encodeURIComponent(username)}/unlock`, {method: "POST"});
+        loadUsers(username);
+    } catch (e) { alert(e.message); }
+}
+
+async function onResetPassword(username) {
+    const password = prompt(`New password for ${username}:`);
+    if (!password) return;
+    try {
+        await api(`/api/admin/users/${encodeURIComponent(username)}/password`, {
+            method: "POST", body: JSON.stringify({password}),
+        });
+        alert("Password updated.");
+    } catch (e) { alert(e.message); }
+}
+
+async function onDelete(username) {
+    if (!confirm(`Permanently delete account "${username}"?`)) return;
+    try {
+        await api(`/api/admin/users/${encodeURIComponent(username)}`, {method: "DELETE"});
+        loadUsers();
+    } catch (e) { alert(e.message); }
+}
+
+async function loadAudit() {
+    const data = await api("/api/admin/audit");
+    const body = document.getElementById("auditTableBody");
+    if (!data.entries.length) {
+        body.innerHTML = '<tr><td colspan="5">No sign-in activity yet.</td></tr>';
+        return;
+    }
+    body.innerHTML = data.entries.map(e => `
+        <tr>
+            <td style="font-size:11px;">${(e.ts || "").replace("T", " ")}</td>
+            <td>${e.username}</td>
+            <td class="${e.success ? "admin-audit-ok" : "admin-audit-fail"}">${e.success ? "Success" : "Failed"}</td>
+            <td>${e.ip || ""}</td>
+            <td style="font-size:11px;color:var(--ds-text-muted);">${e.reason || ""}</td>
+        </tr>`).join("");
+}
+
+loadSignupSettings();
+loadRoleDefaults();
+loadUsers();
+loadAudit();
+</script>
+{% endblock %}

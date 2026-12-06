@@ -1,0 +1,261 @@
+{% extends "main.html" %}
+
+{% block page_title %}Ops Platform — Dashboard{% endblock %}
+{% block module_name %}Dashboard{% endblock %}
+
+{% block page_css %}
+<script>document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('page-dashboard'));</script>
+{% endblock %}
+
+{% block content %}
+
+<div class="hp-layout">
+
+    <!-- ══════════════════════════════════════════════
+         LEFT — Hero panel (always dark)
+    ══════════════════════════════════════════════ -->
+    <div class="hp-hero">
+
+        <div class="hp-badge">
+            <span class="hp-badge-dot"></span>
+            Windchill Operations
+        </div>
+
+        <div class="hp-title-block">
+            <div class="hp-title-pre">Welcome to</div>
+            <div class="hp-title-main">Ops Platform</div>
+        </div>
+
+        <div class="hp-accent-line"></div>
+
+        <p class="hp-desc">
+            Your centralized workspace for Windchill operations, incident tracking,
+            system health monitoring and document workflows.
+        </p>
+        <p class="hp-desc">
+            Select a Quick Launch shortcut or browse all modules in the panel on
+            the right. All tools run entirely in your browser — no uploads, no
+            external connections.
+        </p>
+
+        <div class="hp-stats">
+            <div class="hp-stat">
+                <div class="hp-stat-value-line">
+                    <div class="hp-stat-val">{{ module_count }}</div>
+                </div>
+                <div class="hp-stat-lbl">Modules</div>
+            </div>
+            <div class="hp-stat-div"></div>
+            <div class="hp-stat">
+                <div class="hp-stat-value-line">
+                    <div class="hp-stat-val">{{ workspace_count }}</div>
+                </div>
+                <div class="hp-stat-lbl">Workspaces</div>
+            </div>
+            <div class="hp-stat-div hp-stat-div-release"></div>
+            <div class="hp-stat hp-stat-release">
+                <div class="hp-stat-value-line">
+                    <div class="hp-stat-val">v{{ platform_release.core_version }}</div>
+                    {% if platform_release.show_prerelease_badge %}
+                    <span class="hp-release-stage">{{ platform_release.prerelease_label }}</span>
+                    {% endif %}
+                </div>
+                <div class="hp-stat-lbl">Release</div>
+            </div>
+            <div class="hp-stat hp-stat-release-date">
+                <div class="hp-stat-value-line">
+                    <div class="hp-stat-val">{{ platform_release.release_date or '—' }}</div>
+                </div>
+                <div class="hp-stat-lbl">Release Date</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         CENTER — Quick Launch
+    ══════════════════════════════════════════════ -->
+    <div class="hp-quick">
+        <div class="hp-panel-label">Quick Launch</div>
+
+        {% for tile in tiles %}
+        {% if tile.id not in hidden and (tile.quick_launch or tile.id in quick_launch_ids) %}
+        <a href="{{ tile.href }}" class="hp-launch-card{{ ' hp-launch-featured' if tile.id == highlighted_tile else '' }}">
+            <div class="hp-tile-actions" onclick="event.preventDefault(); event.stopPropagation();">
+                <span class="hp-tile-fav{{ ' active' if tile.id in favorites else '' }}"
+                      title="{{ 'Remove from favorites' if tile.id in favorites else 'Add to favorites' }}"
+                      onclick="toggleHomeFavorite('{{ tile.id }}')">{{ '★' if tile.id in favorites else '☆' }}</span>
+                <span class="hp-tile-hide" title="Hide this tile" onclick="hideHomeTile('{{ tile.id }}')">✕</span>
+            </div>
+            <div class="hp-lc-icon"{% if tile.color %} style="background:{{ tile.color.bg }};color:{{ tile.color.fg }}"{% endif %}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="20" height="20">
+                    {{ tile.icon|safe }}
+                </svg>
+            </div>
+            <div class="hp-lc-body">
+                <div class="hp-lc-title">{{ tile.title }}</div>
+                <div class="hp-lc-desc">{{ tile.desc }}</div>
+            </div>
+            <div class="hp-lc-arrow">→</div>
+        </a>
+        {% endif %}
+        {% endfor %}
+
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         RIGHT — All Modules (collapsible drawer; the
+         complete catalog, independent of Quick Launch —
+         hiding a tile from Quick Launch never removes it
+         from here). Opened/closed via the permanent tab.
+         Per-row actions: ★ favorite (waffle menu's Favorites
+         section only — never affects Quick Launch), + pin to
+         Quick Launch (hidden for tiles already permanently in
+         Quick Launch), ✕ hide from Quick Launch entirely.
+    ══════════════════════════════════════════════ -->
+    <div class="hp-modules-drawer" id="hpModulesDrawer">
+        <div class="hp-modules-drawer-inner">
+            <div class="hp-panel-label">All Modules</div>
+
+            {% for cat in ["Operations", "Investigation", "Analytics", "Engineering", "Finances", "Reports & Documents", "Compare & Merge", "Diagnostics", "Admin"] %}
+            {% set cat_tiles = tiles | selectattr('category', 'equalto', cat) | list %}
+            {% if cat_tiles %}
+            <div class="hp-cat">
+                <div class="hp-cat-label" onclick="toggleModuleCategory(this)">
+                    <span class="hp-cat-chevron">▾</span>
+                    <span class="hp-cat-label-text">{{ cat }}</span>
+                    <span class="hp-cat-count">{{ cat_tiles|length }}</span>
+                </div>
+                <div class="hp-cat-body">
+                    {% for tile in cat_tiles %}
+                    <a href="{{ tile.href }}" class="hp-mod-row">
+                        <span class="hp-mod-dot" style="background:{{ tile.color.fg if tile.color else '#0f6cbd' }}"></span>
+                        <span class="hp-mod-name">{{ tile.title }}</span>
+                        <span class="hp-mod-actions" onclick="event.preventDefault(); event.stopPropagation();">
+                            <span class="hp-tile-fav{{ ' active' if tile.id in favorites else '' }}"
+                                  title="{{ 'Remove from favorites' if tile.id in favorites else 'Add to favorites' }}"
+                                  onclick="toggleHomeFavorite('{{ tile.id }}')">{{ '★' if tile.id in favorites else '☆' }}</span>
+                            {% if not tile.quick_launch %}
+                            <span class="hp-tile-quick{{ ' active' if tile.id in quick_launch_ids else '' }}"
+                                  title="{{ 'Remove from Quick Launch' if tile.id in quick_launch_ids else 'Add to Quick Launch' }}"
+                                  onclick="toggleHomeQuickLaunch('{{ tile.id }}')">{{ '✓' if tile.id in quick_launch_ids else '+' }}</span>
+                            {% endif %}
+                            <span class="hp-tile-hide{{ ' active' if tile.id in hidden else '' }}"
+                                  title="{{ 'Show in Quick Launch' if tile.id in hidden else 'Hide from Quick Launch' }}"
+                                  onclick="hideHomeTile('{{ tile.id }}')">{{ '⊘' if tile.id in hidden else '✕' }}</span>
+                        </span>
+                        <span class="hp-mod-arr">→</span>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+
+    <button class="hp-modules-tab" id="hpModulesTab" onclick="toggleModulesDrawer()" title="Browse all modules">
+        <span class="hp-modules-tab-arrow">‹</span>
+        <span>All Modules</span>
+    </button>
+
+</div>
+
+{% endblock %}
+
+{% block page_js %}
+<script>
+    const HOME_PREFS = {
+        favorites: {{ favorites|tojson }},
+        quick_launch: {{ quick_launch_ids|tojson }},
+        hidden: {{ hidden|tojson }},
+        highlighted_tile: {{ highlighted_tile|tojson }},
+    };
+
+    async function _saveHomePrefs() {
+        const res = await fetch('/api/home/preferences', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(HOME_PREFS),
+        });
+        if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            throw new Error(data.error || `Request failed (${res.status})`);
+        }
+    }
+
+    function toggleHomeFavorite(id) {
+        // Favorites only surface a tile in the waffle menu's Favorites
+        // section — never affects the Quick Launch panel.
+        const idx = HOME_PREFS.favorites.indexOf(id);
+        if (idx >= 0) HOME_PREFS.favorites.splice(idx, 1);
+        else HOME_PREFS.favorites.push(id);
+        _saveHomePrefs().then(() => location.reload()).catch(e => alert(e.message));
+    }
+
+    function toggleHomeQuickLaunch(id) {
+        // Pins/unpins a tile into the Quick Launch panel + waffle menu's
+        // Quick Launch section, independent of favorites.
+        const idx = HOME_PREFS.quick_launch.indexOf(id);
+        if (idx >= 0) HOME_PREFS.quick_launch.splice(idx, 1);
+        else HOME_PREFS.quick_launch.push(id);
+        _saveHomePrefs().then(() => location.reload()).catch(e => alert(e.message));
+    }
+
+    function hideHomeTile(id) {
+        // Toggles Quick Launch visibility only — the All Modules drawer
+        // always lists every tile regardless of this flag.
+        const idx = HOME_PREFS.hidden.indexOf(id);
+        if (idx >= 0) {
+            HOME_PREFS.hidden.splice(idx, 1);
+        } else {
+            HOME_PREFS.hidden.push(id);
+            const fi = HOME_PREFS.favorites.indexOf(id);
+            if (fi >= 0) HOME_PREFS.favorites.splice(fi, 1);
+            const qi = HOME_PREFS.quick_launch.indexOf(id);
+            if (qi >= 0) HOME_PREFS.quick_launch.splice(qi, 1);
+        }
+        _saveHomePrefs().then(() => location.reload()).catch(e => alert(e.message));
+    }
+
+    function toggleModuleCategory(labelEl) {
+        labelEl.closest('.hp-cat')?.classList.toggle('collapsed');
+    }
+
+    function toggleModulesDrawer() {
+        const drawer = document.getElementById('hpModulesDrawer');
+        const tab = document.getElementById('hpModulesTab');
+        if (!drawer) return;
+        const opening = !drawer.classList.contains('open');
+        drawer.classList.toggle('open', opening);
+        tab?.classList.toggle('active', opening);
+    }
+
+    async function loadModuleHelpData() {
+        const indexPane = document.getElementById('helpModalIndexPane');
+        const contentPane = document.getElementById('helpModalContentPane');
+        if (!indexPane || !contentPane) return;
+        indexPane.innerHTML = "<div style='font-size:12px;color:#a19f9d;padding:12px;'>Loading…</div>";
+        try {
+            const res = await fetch('/api/help/home-platform');
+            const data = await res.json();
+            document.getElementById('helpModuleTitle').innerText = data.module_title;
+            indexPane.innerHTML = '';
+            data.topics.forEach(topic => {
+                const btn = document.createElement('button');
+                btn.className = 'help-index-item';
+                btn.innerText = topic.title;
+                btn.onclick = () => {
+                    document.querySelectorAll('.help-index-item').forEach(b => b.classList.remove('active-help-topic'));
+                    btn.classList.add('active-help-topic');
+                    contentPane.innerHTML = topic.content;
+                };
+                indexPane.appendChild(btn);
+            });
+            if (data.topics.length > 0) indexPane.firstChild.click();
+        } catch(err) {
+            indexPane.innerHTML = "<div style='font-size:12px;color:#ef4444;padding:12px;'>Failed to load.</div>";
+        }
+    }
+</script>
+{% endblock %}

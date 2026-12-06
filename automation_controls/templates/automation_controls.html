@@ -1,0 +1,12 @@
+{% extends "main.html" %}
+{% block page_title %}Automation Controls — OPS Platform{% endblock %}
+{% block module_name %}Automation Controls{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('automation_controls.static', filename='automation_controls.css') }}">{% endblock %}
+{% block content %}
+<section class="ac-page">
+  <div class="ac-heading"><div><h1>Automation per tracker</h1><p>Control every scheduled live-data automation in PROD. Changes use the same settings as each module and take effect on the next scheduler cycle.</p></div><button class="ac-button" id="automation-refresh" type="button">Refresh</button></div>
+  <p class="ac-message" id="automation-message" role="status" aria-live="polite"></p>
+  <div id="automation-modules">Loading…</div>
+</section>
+{% endblock %}
+{% block page_js %}<script src="{{ url_for('automation_controls.static', filename='automation_controls.js') }}"></script>{% endblock %}

@@ -1,0 +1,1021 @@
+/* ═══════════════════════════════════════════════════
+   GANTT CHART MODULE  —  gantt.css
+═══════════════════════════════════════════════════ */
+
+/* ── Page shell ─────────────────────────────────── */
+.gantt-page {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    position: relative;
+}
+
+/* ── Empty state ────────────────────────────────── */
+.gantt-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 24px;
+    gap: 12px;
+    color: var(--ds-text-secondary, #666);
+    text-align: center;
+}
+
+.gantt-empty-icon  { font-size: 52px; margin-bottom: 4px; }
+.gantt-empty-title { font-size: 20px; font-weight: 700; color: var(--ds-text-primary, #1a1a1a); }
+.gantt-empty-desc  { font-size: 14px; max-width: 440px; line-height: 1.5; }
+
+/* ── Main scroll container ──────────────────────── */
+.gantt-scroll-outer {
+    flex: 1;
+    overflow: auto;
+    min-height: 0;
+    background: var(--ds-surface, #fff);
+}
+
+/* ════════════════════════════════════════════════
+   GANTT TABLE
+════════════════════════════════════════════════ */
+.gantt-table {
+    /* border-collapse:collapse breaks position:sticky on <td>/<th> in
+       Chromium, especially for left/column freezing — separate +
+       zero spacing keeps the same look (every cell already declares
+       its own border) while making sticky actually work. */
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    min-width: max-content;
+    font-size: 12.5px;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+/* ── Sticky table header ─────────────────────────
+   Sticky is applied to the <th> cells themselves, not the <tr> — with
+   border-collapse:collapse, a sticky <tr> is unreliable in Chromium
+   (the row drifts during scroll instead of staying pinned). Sticking
+   each cell is the robust cross-browser pattern. */
+.gantt-table th {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: #1e2a3a;
+    color: #fff;
+    font-weight: 600;
+    font-size: 10.5px;
+    padding: 0 6px;
+    white-space: nowrap;
+    border: 1px solid rgba(255,255,255,0.12);
+    height: 40px;
+    text-align: center;
+    letter-spacing: 0.02em;
+    user-select: none;
+}
+
+.gantt-table th.th-label {
+    text-align: left;
+    padding-left: 14px;
+    /* No position:relative here on purpose — this cell is also
+       .gantt-col-sticky (position:sticky), which already establishes a
+       containing block for the absolutely-positioned .g-collapse-all-btn
+       below (sticky counts, same as relative/absolute/fixed, per spec).
+       Setting position:relative here previously overrode the sticky value
+       via cascade (higher specificity than .gantt-col-sticky's own rule),
+       breaking both the row-freeze and column-freeze for this exact corner
+       cell — the one place both need to hold at once. */
+}
+
+.g-collapse-all-btn {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 4px;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    padding: 3px 7px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.g-collapse-all-btn:hover { background: rgba(255,255,255,0.18); }
+
+/* ── Sticky left column ─────────────────────────── */
+.gantt-col-sticky {
+    position: sticky;
+    left: 0;
+    z-index: 10;
+    background: var(--ds-surface, #fff);
+}
+
+.gantt-table thead .gantt-col-sticky {
+    z-index: 21;
+    background: #1e2a3a;
+}
+
+/* ── Day header cells ───────────────────────────── */
+.th-day {
+    width: 40px;
+    min-width: 40px;
+    max-width: 40px;
+    font-size: 9px !important;
+    line-height: 1.25;
+    padding: 4px 2px !important;
+    cursor: default;
+}
+
+.th-day.th-today {
+    background: #e67e00 !important;
+    color: #fff !important;
+}
+
+.th-day.th-weekend {
+    background: #2d3748 !important;
+    color: #8899aa !important;
+}
+
+.th-day-name { display: block; font-weight: 700; font-size: 9px; text-transform: uppercase; }
+.th-day-num  { display: block; font-size: 14px; font-weight: 800; line-height: 1.1; }
+.th-day-mon  { display: block; font-size: 8.5px; opacity: .75; }
+
+/* ── Category group header rows ─────────────────── */
+.g-cat-row td {
+    font-weight: 700;
+    font-size: 11.5px;
+    color: #fff;
+    height: 30px;
+    padding: 0 12px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+}
+
+/* Sticking the label INSIDE the colspan <td> (rather than the <td>
+   itself) keeps the category name in view while scrolling horizontally,
+   without applying position:sticky to a colspanned cell — that broke
+   row rendering for the whole table in Chromium. */
+.g-cat-label-sticky {
+    position: sticky;
+    left: 12px;
+    z-index: 1;
+}
+
+.g-cat-row td:hover { filter: brightness(1.08); }
+
+.g-cat-chevron {
+    display: inline-block;
+    margin-right: 8px;
+    transition: transform 0.18s ease;
+    font-style: normal;
+    font-size: 13px;
+}
+
+.g-cat-row.g-collapsed .g-cat-chevron {
+    transform: rotate(-90deg);
+}
+
+.g-cat-count {
+    opacity: .65;
+    font-weight: 400;
+    text-transform: none;
+    font-size: 11px;
+    margin-left: 6px;
+}
+
+.g-cat-hint {
+    float: right;
+    opacity: .45;
+    font-size: 10px;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+    margin-top: 1px;
+}
+
+/* Category color bands */
+.g-cat-incident       { background-color: #c0392b; }
+.g-cat-vendor_ticket  { background-color: #0d7377; }
+.g-cat-azure          { background-color: #1565c0; }
+.g-cat-ptc            { background-color: #6a0dad; }
+.g-cat-integration    { background-color: #d68910; }
+.g-cat-support        { background-color: #1e8449; }
+
+/* Dark theme's blanket `[data-theme="dark"] td / tr:hover td / tr:nth-child(even) td`
+   coverage rules (common.css — deliberately global, "override hardcoded
+   light colors in every module's CSS without touching them") would
+   otherwise paint every category header td the same flat gray at all
+   times (and an even-lighter gray on hover), erasing the category
+   color-coding above. Reassert per-category with matching !important —
+   these selectors carry two classes vs. the coverage rules' one, so they
+   win on specificity even before !important is considered, in both the
+   resting and :hover/:nth-child(even) states. */
+[data-theme="dark"] .g-cat-row.g-cat-incident       td { background-color: #c0392b !important; color: #fff !important; }
+[data-theme="dark"] .g-cat-row.g-cat-vendor_ticket  td { background-color: #0d7377 !important; color: #fff !important; }
+[data-theme="dark"] .g-cat-row.g-cat-azure          td { background-color: #1565c0 !important; color: #fff !important; }
+[data-theme="dark"] .g-cat-row.g-cat-ptc            td { background-color: #6a0dad !important; color: #fff !important; }
+[data-theme="dark"] .g-cat-row.g-cat-integration    td { background-color: #d68910 !important; color: #fff !important; }
+[data-theme="dark"] .g-cat-row.g-cat-support        td { background-color: #1e8449 !important; color: #fff !important; }
+
+/* ── Item rows ──────────────────────────────────── */
+.g-item-row {
+    border-bottom: 1px solid var(--ds-border-light, #ebebeb);
+}
+
+.g-item-row.g-hidden { display: none; }
+
+.g-item-row:hover .g-info-cell { background: #f0f5ff !important; }
+
+.g-item-row.g-row-focus-flash .g-info-cell {
+    animation: g-row-flash 1.25s ease-in-out 2;
+}
+@keyframes g-row-flash {
+    0%, 100% { background: transparent; }
+    50%      { background: #fff3cd !important; }
+}
+
+/* ── Info cell (sticky left) ────────────────────── */
+.g-info-cell {
+    width: 320px;
+    min-width: 320px;
+    max-width: 320px;
+    vertical-align: top;
+    border-right: 2px solid var(--ds-border, #ddd);
+    background: var(--ds-surface, #fff);
+    cursor: pointer;
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+}
+
+/* .g-info-cell's own position:relative (needed as a fallback anchor for
+   .g-info-stripe) has equal specificity to .gantt-col-sticky and comes
+   later in the cascade, so it was silently winning and cancelling the
+   column's sticky-left freeze. Force sticky back on with a compound
+   selector — position:sticky already provides the same containing-block
+   behaviour for the absolutely-positioned stripe, so nothing else changes. */
+.g-info-cell.gantt-col-sticky {
+    position: sticky;
+}
+
+.g-info-cell:hover { background: #f5f7ff; }
+
+.g-info-stripe {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+}
+
+.g-stripe-incident      { background: #c0392b; }
+.g-stripe-vendor_ticket { background: #0d7377; }
+.g-stripe-azure         { background: #1565c0; }
+.g-stripe-ptc           { background: #6a0dad; }
+.g-stripe-integration   { background: #d68910; }
+.g-stripe-support       { background: #1e8449; }
+
+.g-info-inner {
+    padding: 7px 10px 7px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 52px;
+    justify-content: center;
+}
+
+.g-item-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ds-text-primary, #1a1a1a);
+    line-height: 1.35;
+    max-width: 290px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.g-item-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+}
+
+.g-item-ref {
+    font-size: 10.5px;
+    color: #0078d4;
+    font-weight: 700;
+    font-family: 'Consolas', 'Courier New', monospace;
+}
+
+.g-item-ref-link {
+    text-decoration: none;
+    cursor: pointer;
+    border-bottom: 1px dashed #0078d4;
+    transition: color .12s, border-color .12s;
+}
+
+.g-item-ref-link:hover {
+    color: #005a9e;
+    border-bottom-style: solid;
+}
+
+/* Clickable ref number — opens ticket in new tab */
+a.g-item-ref-link {
+    font-size: 10.5px;
+    color: #0078d4;
+    font-weight: 700;
+    font-family: 'Consolas', 'Courier New', monospace;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-thickness: 1px;
+    cursor: pointer;
+}
+a.g-item-ref-link:hover {
+    color: #005a9e;
+    text-decoration-thickness: 2px;
+}
+
+/* Vendor ticket badge */
+.g-item-vendor-ref {
+    font-size: 10px;
+    color: #6b7280;
+    font-weight: 600;
+    font-family: 'Consolas', 'Courier New', monospace;
+    background: #f3f4f6;
+    border: 1px solid #d1d5db;
+    border-radius: 3px;
+    padding: 0 4px;
+    line-height: 1.6;
+    white-space: nowrap;
+    cursor: default;
+}
+
+.g-badge {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    line-height: 1.7;
+    white-space: nowrap;
+}
+
+.g-badge-open        { background: #fee2e2; color: #dc2626; }
+.g-badge-in_progress { background: #dbeafe; color: #1d4ed8; }
+.g-badge-resolved    { background: #dcfce7; color: #16a34a; }
+.g-badge-blocked     { background: #fef9c3; color: #d97706; }
+
+/* Integration-failure row: name/part-number/priority/status on one line,
+   the error text on the next — see gantt.js render() category==='integration' */
+.g-item-integration-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    white-space: normal;
+    overflow: visible;
+}
+
+.g-item-error-text {
+    font-size: 11px;
+    color: var(--ds-text-secondary, #555);
+    max-width: 290px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.g-item-priority { font-size: 10.5px; font-weight: 700; }
+.g-p1 { color: #dc2626; }
+.g-p2 { color: #d97706; }
+.g-p3 { color: #2563eb; }
+.g-p4 { color: #6b7280; }
+
+.g-item-owner {
+    font-size: 10px;
+    color: var(--ds-text-secondary, #888);
+}
+
+/* ── Day cells ──────────────────────────────────── */
+.g-day-cell {
+    width: 40px;
+    min-width: 40px;
+    max-width: 40px;
+    height: 52px;
+    text-align: center;
+    vertical-align: middle;
+    border: 1px solid var(--ds-border-light, #ebebeb);
+    cursor: pointer;
+    position: relative;
+    transition: filter .12s;
+    font-size: 11px;
+}
+
+.g-day-cell:hover {
+    outline: 2px solid #0078d4;
+    outline-offset: -2px;
+    z-index: 3;
+    filter: brightness(0.94);
+}
+
+/* States */
+.g-day-weekend  { background: #f6f7f8 !important; }
+.g-day-today    { border-color: #e67e00 !important; }
+
+/* Weekend cells with no existing note aren't selectable */
+.g-day-disabled           { cursor: not-allowed; }
+.g-day-disabled:hover     { outline: none; filter: none; }
+
+/* Active bar — category tint */
+.g-bar-incident      { background: #fee2e2; }
+.g-bar-vendor_ticket { background: #ccf2f4; }
+.g-bar-azure         { background: #dbeafe; }
+.g-bar-ptc           { background: #ede9fe; }
+.g-bar-integration   { background: #fef3c7; }
+.g-bar-support       { background: #dcfce7; }
+
+/* Progress entry — status tint (stronger) */
+.g-prog-open        { background: #fca5a5 !important; }
+.g-prog-in_progress { background: #93c5fd !important; }
+.g-prog-resolved    { background: #86efac !important; }
+.g-prog-blocked     { background: #fcd34d !important; }
+
+.g-today-stripe {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    background: #e67e00;
+    pointer-events: none;
+}
+
+.g-note-icon {
+    font-size: 13px;
+    line-height: 1;
+    pointer-events: none;
+    display: block;
+}
+
+/* ════════════════════════════════════════════════
+   MODALS
+════════════════════════════════════════════════ */
+.g-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.48);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.g-modal-box {
+    background: var(--ds-surface, #fff);
+    border-radius: 8px;
+    width: 560px;
+    max-width: 93vw;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 24px 64px rgba(0,0,0,.28);
+}
+
+.g-modal-sm { width: 440px; }
+
+.g-modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 16px 20px 14px;
+    background: #1e2a3a;
+    color: #fff;
+    font-weight: 700;
+    font-size: 15px;
+    border-radius: 8px 8px 0 0;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
+.g-modal-subtitle {
+    font-size: 11px;
+    opacity: .65;
+    font-weight: 400;
+    margin-top: 3px;
+    max-width: 340px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.g-modal-close {
+    background: none;
+    border: none;
+    color: #fff;
+    font-size: 24px;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0 4px;
+    opacity: .65;
+    flex-shrink: 0;
+}
+.g-modal-close:hover { opacity: 1; }
+
+.g-modal-body {
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.g-modal-footer {
+    padding: 12px 20px 16px;
+    border-top: 1px solid var(--ds-border, #e0e0e0);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    position: sticky;
+    bottom: 0;
+    background: var(--ds-surface, #fff);
+}
+
+/* ── Form elements ──────────────────────────────── */
+.g-form-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.g-form-row label,
+.g-form-col label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ds-text-secondary, #555);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+
+.g-form-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.g-form-col {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.g-form-input {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--ds-border, #d0d0d0);
+    border-radius: 4px;
+    font-size: 13px;
+    background: var(--ds-surface, #fff);
+    color: var(--ds-text-primary, #1a1a1a);
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+.g-form-input:focus {
+    outline: none;
+    border-color: #0078d4;
+    box-shadow: 0 0 0 2px rgba(0,120,212,.14);
+}
+
+.g-form-input.g-error { border-color: #dc2626; }
+
+.g-form-textarea {
+    min-height: 100px;
+    resize: vertical;
+    font-family: inherit;
+    line-height: 1.5;
+}
+
+/* ── Buttons ────────────────────────────────────── */
+.g-btn {
+    padding: 7px 16px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    font-family: inherit;
+    transition: background .12s;
+}
+
+.g-btn-primary   { background: #0078d4; color: #fff; }
+.g-btn-primary:hover { background: #006cc1; }
+
+.g-btn-secondary {
+    background: var(--ds-surface, #fff);
+    color: var(--ds-text-primary, #333);
+    border: 1px solid var(--ds-border, #d0d0d0);
+}
+.g-btn-secondary:hover { background: #f0f0f0; }
+
+.g-btn-danger   { background: #dc2626; color: #fff; }
+.g-btn-danger:hover { background: #b91c1c; }
+
+/* ── Previous notes block ───────────────────────── */
+.gantt-prev-notes {
+    background: var(--ds-surface-raised, #f8f9fa);
+    border: 1px solid var(--ds-border, #e0e0e0);
+    border-radius: 4px;
+    padding: 10px 12px;
+    max-height: 160px;
+    overflow-y: auto;
+}
+
+.gantt-prev-notes-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--ds-text-secondary, #666);
+    margin-bottom: 8px;
+}
+
+.gantt-prev-note-row {
+    display: flex;
+    gap: 10px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--ds-border-light, #ebebeb);
+    font-size: 12px;
+}
+
+.gantt-prev-note-row:last-child { border-bottom: none; }
+
+.gantt-prev-note-date {
+    font-weight: 700;
+    color: #0078d4;
+    flex-shrink: 0;
+    min-width: 70px;
+    font-size: 11px;
+}
+
+/* ── Lock message (resolved / previous-day note) ──── */
+.gantt-lock-msg {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--ds-warning-bg);
+    border: 1px solid var(--ds-warning-border);
+    color: var(--ds-warning);
+}
+.gantt-lock-msg.hidden { display: none; }
+
+.gantt-prev-note-text {
+    color: var(--ds-text-primary, #333);
+    line-height: 1.4;
+}
+
+/* ════════════════════════════════════════════════
+   CONTEXT MENU
+════════════════════════════════════════════════ */
+.g-ctx-menu {
+    position: fixed;
+    background: var(--ds-surface, #fff);
+    border: 1px solid var(--ds-border, #d0d0d0);
+    border-radius: 6px;
+    box-shadow: 0 8px 28px rgba(0,0,0,.16);
+    z-index: 300;
+    min-width: 176px;
+    overflow: hidden;
+    font-size: 13px;
+}
+
+.g-ctx-item {
+    padding: 9px 15px;
+    cursor: pointer;
+    color: var(--ds-text-primary, #1a1a1a);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.g-ctx-item:hover   { background: #f0f4ff; }
+.g-ctx-danger       { color: #dc2626 !important; }
+.g-ctx-danger:hover { background: #fee2e2 !important; }
+.g-ctx-sep          { height: 1px; background: var(--ds-border, #e0e0e0); margin: 2px 0; }
+
+/* ════════════════════════════════════════════════
+   FLY PANEL CUSTOM CONTROLS
+════════════════════════════════════════════════ */
+.gantt-panel-control {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0 12px;
+    margin-bottom: 10px;
+}
+
+.gantt-panel-control label {
+    font-size: 11px;
+    color: var(--ds-text-secondary, #666);
+}
+
+.gantt-panel-input {
+    padding: 5px 8px;
+    border: 1px solid var(--ds-border, #d0d0d0);
+    border-radius: 4px;
+    font-size: 13px;
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--ds-surface, #fff);
+    color: var(--ds-text-primary, #1a1a1a);
+}
+
+.gantt-filter-list {
+    padding: 0 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: 8px;
+}
+
+.gantt-filter-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--ds-text-primary, #1a1a1a);
+}
+
+.gantt-filter-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.gantt-panel-desc {
+    font-size: 11.5px;
+    color: var(--ds-text-secondary, #666);
+    padding: 0 12px;
+    margin: 0 0 10px;
+    line-height: 1.4;
+}
+
+/* ── Sync list ──────────────────────────────────── */
+.gantt-sync-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.gantt-sync-item {
+    background: var(--ds-surface-raised, #f9f9f9);
+    border: 1px solid var(--ds-border, #e0e0e0);
+    border-left-width: 3px;
+    border-radius: 4px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+}
+
+.gantt-sync-title {
+    font-weight: 600;
+    color: var(--ds-text-primary, #1a1a1a);
+    margin-bottom: 4px;
+    word-break: break-word;
+    line-height: 1.35;
+}
+
+.gantt-sync-meta {
+    color: var(--ds-text-secondary, #666);
+    font-size: 10.5px;
+    line-height: 1.4;
+}
+
+.gantt-sync-comment {
+    font-style: italic;
+    margin-top: 3px;
+    color: var(--ds-text-primary, #333);
+    font-size: 11px;
+}
+
+.gantt-sync-item.g-cat-incident    { border-left-color: #dc2626; }
+.gantt-sync-item.g-cat-azure       { border-left-color: #1d4ed8; }
+.gantt-sync-item.g-cat-ptc         { border-left-color: #7c3aed; }
+.gantt-sync-item.g-cat-integration { border-left-color: #d97706; }
+.gantt-sync-item.g-cat-support     { border-left-color: #16a34a; }
+
+/* ── Toolbar custom styles ──────────────────────── */
+.gantt-toolbar-left {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+}
+
+.gantt-toolbar-sub {
+    font-size: 12px;
+    color: var(--ds-text-secondary, #666);
+}
+
+/* ── Toolbar buttons ─────────────────────────────── */
+/* .toolbar-btn had no usable definition anywhere (dcn_analytics.css's
+   stub only sets box model, no colour) — buttons were rendering as
+   unstyled browser defaults. Built on --ds-* tokens so it tracks
+   light/dark automatically, same as the rest of this file. */
+.toolbar-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    border: 1px solid var(--ds-border, #e1dfdd);
+    background: var(--ds-bg-surface, #fff);
+    color: var(--ds-text-primary, #242424);
+    transition: background .15s, border-color .15s;
+}
+
+.toolbar-btn:hover {
+    background: var(--ds-bg-surface-2, #f3f2f1);
+}
+
+.toolbar-btn-primary {
+    background: var(--ds-accent, #0f6cbd);
+    border-color: var(--ds-accent, #0f6cbd);
+    color: var(--ds-accent-on, #fff);
+}
+
+.toolbar-btn-primary:hover {
+    background: var(--ds-accent-hover, #115ea3);
+    border-color: var(--ds-accent-hover, #115ea3);
+}
+
+/* ════════════════════════════════════════════════
+   DARK MODE OVERRIDES
+════════════════════════════════════════════════ */
+[data-theme="dark"] .gantt-table thead tr,
+[data-theme="dark"] .gantt-table th         { background: #0d1b2a; }
+[data-theme="dark"] .gantt-col-sticky       { background: #1a1a2e; }
+[data-theme="dark"] .g-info-cell            { background: #1a1a2e; }
+[data-theme="dark"] .g-item-row:hover .g-info-cell { background: #1e2040 !important; }
+[data-theme="dark"] .g-day-cell             { border-color: #2a2a3a; }
+[data-theme="dark"] .g-day-weekend          { background: #111120 !important; }
+[data-theme="dark"] .g-bar-incident         { background: rgba(220,38,38,.22); }
+[data-theme="dark"] .g-bar-azure            { background: rgba(37,99,235,.22); }
+[data-theme="dark"] .g-bar-ptc             { background: rgba(124,58,237,.22); }
+[data-theme="dark"] .g-bar-integration      { background: rgba(217,119,6,.22); }
+[data-theme="dark"] .g-bar-support          { background: rgba(22,163,74,.22); }
+[data-theme="dark"] .g-modal-box            { background: #1a1a2e; }
+[data-theme="dark"] .g-modal-footer         { background: #1a1a2e; border-color: #333; }
+[data-theme="dark"] .g-form-input           { background: #0d1b2a; color: #e0e0e0; border-color: #3a3a4a; }
+[data-theme="dark"] .g-btn-secondary        { background: #1a1a2e; color: #e0e0e0; border-color: #3a3a4a; }
+[data-theme="dark"] .g-btn-secondary:hover  { background: #252540; }
+[data-theme="dark"] .g-ctx-menu             { background: #1a1a2e; border-color: #3a3a4a; }
+[data-theme="dark"] .g-ctx-item:hover       { background: #252540; }
+[data-theme="dark"] .gantt-prev-notes       { background: #0d1b2a; border-color: #333; }
+[data-theme="dark"] .gantt-sync-item        { background: #0d1b2a; border-color: #333; }
+[data-theme="dark"] .gantt-panel-input      { background: #0d1b2a; color: #e0e0e0; border-color: #3a3a4a; }
+[data-theme="dark"] .gantt-filter-row       { color: #ccc; }
+
+/* ── Owner filter panel ─────────────────────────── */
+.gantt-owner-actions {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 6px;
+}
+.gantt-owner-action-btn {
+    flex: 1;
+    text-align: center;
+    font-size: 11px !important;
+    padding: 4px 6px !important;
+}
+.gantt-filter-owner {
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 170px;
+    display: inline-block;
+    vertical-align: middle;
+}
+.gantt-owner-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #9ca3af;
+    margin-right: 5px;
+    flex-shrink: 0;
+    vertical-align: middle;
+}
+.gantt-owner-dot.gantt-owner-team {
+    background: #1e8449;
+    box-shadow: 0 0 0 2px rgba(30,132,73,.25);
+}
+[data-theme="dark"] .gantt-filter-owner { color: #ccc; }
+[data-theme="dark"] .gantt-owner-dot    { background: #555; }
+[data-theme="dark"] .gantt-owner-dot.gantt-owner-team { background: #22c55e; }
+
+/* ── Closed report button ───────────────────────── */
+.gantt-btn-closed {
+    border-color: #6b7280 !important;
+    color: #6b7280 !important;
+}
+.gantt-btn-closed:hover {
+    background: #374151 !important;
+    color: #fff !important;
+    border-color: #374151 !important;
+}
+[data-theme="dark"] .gantt-btn-closed {
+    border-color: #9ca3af !important;
+    color: #9ca3af !important;
+}
+
+/* ── Module switcher buttons ────────────────────── */
+.gantt-sw-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s, border-color 0.2s, box-shadow 0.2s, transform 0.12s;
+    flex-shrink: 0;
+}
+
+/* OPS Center — blue, matching ops module */
+.gantt-sw-ops {
+    background: #0f6cbd;
+    color: #fff;
+    border: 1px solid #0a5ba4;
+}
+.gantt-sw-ops:hover {
+    background: #0a5ba4;
+    border-color: #085091;
+    color: #fff;
+    box-shadow: 0 0 10px rgba(15,108,189,.35);
+    transform: translateY(-1px);
+}
+
+/* WM Status — dark gradient, matching wm module */
+.gantt-sw-wm {
+    background: linear-gradient(135deg, #1e3a5f, #1a2e4a);
+    color: #93c5fd;
+    border: 1px solid #2563eb;
+}
+.gantt-sw-wm:hover {
+    background: linear-gradient(135deg, #1d4ed8, #1e3a5f);
+    border-color: #60a5fa;
+    color: #fff;
+    box-shadow: 0 0 10px rgba(37,99,235,.4);
+    transform: translateY(-1px);
+}
+
+.gantt-sw-gear {
+    flex-shrink: 0;
+    animation: gantt-sw-spin 8s linear infinite;
+    transform-origin: center;
+}
+.gantt-sw-btn:hover .gantt-sw-gear {
+    animation-duration: 1.8s;
+}
+@keyframes gantt-sw-spin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+
+/* Dark mode overrides for switchers */
+[data-theme="dark"] .gantt-sw-ops {
+    background: #0f6cbd;
+    border-color: #0a5ba4;
+}
+[data-theme="dark"] .gantt-sw-wm {
+    background: linear-gradient(135deg, #1e3a5f, #1a2e4a);
+    border-color: #2563eb;
+}
+
+/* ── Utility ────────────────────────────────────── */
+.hidden { display: none !important; }

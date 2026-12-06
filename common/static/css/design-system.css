@@ -1,0 +1,405 @@
+/* ==========================================================================
+   OPS PLATFORM — DESIGN SYSTEM  (design-system.css)
+   CSS Custom Properties — load BEFORE common.css and all module stylesheets.
+
+   Every colour, surface, border and interactive state is declared here as a
+   CSS custom property.  Modules use  var(--ds-*)  instead of hard-coding hex
+   values.  Switching theme means only this file's dark-mode overrides apply —
+   no module code changes needed.
+
+   ── Token groups ───────────────────────────────────────────────────────────
+     Surfaces      --ds-bg-*
+     Text          --ds-text-*
+     Borders       --ds-border-*
+     Accent        --ds-accent-*
+     Links         --ds-link-*
+     Status        --ds-success / --ds-warning / --ds-danger / --ds-info  (+ -bg / -border)
+     Table         --ds-table-*  /  --ds-frozen-*
+     Inputs        --ds-input-*
+     Cards         --ds-card-*
+     Modal         --ds-modal-*
+     Sidebar       --ds-sidebar-*
+     Toolbar       --ds-toolbar-*
+     Diff/compare  --ds-diff-*
+     Editors       --ds-editor-*
+     Badges        --ds-badge-{snow,azure,ptc,aom,dcn,part}-{bg,text,border}
+     Log levels    --ds-log-{fatal,error,warn,info,debug}-{bg,text}
+     Virtual table --ds-vt-*
+     Scrollbar     --ds-scrollbar-*
+     KPI           --ds-kpi-*
+     Highlight     --ds-highlight-*
+   ========================================================================== */
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   LIGHT THEME  (default — no attribute needed)
+══════════════════════════════════════════════════════════════════════════ */
+:root {
+
+  /* ── Surfaces ─────────────────────────────────────────────────────────── */
+  --ds-bg-body:       #f5f4f3;   /* page background          */
+  --ds-bg-surface:    #ffffff;   /* cards, panels             */
+  --ds-bg-surface-2:  #f3f2f1;   /* subtle inset surface      */
+  --ds-bg-surface-3:  #f8fafc;   /* layout wrappers           */
+  --ds-bg-inset:      #f9f9f9;   /* deeply inset surface      */
+
+  /* ── Text ─────────────────────────────────────────────────────────────── */
+  --ds-text-primary:   #242424;
+  --ds-text-secondary: #424242;
+  --ds-text-muted:     #616161;
+  --ds-text-subtle:    #9ca3af;
+  --ds-text-on-dark:   #ffffff;
+  --ds-text-heading:   #172b46;
+
+  /* ── Borders ──────────────────────────────────────────────────────────── */
+  --ds-border:        #e1dfdd;
+  --ds-border-medium: #c8c6c4;
+  --ds-border-strong: #a19f9d;
+  --ds-border-cell:   #e5e7eb;
+  --ds-border-subtle: #f3f4f6;
+
+  /* ── Accent / brand (Fluent blue) ─────────────────────────────────────── */
+  --ds-accent:       #0f6cbd;
+  --ds-accent-hover: #115ea3;
+  --ds-accent-light: #e8f0fb;
+  --ds-accent-text:  #0f6cbd;
+  --ds-accent-on:    #ffffff;
+
+  /* ── Links ────────────────────────────────────────────────────────────── */
+  --ds-link-color:      inherit;
+  --ds-link-decoration: none;
+
+  /* ── Status — success ─────────────────────────────────────────────────── */
+  --ds-success:        #107c10;
+  --ds-success-bg:     #dff6dd;
+  --ds-success-border: #9fd89a;
+
+  /* ── Status — warning ─────────────────────────────────────────────────── */
+  --ds-warning:        #8b6914;
+  --ds-warning-bg:     #fff4ce;
+  --ds-warning-border: #f9d55a;
+
+  /* ── Status — danger ──────────────────────────────────────────────────── */
+  --ds-danger:        #c4314b;
+  --ds-danger-bg:     #fde8e8;
+  --ds-danger-border: #f4b8b8;
+
+  /* ── Status — info ────────────────────────────────────────────────────── */
+  --ds-info:        #0f6cbd;
+  --ds-info-bg:     #f0f6ff;
+  --ds-info-border: #c7dfff;
+
+  /* ── Table ────────────────────────────────────────────────────────────── */
+  --ds-table-header-bg:    #f3f2f1;
+  --ds-table-header-color: #242424;
+  --ds-table-row-bg:       #ffffff;
+  --ds-table-row-alt:      #f8fafc;
+  --ds-table-row-hover:    #f3f4f6;
+  --ds-table-border:       #e1dfdd;
+  --ds-table-cell-border:  #e5e7eb;
+  --ds-table-text:         #374151;
+  --ds-table-text-primary: #172b46;
+
+  /* Frozen / sticky columns */
+  --ds-frozen-bg:     #ffffff;
+  --ds-frozen-shadow: 1px 0 0 #d1d5db;
+
+  /* ── Inputs ───────────────────────────────────────────────────────────── */
+  --ds-input-bg:           #ffffff;
+  --ds-input-border:       #c8c6c4;
+  --ds-input-border-focus: #0f6cbd;
+  --ds-input-text:         #242424;
+  --ds-input-placeholder:  #a19f9d;
+
+  /* ── Cards ────────────────────────────────────────────────────────────── */
+  --ds-card-bg:       #ffffff;
+  --ds-card-bg-alt:   #f9f9f9;
+  --ds-card-border:   #e1dfdd;
+  --ds-card-radius:   8px;
+  --ds-card-shadow:   0 1px 3px rgba(0,0,0,0.05);
+
+  /* ── Modal / dialog ───────────────────────────────────────────────────── */
+  --ds-modal-bg:          #ffffff;
+  --ds-modal-alt-bg:      #f5f7fa;
+  --ds-modal-header-bg:   #0f6cbd;
+  --ds-modal-header-text: #ffffff;
+  --ds-modal-footer-bg:   #f5f7fa;
+  --ds-modal-border:      #b0bec5;
+  --ds-modal-overlay:     rgba(0,0,0,0.50);
+
+  /* ── Sidebar / fly-panel ──────────────────────────────────────────────── */
+  --ds-sidebar-bg:            #ffffff;
+  --ds-sidebar-border:        #e1dfdd;
+  --ds-sidebar-heading:       #424242;
+  --ds-sidebar-label:         #242424;
+  --ds-sidebar-sublabel:      #616161;
+  --ds-sidebar-note:          #616161;
+  --ds-sidebar-filter-bg:     #ffffff;
+  --ds-sidebar-filter-border: #c8c6c4;
+
+  /* ── Toolbar ──────────────────────────────────────────────────────────── */
+  --ds-toolbar-bg:     #ffffff;
+  --ds-toolbar-border: #e1dfdd;
+
+  /* ── Diff / compare highlights ────────────────────────────────────────── */
+  --ds-diff-added-bg:      #dcfce7;
+  --ds-diff-added-text:    #14532d;
+  --ds-diff-removed-bg:    #fee2e2;
+  --ds-diff-removed-text:  #7f1d1d;
+  --ds-diff-modified-bg:   #fef9c3;
+  --ds-diff-modified-text: #713f12;
+
+  /* ── Rich-text / RCA editors (contenteditable) ────────────────────────── */
+  --ds-editor-bg:             #ffffff;
+  --ds-editor-border:         #e2e8f0;
+  --ds-editor-text:           #1e293b;
+  --ds-editor-placeholder:    #94a3b8;
+  --ds-editor-focus-bg:       #fafffe;
+  --ds-editor-active-border:  #0f6cbd;
+
+  /* ── Source/ticket badge colours ──────────────────────────────────────── */
+  --ds-badge-snow-bg:     #eff6ff;
+  --ds-badge-snow-text:   #1d4ed8;
+  --ds-badge-snow-border: #bfdbfe;
+
+  --ds-badge-azure-bg:     #eef2ff;
+  --ds-badge-azure-text:   #4338ca;
+  --ds-badge-azure-border: #c7d2fe;
+
+  --ds-badge-ptc-bg:     #f5f3ff;
+  --ds-badge-ptc-text:   #7c3aed;
+  --ds-badge-ptc-border: #ddd6fe;
+
+  --ds-badge-aom-bg:     #d1fae5;
+  --ds-badge-aom-text:   #065f46;
+  --ds-badge-aom-border: #6ee7b7;
+
+  --ds-badge-dcn-bg:     #ecfeff;
+  --ds-badge-dcn-text:   #0e7490;
+  --ds-badge-dcn-border: #a5f3fc;
+
+  --ds-badge-part-bg:     #fff7ed;
+  --ds-badge-part-text:   #c2410c;
+  --ds-badge-part-border: #fed7aa;
+
+  /* ── Log-level badge colours ──────────────────────────────────────────── */
+  --ds-log-fatal-bg:   #7f1d1d;   --ds-log-fatal-text: #fca5a5;
+  --ds-log-error-bg:   #fee2e2;   --ds-log-error-text: #991b1b;
+  --ds-log-warn-bg:    #fef3c7;   --ds-log-warn-text:  #92400e;
+  --ds-log-info-bg:    #dbeafe;   --ds-log-info-text:  #1e40af;
+  --ds-log-debug-bg:   #dcfce7;   --ds-log-debug-text: #14532d;
+  --ds-log-trace-bg:   #f3f4f6;   --ds-log-trace-text: #6b7280;
+
+  /* ── Virtual scroll table (log analyzer) ─────────────────────────────── */
+  --ds-vt-header-bg:   #1e293b;
+  --ds-vt-header-text: #e2e8f0;
+  --ds-vt-row-bg:      #ffffff;
+  --ds-vt-row-alt:     #f8fafc;
+  --ds-vt-row-hover:   #f1f5f9;
+  --ds-vt-row-text:    #374151;
+  --ds-vt-border:      rgba(255,255,255,0.08);
+  --ds-vt-cell-text:   #334155;
+  --ds-vt-link-color:  #0f6cbd;
+
+  /* ── Scrollbar ────────────────────────────────────────────────────────── */
+  --ds-scrollbar-track: transparent;
+  --ds-scrollbar-thumb: #c8c6c4;
+  --ds-scrollbar-hover: #a19f9d;
+
+  /* ── Page / search highlight ──────────────────────────────────────────── */
+  --ds-highlight-bg:   #fff2ac;
+  --ds-highlight-text: #0f172a;
+
+  /* ── KPI chip ─────────────────────────────────────────────────────────── */
+  --ds-kpi-bg:     #f3f2f1;
+  --ds-kpi-border: #e1dfdd;
+  --ds-kpi-text:   #424242;
+  --ds-kpi-val:    #0f6cbd;
+}
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   DARK THEME  ([data-theme="dark"] on <html>)
+══════════════════════════════════════════════════════════════════════════ */
+[data-theme="dark"] {
+
+  /* ── Surfaces ─────────────────────────────────────────────────────────── */
+  --ds-bg-body:      #1a1a1a;
+  --ds-bg-surface:   #222222;
+  --ds-bg-surface-2: #1e1e1e;
+  --ds-bg-surface-3: #1c1c1c;
+  --ds-bg-inset:     #252525;
+
+  /* ── Text ─────────────────────────────────────────────────────────────── */
+  --ds-text-primary:   #e0e0e0;
+  --ds-text-secondary: #c8c8c8;
+  --ds-text-muted:     #909090;
+  --ds-text-subtle:    #606060;
+  --ds-text-on-dark:   #ffffff;
+  --ds-text-heading:   #c8d8ea;
+
+  /* ── Borders ──────────────────────────────────────────────────────────── */
+  --ds-border:        #3a3a3a;
+  --ds-border-medium: #404040;
+  --ds-border-strong: #505050;
+  --ds-border-cell:   #303030;
+  --ds-border-subtle: #2a2a2a;
+
+  /* ── Accent ───────────────────────────────────────────────────────────── */
+  --ds-accent:       #60a5fa;
+  --ds-accent-hover: #93c5fd;
+  --ds-accent-light: #1a3050;
+  --ds-accent-text:  #60a5fa;
+  --ds-accent-on:    #ffffff;
+
+  /* ── Links ────────────────────────────────────────────────────────────── */
+  --ds-link-color:      inherit;
+  --ds-link-decoration: none;
+
+  /* ── Status — success ─────────────────────────────────────────────────── */
+  --ds-success:        #4ade80;
+  --ds-success-bg:     #0d2a12;
+  --ds-success-border: #1a4820;
+
+  /* ── Status — warning ─────────────────────────────────────────────────── */
+  --ds-warning:        #d4a84e;
+  --ds-warning-bg:     #2a2510;
+  --ds-warning-border: #4a4020;
+
+  /* ── Status — danger ──────────────────────────────────────────────────── */
+  --ds-danger:        #f87171;
+  --ds-danger-bg:     #2a1010;
+  --ds-danger-border: #4a2020;
+
+  /* ── Status — info ────────────────────────────────────────────────────── */
+  --ds-info:        #60a5fa;
+  --ds-info-bg:     #10202a;
+  --ds-info-border: #20354a;
+
+  /* ── Table ────────────────────────────────────────────────────────────── */
+  --ds-table-header-bg:    #212121;
+  --ds-table-header-color: #a8a8a8;
+  --ds-table-row-bg:       #1c1c1c;
+  --ds-table-row-alt:      #202020;
+  --ds-table-row-hover:    #272727;
+  --ds-table-border:       #3a3a3a;
+  --ds-table-cell-border:  #303030;
+  --ds-table-text:         #d4d4d4;
+  --ds-table-text-primary: #c8d8ea;
+
+  /* Frozen / sticky columns */
+  --ds-frozen-bg:     #1c1c1c;
+  --ds-frozen-shadow: 1px 0 0 #3a3a3a;
+
+  /* ── Inputs ───────────────────────────────────────────────────────────── */
+  --ds-input-bg:           #252525;
+  --ds-input-border:       #404040;
+  --ds-input-border-focus: #60a5fa;
+  --ds-input-text:         #e0e0e0;
+  --ds-input-placeholder:  #585858;
+
+  /* ── Cards ────────────────────────────────────────────────────────────── */
+  --ds-card-bg:       #222222;
+  --ds-card-bg-alt:   #1e1e1e;
+  --ds-card-border:   #3a3a3a;
+  --ds-card-radius:   8px;
+  --ds-card-shadow:   0 1px 3px rgba(0,0,0,0.25);
+
+  /* ── Modal / dialog ───────────────────────────────────────────────────── */
+  --ds-modal-bg:          #222222;
+  --ds-modal-alt-bg:      #1e1e1e;
+  --ds-modal-header-bg:   #0f6cbd;
+  --ds-modal-header-text: #ffffff;
+  --ds-modal-footer-bg:   #1a1a1a;
+  --ds-modal-border:      #3a3a3a;
+  --ds-modal-overlay:     rgba(0,0,0,0.70);
+
+  /* ── Sidebar / fly-panel ──────────────────────────────────────────────── */
+  --ds-sidebar-bg:            #222222;
+  --ds-sidebar-border:        #3a3a3a;
+  --ds-sidebar-heading:       #c8c8c8;
+  --ds-sidebar-label:         #d8d8d8;
+  --ds-sidebar-sublabel:      #909090;
+  --ds-sidebar-note:          #707070;
+  --ds-sidebar-filter-bg:     #252525;
+  --ds-sidebar-filter-border: #404040;
+
+  /* ── Toolbar ──────────────────────────────────────────────────────────── */
+  --ds-toolbar-bg:     #1e1e1e;
+  --ds-toolbar-border: #3a3a3a;
+
+  /* ── Diff / compare highlights ────────────────────────────────────────── */
+  --ds-diff-added-bg:      #0d2a1a;
+  --ds-diff-added-text:    #4ade80;
+  --ds-diff-removed-bg:    #2a0d0d;
+  --ds-diff-removed-text:  #f87171;
+  --ds-diff-modified-bg:   #2a250a;
+  --ds-diff-modified-text: #fbbf24;
+
+  /* ── Rich-text / RCA editors ──────────────────────────────────────────── */
+  --ds-editor-bg:             #1e1e1e;
+  --ds-editor-border:         #404040;
+  --ds-editor-text:           #e0e0e0;
+  --ds-editor-placeholder:    #585858;
+  --ds-editor-focus-bg:       #252525;
+  --ds-editor-active-border:  #60a5fa;
+
+  /* ── Source/ticket badge colours ──────────────────────────────────────── */
+  --ds-badge-snow-bg:     #1a2540;
+  --ds-badge-snow-text:   #93c5fd;
+  --ds-badge-snow-border: #2a4070;
+
+  --ds-badge-azure-bg:     #1a1e40;
+  --ds-badge-azure-text:   #a5b4fc;
+  --ds-badge-azure-border: #2a2e60;
+
+  --ds-badge-ptc-bg:     #251830;
+  --ds-badge-ptc-text:   #c4b5fd;
+  --ds-badge-ptc-border: #3a2850;
+
+  --ds-badge-aom-bg:     #0d2515;
+  --ds-badge-aom-text:   #6ee7b7;
+  --ds-badge-aom-border: #1a4025;
+
+  --ds-badge-dcn-bg:     #0d2b30;
+  --ds-badge-dcn-text:   #67e8f9;
+  --ds-badge-dcn-border: #164e5c;
+
+  --ds-badge-part-bg:     #2b1d0d;
+  --ds-badge-part-text:   #fdba74;
+  --ds-badge-part-border: #4a2e14;
+
+  /* ── Log-level badge colours ──────────────────────────────────────────── */
+  --ds-log-fatal-bg:   #7f1d1d;   --ds-log-fatal-text: #fca5a5;
+  --ds-log-error-bg:   #3a1010;   --ds-log-error-text: #fca5a5;
+  --ds-log-warn-bg:    #3a2a08;   --ds-log-warn-text:  #fde68a;
+  --ds-log-info-bg:    #1a2a40;   --ds-log-info-text:  #93c5fd;
+  --ds-log-debug-bg:   #0d2518;   --ds-log-debug-text: #86efac;
+  --ds-log-trace-bg:   #252525;   --ds-log-trace-text: #707070;
+
+  /* ── Virtual scroll table ─────────────────────────────────────────────── */
+  --ds-vt-header-bg:   #1a2335;
+  --ds-vt-header-text: #c8d8ea;
+  --ds-vt-row-bg:      #1c1c1c;
+  --ds-vt-row-alt:     #1e1e1e;
+  --ds-vt-row-hover:   #252525;
+  --ds-vt-row-text:    #c8d8ea;
+  --ds-vt-border:      rgba(255,255,255,0.06);
+  --ds-vt-cell-text:   #b8c8d8;
+  --ds-vt-link-color:  #60a5fa;
+
+  /* ── Scrollbar ────────────────────────────────────────────────────────── */
+  --ds-scrollbar-track: transparent;
+  --ds-scrollbar-thumb: #404040;
+  --ds-scrollbar-hover: #505050;
+
+  /* ── Page / search highlight ──────────────────────────────────────────── */
+  --ds-highlight-bg:   #7a5c00;
+  --ds-highlight-text: #fffbeb;
+
+  /* ── KPI chip ─────────────────────────────────────────────────────────── */
+  --ds-kpi-bg:     #252525;
+  --ds-kpi-border: #3a3a3a;
+  --ds-kpi-text:   #c8c8c8;
+  --ds-kpi-val:    #60a5fa;
+}

@@ -1,0 +1,76 @@
+{% extends "main.html" %}
+{% block page_title %}RCA Diagram Builder{% endblock %}
+{% block module_name %}RCA Diagram Builder{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('rca_diagram.static', filename='rca_diagram.css') }}">
+{% endblock %}
+
+{% block toolbar_left %}
+<input type="text" id="incident_number" class="toolbar-search-input" placeholder="Enter Incident Number">
+<button class="primary-btn" onclick="RcaDiagram.load()">Load</button>
+{% endblock %}
+
+{% block toolbar_right %}
+<div class="rd-view-toggle">
+    <button class="rd-view-btn active" id="rdViewBtnFiveWhy" onclick="RcaDiagram.setView('five_why')">5-Why</button>
+    <button class="rd-view-btn" id="rdViewBtnFishbone" onclick="RcaDiagram.setView('fishbone')">Fishbone</button>
+</div>
+<button class="mod-btn" onclick="RcaDiagram.reseedActive()">↻ Reseed from RCA</button>
+<button class="mod-btn accent" onclick="RcaDiagram.saveActive()">💾 Save</button>
+<div class="rd-download-wrapper" id="rdDownloadWrapper">
+    <button class="mod-btn" id="rdDownloadBtn" onclick="RcaDiagram.toggleDownloadMenu(event)">⬇ Download ▾</button>
+    <div class="rd-download-menu hidden" id="rdDownloadMenu">
+        <button onclick="RcaDiagram.download('word')">📄 Word</button>
+        <button onclick="RcaDiagram.download('pdf')">📕 PDF</button>
+        <button onclick="RcaDiagram.download('ppt')">📊 PPT</button>
+        <button onclick="RcaDiagram.download('zip')">📦 ZIP (Word+PDF)</button>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="card rd-status-card" id="rdStatusCard" style="display:none;">
+    <div id="rdSeedBanner" class="rd-seeded-banner hidden">
+        Auto-generated from the RCA extraction — review and edit before relying on it.
+    </div>
+    <div id="rdSeedError" class="rd-seed-error hidden"></div>
+    <div id="rdMeta" class="rd-meta"></div>
+</div>
+
+<div class="card rd-canvas-card" id="rdFiveWhyCanvas"></div>
+<div class="card rd-canvas-card hidden" id="rdFishboneCanvas"></div>
+{% endblock %}
+
+{% block page_js %}
+<script src="{{ url_for('rca_diagram.static', filename='rca_diagram.js') }}"></script>
+<script>
+async function loadModuleHelpData() {
+    const indexPane = document.getElementById('helpModalIndexPane');
+    const contentPane = document.getElementById('helpModalContentPane');
+    if (!indexPane || !contentPane) return;
+    indexPane.innerHTML = '<div style="font-size:12px;color:#a19f9d;padding:12px;">Loading…</div>';
+    try {
+        const response = await fetch('/api/help/rca-diagram');
+        if (!response.ok) throw new Error('Help request failed');
+        const data = await response.json();
+        document.getElementById('helpModuleTitle').textContent = data.module_title;
+        indexPane.innerHTML = '';
+        data.topics.forEach(topic => {
+            const button = document.createElement('button');
+            button.className = 'help-index-item';
+            button.textContent = topic.title;
+            button.onclick = () => {
+                indexPane.querySelectorAll('.help-index-item').forEach(item => item.classList.remove('active-help-topic'));
+                button.classList.add('active-help-topic');
+                contentPane.innerHTML = topic.content;
+            };
+            indexPane.appendChild(button);
+        });
+        indexPane.firstElementChild?.click();
+    } catch (error) {
+        indexPane.innerHTML = '<div style="font-size:12px;color:#ef4444;padding:12px;">Failed to load help.</div>';
+    }
+}
+</script>
+{% endblock %}

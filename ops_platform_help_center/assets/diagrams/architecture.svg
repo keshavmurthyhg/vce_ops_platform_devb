@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 960" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#37474f"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1300" height="960" fill="#f7f7f5"/>
+  <text x="650" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#1f1f1f">Ops Platform — Runtime Architecture</text>
+
+  <!-- Tier 1: Client -->
+  <rect x="40" y="60" width="1220" height="90" rx="10" fill="#fdf3d7" stroke="#e0c66a"/>
+  <text x="60" y="82" font-size="12" font-weight="700" fill="#8a6d1a">CLIENT TIER</text>
+  <rect x="480" y="92" width="340" height="46" rx="6" fill="#ffffff" stroke="#c9a227"/>
+  <text x="650" y="120" text-anchor="middle" font-size="13" fill="#242424">Web Browser — any user, any machine on the LAN/VPN</text>
+
+  <!-- arrow client -> server -->
+  <line x1="650" y1="150" x2="650" y2="188" stroke="#37474f" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="662" y="172" font-size="11" fill="#616161">HTTP :5000</text>
+
+  <!-- Tier 2: Web & App Server -->
+  <rect x="40" y="190" width="1220" height="190" rx="10" fill="#e3f2fd" stroke="#8ab4d8"/>
+  <text x="60" y="212" font-size="12" font-weight="700" fill="#1565c0">WEB &amp; APPLICATION TIER — single Flask process (app.py, threaded=True, port 5000)</text>
+
+  <rect x="60" y="228" width="270" height="130" rx="6" fill="#ffffff" stroke="#8ab4d8"/>
+  <text x="195" y="248" text-anchor="middle" font-size="12.5" font-weight="600" fill="#242424">common_bp</text>
+  <text x="195" y="266" text-anchor="middle" font-size="10.5" fill="#616161">registered first</text>
+  <text x="195" y="284" text-anchor="middle" font-size="10.5" fill="#616161">main.html base layout</text>
+  <text x="195" y="300" text-anchor="middle" font-size="10.5" fill="#616161">shared CSS / JS / images</text>
+  <text x="195" y="316" text-anchor="middle" font-size="10.5" fill="#616161">common/utils, common/ui</text>
+  <text x="195" y="332" text-anchor="middle" font-size="10.5" fill="#616161">home_tiles.py registry</text>
+
+  <rect x="350" y="228" width="270" height="130" rx="6" fill="#ffffff" stroke="#8ab4d8"/>
+  <text x="485" y="248" text-anchor="middle" font-size="12.5" font-weight="600" fill="#242424">auth_bp / admin_bp</text>
+  <text x="485" y="266" text-anchor="middle" font-size="10.5" fill="#616161">register_access_control(app)</text>
+  <text x="485" y="284" text-anchor="middle" font-size="10.5" fill="#616161">before_request gate on every route:</text>
+  <text x="485" y="300" text-anchor="middle" font-size="10.5" fill="#616161">login -&gt; site status -&gt; role</text>
+  <text x="485" y="316" text-anchor="middle" font-size="10.5" fill="#616161">-&gt; 5-capability module ACL</text>
+  <text x="485" y="332" text-anchor="middle" font-size="10.5" fill="#616161">see request-lifecycle.svg</text>
+
+  <rect x="640" y="228" width="300" height="130" rx="6" fill="#ffffff" stroke="#8ab4d8"/>
+  <text x="790" y="248" text-anchor="middle" font-size="12.5" font-weight="600" fill="#242424">21 module blueprints</text>
+  <text x="790" y="266" text-anchor="middle" font-size="10.5" fill="#616161">operations_center, gantt, checklist,</text>
+  <text x="790" y="282" text-anchor="middle" font-size="10.5" fill="#616161">report, bulk, converter, excel_*,</text>
+  <text x="790" y="298" text-anchor="middle" font-size="10.5" fill="#616161">windchill_monitoring/automation,</text>
+  <text x="790" y="314" text-anchor="middle" font-size="10.5" fill="#616161">log_analyzer, gz_reader, search,</text>
+  <text x="790" y="330" text-anchor="middle" font-size="10.5" fill="#616161">event_viewer, debug_studio, admin...</text>
+
+  <rect x="960" y="228" width="260" height="130" rx="6" fill="#ffffff" stroke="#8ab4d8"/>
+  <text x="1090" y="248" text-anchor="middle" font-size="12.5" font-weight="600" fill="#242424">21 help blueprints</text>
+  <text x="1090" y="266" text-anchor="middle" font-size="10.5" fill="#616161">GET /api/help/&lt;module&gt;</text>
+  <text x="1090" y="284" text-anchor="middle" font-size="10.5" fill="#616161">one *_help.py per module</text>
+  <text x="1090" y="300" text-anchor="middle" font-size="10.5" fill="#616161">powers the in-app "?" flyout</text>
+  <text x="1090" y="316" text-anchor="middle" font-size="10.5" fill="#616161">this help center reuses the</text>
+  <text x="1090" y="332" text-anchor="middle" font-size="10.5" fill="#616161">same source text</text>
+
+  <!-- arrows server -> background / data -->
+  <line x1="300" y1="380" x2="300" y2="418" stroke="#37474f" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="790" y1="380" x2="790" y2="418" stroke="#37474f" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1090" y1="380" x2="1090" y2="418" stroke="#37474f" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Tier 3: Background / Automation -->
+  <rect x="40" y="420" width="1220" height="150" rx="10" fill="#fce4ec" stroke="#d98aa5"/>
+  <text x="60" y="442" font-size="12" font-weight="700" fill="#9a1f36">BACKGROUND / AUTOMATION TIER — no central scheduler; each module owns its own worker(s)</text>
+
+  <rect x="60" y="458" width="270" height="98" rx="6" fill="#ffffff" stroke="#d98aa5"/>
+  <text x="195" y="478" text-anchor="middle" font-size="11.5" font-weight="600" fill="#242424">DCN Analytics scheduler</text>
+  <text x="195" y="496" text-anchor="middle" font-size="10" fill="#616161">dcn_scheduler.py thread</text>
+  <text x="195" y="512" text-anchor="middle" font-size="10" fill="#616161">60s tick, IST-scheduled</text>
+  <text x="195" y="528" text-anchor="middle" font-size="10" fill="#616161">saved-search runs</text>
+  <text x="195" y="544" text-anchor="middle" font-size="10" fill="#616161">via Selenium (port 9222)</text>
+
+  <rect x="350" y="458" width="270" height="98" rx="6" fill="#ffffff" stroke="#d98aa5"/>
+  <text x="485" y="478" text-anchor="middle" font-size="11.5" font-weight="600" fill="#242424">Selenium / Edge sessions</text>
+  <text x="485" y="496" text-anchor="middle" font-size="10" fill="#616161">Windchill Monitoring: port 9222</text>
+  <text x="485" y="512" text-anchor="middle" font-size="10" fill="#616161">Windchill Automation: port 9223</text>
+  <text x="485" y="528" text-anchor="middle" font-size="10" fill="#616161">on-demand, admin/full-control</text>
+  <text x="485" y="544" text-anchor="middle" font-size="10" fill="#616161">gated, drivers/msedgedriver</text>
+
+  <rect x="640" y="458" width="270" height="98" rx="6" fill="#ffffff" stroke="#d98aa5"/>
+  <text x="775" y="478" text-anchor="middle" font-size="11.5" font-weight="600" fill="#242424">Outlook COM collectors</text>
+  <text x="775" y="496" text-anchor="middle" font-size="10" fill="#616161">win32com.client, Operations</text>
+  <text x="775" y="512" text-anchor="middle" font-size="10" fill="#616161">Center support-email + PROD</text>
+  <text x="775" y="528" text-anchor="middle" font-size="10" fill="#616161">failure collectors, Excel Power</text>
+  <text x="775" y="544" text-anchor="middle" font-size="10" fill="#616161">Query refresh (COM)</text>
+
+  <rect x="930" y="458" width="290" height="98" rx="6" fill="#ffffff" stroke="#d98aa5"/>
+  <text x="1075" y="478" text-anchor="middle" font-size="11.5" font-weight="600" fill="#242424">Release / Rehost pipelines</text>
+  <text x="1075" y="496" text-anchor="middle" font-size="10" fill="#616161">advisory per-target file locks</text>
+  <text x="1075" y="512" text-anchor="middle" font-size="10" fill="#616161">(30-min auto-expiry), staged</text>
+  <text x="1075" y="528" text-anchor="middle" font-size="10" fill="#616161">backups before every write,</text>
+  <text x="1075" y="544" text-anchor="middle" font-size="10" fill="#616161">admin-only, synchronous</text>
+
+  <!-- arrows to data tier -->
+  <line x1="300" y1="570" x2="300" y2="608" stroke="#37474f" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="775" y1="570" x2="775" y2="608" stroke="#37474f" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1075" y1="570" x2="1075" y2="608" stroke="#37474f" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="790" y1="380" x2="300" y2="610" stroke="#8ab4d8" stroke-width="1.5" stroke-dasharray="4,3" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- Tier 4: Data -->
+  <rect x="40" y="610" width="1220" height="140" rx="10" fill="#e8f5e9" stroke="#8fc79a"/>
+  <text x="60" y="632" font-size="12" font-weight="700" fill="#1e8449">DATA TIER — flat files on the same host, no external database</text>
+
+  <rect x="60" y="648" width="280" height="88" rx="6" fill="#ffffff" stroke="#8fc79a"/>
+  <text x="200" y="668" text-anchor="middle" font-size="11.5" font-weight="600" fill="#242424">data/</text>
+  <text x="200" y="686" text-anchor="middle" font-size="10" fill="#616161">trackers (Snow.xlsx, Azure.csv, Ptc.csv)</text>
+  <text x="200" y="702" text-anchor="middle" font-size="10" fill="#616161">history/ (gantt, dcn, checklists...)</text>
+  <text x="200" y="718" text-anchor="middle" font-size="10" fill="#616161">users.json, environment_paths.json</text>
+
+  <rect x="360" y="648" width="200" height="88" rx="6" fill="#ffffff" stroke="#8fc79a"/>
+  <text x="460" y="668" text-anchor="middle" font-size="11.5" font-weight="600" fill="#242424">uploads/ &amp; outputs/</text>
+  <text x="460" y="686" text-anchor="middle" font-size="10" fill="#616161">per-request files:</text>
+  <text x="460" y="702" text-anchor="middle" font-size="10" fill="#616161">compares, reports,</text>
+  <text x="460" y="718" text-anchor="middle" font-size="10" fill="#616161">generated documents</text>
+
+  <rect x="580" y="648" width="200" height="88" rx="6" fill="#ffffff" stroke="#8fc79a"/>
+  <text x="680" y="668" text-anchor="middle" font-size="11.5" font-weight="600" fill="#242424">module logs/</text>
+  <text x="680" y="686" text-anchor="middle" font-size="10" fill="#616161">one rotating .log per</text>
+  <text x="680" y="702" text-anchor="middle" font-size="10" fill="#616161">module, 5MB x 7</text>
+  <text x="680" y="718" text-anchor="middle" font-size="10" fill="#616161">read by Event Viewer</text>
+
+  <rect x="800" y="648" width="420" height="88" rx="6" fill="#ffffff" stroke="#8fc79a"/>
+  <text x="1010" y="668" text-anchor="middle" font-size="11.5" font-weight="600" fill="#242424">Versioned backups (env_data_sync, release_manager)</text>
+  <text x="1010" y="686" text-anchor="middle" font-size="10" fill="#616161">pre-overwrite zips before any Data Rehost pull, and full immutable</text>
+  <text x="1010" y="702" text-anchor="middle" font-size="10" fill="#616161">code snapshots per Release Manager Finalize — restore/rollback source</text>
+  <text x="1010" y="718" text-anchor="middle" font-size="10" fill="#616161">of truth</text>
+
+  <!-- arrows to integrations -->
+  <line x1="485" y1="556" x2="485" y2="790" stroke="#37474f" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1075" y1="556" x2="1075" y2="790" stroke="#37474f" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="485" y1="228" x2="200" y2="792" stroke="#8ab4d8" stroke-width="1.5" stroke-dasharray="4,3" fill="none" marker-end="url(#arrow)"/>
+  <text x="330" y="600" font-size="10" fill="#616161">live API path (USE_*_API=True) bypasses background tier</text>
+
+  <!-- Tier 5: External Integrations -->
+  <rect x="40" y="800" width="1220" height="140" rx="10" fill="#ede7f6" stroke="#b39ddb"/>
+  <text x="60" y="822" font-size="12" font-weight="700" fill="#4527a0">EXTERNAL INTEGRATIONS</text>
+
+  <rect x="60" y="838" width="180" height="84" rx="6" fill="#ffffff" stroke="#b39ddb"/>
+  <text x="150" y="864" text-anchor="middle" font-size="11.5" font-weight="600" fill="#242424">ServiceNow</text>
+  <text x="150" y="882" text-anchor="middle" font-size="10" fill="#616161">REST API or Snow.xlsx</text>
+  <text x="150" y="898" text-anchor="middle" font-size="10" fill="#616161">fallback (API off by default)</text>
+
+  <rect x="260" y="838" width="180" height="84" rx="6" fill="#ffffff" stroke="#b39ddb"/>
+  <text x="350" y="864" text-anchor="middle" font-size="11.5" font-weight="600" fill="#242424">Azure DevOps</text>
+  <text x="350" y="882" text-anchor="middle" font-size="10" fill="#616161">REST API (PAT auth)</text>
+  <text x="350" y="898" text-anchor="middle" font-size="10" fill="#616161">on by default</text>
+
+  <rect x="460" y="838" width="180" height="84" rx="6" fill="#ffffff" stroke="#b39ddb"/>
+  <text x="550" y="864" text-anchor="middle" font-size="11.5" font-weight="600" fill="#242424">PTC Support</text>
+  <text x="550" y="882" text-anchor="middle" font-size="10" fill="#616161">REST API or Ptc.csv</text>
+  <text x="550" y="898" text-anchor="middle" font-size="10" fill="#616161">fallback (API off by default)</text>
+
+  <rect x="660" y="838" width="220" height="84" rx="6" fill="#ffffff" stroke="#b39ddb"/>
+  <text x="770" y="864" text-anchor="middle" font-size="11.5" font-weight="600" fill="#242424">Windchill TEST / PROD</text>
+  <text x="770" y="882" text-anchor="middle" font-size="10" fill="#616161">Selenium + NTLM/SSO,</text>
+  <text x="770" y="898" text-anchor="middle" font-size="10" fill="#616161">no password needed on VPN</text>
+
+  <rect x="900" y="838" width="170" height="84" rx="6" fill="#ffffff" stroke="#b39ddb"/>
+  <text x="985" y="864" text-anchor="middle" font-size="11.5" font-weight="600" fill="#242424">Outlook</text>
+  <text x="985" y="882" text-anchor="middle" font-size="10" fill="#616161">win32com COM,</text>
+  <text x="985" y="898" text-anchor="middle" font-size="10" fill="#616161">local Outlook client</text>
+
+  <rect x="1090" y="838" width="130" height="84" rx="6" fill="#ffffff" stroke="#b39ddb"/>
+  <text x="1155" y="864" text-anchor="middle" font-size="11.5" font-weight="600" fill="#242424">Anthropic API</text>
+  <text x="1155" y="882" text-anchor="middle" font-size="10" fill="#616161">Debug Studio</text>
+  <text x="1155" y="898" text-anchor="middle" font-size="10" fill="#616161">RCA/fix only</text>
+</svg>

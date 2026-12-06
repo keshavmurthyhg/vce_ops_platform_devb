@@ -1,0 +1,239 @@
+.rm-wrap { padding: 20px; max-width: 1300px; }
+
+.rm-admin-gate {
+    padding: 24px; background: var(--ds-warning-bg); border: 1px solid var(--ds-warning-border);
+    color: var(--ds-warning); border-radius: 8px; font-size: 13px;
+}
+
+.rm-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--ds-border); margin-bottom: 16px; }
+.rm-tab {
+    padding: 8px 16px; border: none; background: none; cursor: pointer; font-size: 13px;
+    color: var(--ds-text-muted); border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.rm-tab.active { color: var(--ds-accent-text); border-bottom-color: var(--ds-accent); font-weight: 600; }
+
+.rm-panel.hidden { display: none; }
+
+.rm-message { padding: 10px 14px; border-radius: 6px; font-size: 13px; margin-bottom: 12px; }
+.rm-message.hidden { display: none; }
+.rm-message-error { background: var(--ds-danger-bg); color: var(--ds-danger); border: 1px solid var(--ds-danger-border); }
+.rm-message-success { background: var(--ds-success-bg); color: var(--ds-success); border: 1px solid var(--ds-success-border); }
+.rm-message-info { background: var(--ds-accent-light); color: var(--ds-accent-text); border: 1px solid var(--ds-accent); }
+.rm-section-message { margin-bottom: 10px; }
+
+.rm-toolbar { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.rm-env-picker { display: flex; flex-direction: column; gap: 4px; }
+.rm-env-picker label { font-size: 11px; color: var(--ds-text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+.rm-env-picker select {
+    padding: 6px 10px; border: 1px solid var(--ds-border-medium); border-radius: 6px;
+    background: var(--ds-bg-surface); color: var(--ds-input-text); font-size: 13px; min-width: 160px;
+}
+.rm-baseline-picker select { min-width: 230px; }
+.rm-arrow { font-size: 18px; color: var(--ds-text-muted); padding-bottom: 6px; }
+.rm-review-tools {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin: -4px 0 10px;
+}
+.rm-review-tools .rm-hint { margin: 0; }
+.rm-review-tools .hidden { display: none; }
+
+.rm-btn {
+    padding: 7px 14px; border-radius: 6px; border: 1px solid var(--ds-border-medium);
+    background: var(--ds-bg-surface); color: var(--ds-text-primary); font-size: 13px; cursor: pointer;
+}
+.rm-btn:hover { background: var(--ds-accent-light); }
+.rm-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.rm-btn.hidden { display: none; }
+.rm-btn-primary { background: var(--ds-accent); color: var(--ds-accent-on); border-color: var(--ds-accent); }
+.rm-btn-primary:hover { background: var(--ds-accent-hover); }
+.rm-btn-danger { background: var(--ds-danger); color: #fff; border-color: var(--ds-danger); }
+.rm-btn-danger:hover { opacity: 0.9; }
+.rm-btn-danger:disabled {
+    /* The generic opacity treatment washes white text into the modal. */
+    background: var(--ds-danger-bg);
+    color: var(--ds-danger);
+    border-color: var(--ds-danger-border);
+    opacity: 1;
+}
+.rm-btn-danger:not(:disabled) {
+    background: var(--ds-danger);
+    color: #fff;
+    border-color: var(--ds-danger);
+}
+
+.rm-link-btn { background: none; border: none; color: var(--ds-accent-text); cursor: pointer; font-size: 12px; text-decoration: underline; padding: 0; }
+
+.rm-filters { display: flex; gap: 6px; margin-left: auto; }
+.rm-chip {
+    padding: 5px 12px; border-radius: 14px; border: 1px solid var(--ds-border-medium);
+    background: var(--ds-bg-surface); color: var(--ds-text-primary); font-size: 12px; cursor: pointer;
+}
+.rm-chip.active { background: var(--ds-accent); color: var(--ds-accent-on); border-color: var(--ds-accent); }
+
+/* Explicit surface background — .rm-table td has none of its own, so
+   without this the rows show through to whatever's behind .rm-wrap (the
+   page's OWN background, which is a dark/navy page-body colour under Dark
+   or Snow, not the white/dark CARD colour --ds-bg-surface provides) while
+   the text colour stays tuned for a card surface, producing dark-on-dark
+   or light theme's dark-grey-on-navy — a washed-out, barely legible table. */
+.rm-table-wrap { border: 1px solid var(--ds-border); border-radius: 8px; overflow: auto; max-height: 55vh; background: var(--ds-bg-surface); }
+/* Set here too (not just .rm-table-wrap) since the Version History and
+   Ignore Patterns tables use .rm-table directly without that wrapper. */
+.rm-table { width: 100%; border-collapse: collapse; font-size: 12.5px; background: var(--ds-bg-surface); }
+.rm-table th {
+    position: sticky; top: 0; background: var(--ds-bg-surface); text-align: left;
+    padding: 8px 10px; border-bottom: 1px solid var(--ds-border); font-weight: 600; z-index: 1;
+}
+.rm-table td { padding: 6px 10px; border-bottom: 1px solid var(--ds-border-subtle); }
+.rm-th-check { width: 32px; }
+.rm-path { font-family: Consolas, monospace; word-break: break-all; }
+.rm-module { color: var(--ds-text-muted); }
+.rm-modified { color: var(--ds-text-muted); white-space: nowrap; }
+.rm-empty { text-align: center; color: var(--ds-text-muted); padding: 24px !important; }
+.rm-notes-cell { max-width: 260px; white-space: pre-wrap; }
+
+.rm-status { padding: 2px 8px; border-radius: 10px; font-size: 11px; text-transform: uppercase; }
+.rm-status-added { background: var(--ds-success-bg); color: var(--ds-success); }
+.rm-status-removed { background: var(--ds-danger-bg); color: var(--ds-danger); text-decoration: line-through; }
+.rm-status-modified { background: var(--ds-warning-bg); color: var(--ds-warning); }
+
+.rm-actionbar { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
+.rm-selected-count { color: var(--ds-text-muted); font-size: 13px; }
+.rm-git-status { margin: 8px 0 14px; color: var(--ds-text-muted); font-size: 12px; }
+.rm-git-branch { font-family: Consolas, monospace; color: var(--ds-accent-text); }
+.rm-version-promotion {
+    display: inline-block; margin: 10px 0 12px; padding: 7px 10px;
+    border: 1px solid var(--ds-accent); border-radius: 6px;
+    color: var(--ds-accent-text); font-family: Consolas, monospace; font-weight: 600;
+}
+.rm-commit-working { color: var(--ds-accent-text); }
+.rm-commit-working::before {
+    content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 7px;
+    border: 2px solid var(--ds-border-medium); border-top-color: var(--ds-accent);
+    border-radius: 50%; animation: rm-spin .8s linear infinite; vertical-align: -1px;
+}
+.rm-commit-success { color: var(--ds-success); }
+.rm-commit-error { color: var(--ds-danger); }
+.rm-checkbox-option, .rm-radio-option { display: flex; align-items: center; gap: 6px; font-size: 13px; margin-bottom: 6px; }
+
+.rm-mod-chip { background: var(--ds-accent-light); color: var(--ds-accent-text); border-radius: 6px; padding: 2px 6px; font-size: 11px; margin-right: 4px; display: inline-block; }
+
+.rm-wizard-section { border: 1px solid var(--ds-border); border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; background: var(--ds-bg-surface); }
+.rm-wizard-section h4 { margin: 0 0 10px; font-size: 13px; }
+.rm-hint { color: var(--ds-text-muted); font-size: 12px; margin: 4px 0 8px; }
+
+.rm-lock-status { margin-bottom: 10px; }
+.rm-lock-badge { background: var(--ds-warning-bg); color: var(--ds-warning); border: 1px solid var(--ds-warning-border); border-radius: 6px; padding: 4px 10px; font-size: 12px; }
+
+.rm-deployed-list, .rm-validation-list { list-style: none; margin: 0; padding: 0; font-size: 12.5px; font-family: Consolas, monospace; max-height: 180px; overflow: auto; }
+.rm-deployed-list li, .rm-validation-list li { padding: 3px 0; border-bottom: 1px solid var(--ds-border-subtle); }
+.rm-val-ok { color: var(--ds-success); }
+.rm-val-fail { color: var(--ds-danger); }
+
+.rm-version-type { display: flex; gap: 16px; margin-bottom: 10px; }
+.rm-form-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.rm-form-row.hidden { display: none; }
+.rm-form-row label { font-size: 12px; color: var(--ds-text-muted); }
+.rm-form-row input, .rm-form-row textarea {
+    padding: 7px 10px; border: 1px solid var(--ds-border-medium); border-radius: 6px; font-size: 13px; font-family: inherit;
+    background: var(--ds-input-bg); color: var(--ds-input-text);
+}
+.rm-form-row input::placeholder, .rm-form-row textarea::placeholder { color: var(--ds-input-placeholder); }
+.rm-wizard-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+.rm-finalize-progress {
+    margin: 4px 0 12px; padding: 10px 14px; border: 1px solid var(--ds-border);
+    border-radius: 6px; background: var(--ds-accent-light);
+}
+.rm-finalize-progress.hidden { display: none; }
+.rm-progress-steps { list-style: none; margin: 0; padding: 0; font-size: 12.5px; }
+.rm-step { display: flex; align-items: center; gap: 8px; padding: 4px 0; color: var(--ds-text-muted); }
+.rm-step-icon {
+    flex-shrink: 0; width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid var(--ds-border-medium); box-sizing: border-box;
+}
+.rm-step.active { color: var(--ds-accent-text); font-weight: 600; }
+.rm-step.active .rm-step-icon {
+    border: 2px solid var(--ds-border-subtle); border-top-color: var(--ds-accent);
+    animation: rm-spin 0.7s linear infinite;
+}
+.rm-step.done .rm-step-icon, .rm-step.error .rm-step-icon {
+    border: none; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #fff;
+}
+.rm-step.done { color: var(--ds-success); }
+.rm-step.done .rm-step-icon { background: var(--ds-success); }
+.rm-step.done .rm-step-icon::after { content: '✓'; }
+.rm-step.error { color: var(--ds-danger); }
+.rm-step.error .rm-step-icon { background: var(--ds-danger); }
+.rm-step.error .rm-step-icon::after { content: '✗'; }
+
+@keyframes rm-spin { to { transform: rotate(360deg); } }
+
+.rm-job-log { list-style: none; margin: 0; padding: 0; font-size: 12.5px; font-family: Consolas, monospace; max-height: 160px; overflow: auto; }
+.rm-job-log li { padding: 3px 0; border-bottom: 1px solid var(--ds-border-subtle); color: var(--ds-text-muted); }
+.rm-job-log li:last-child { color: var(--ds-accent-text); font-weight: 600; border-bottom: none; }
+
+.rm-restart-prompt {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-top: 12px; padding: 10px 14px; border: 1px solid var(--ds-warning-border);
+    border-radius: 6px; background: var(--ds-warning-bg); color: var(--ds-warning); font-size: 13px;
+}
+.rm-restart-prompt.hidden { display: none; }
+
+.rm-modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+.rm-modal-backdrop.hidden { display: none; }
+.rm-modal { background: var(--ds-bg-surface); border-radius: 10px; padding: 20px 22px; width: 420px; max-width: 90vw; }
+.rm-modal-wide {
+    width: 900px; max-width: 92vw; max-height: 80vh;
+    display: flex; flex-direction: column;
+}
+.rm-modal-header-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; flex-shrink: 0; }
+.rm-modal-header-row h3 { margin: 0; }
+.rm-modal-x {
+    border: none; background: none; font-size: 22px; line-height: 1; cursor: pointer;
+    color: var(--ds-text-muted); padding: 2px 6px; border-radius: 4px;
+}
+.rm-modal-x:hover { background: var(--ds-accent-light); color: var(--ds-text); }
+.rm-modal h3 { margin: 0 0 10px; }
+.rm-modal p { font-size: 13px; margin: 6px 0; }
+.rm-confirm-input {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--ds-border-medium); border-radius: 6px; font-size: 13px; margin: 6px 0 10px;
+    background: var(--ds-input-bg); color: var(--ds-input-text);
+}
+.rm-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; flex-shrink: 0; }
+
+/* A native scrollbar always renders at the bottom/edge of the scrolling
+   element's OWN box — so when .rm-diff-col-body's box was left to grow to
+   the full height of a long file, its horizontal scrollbar ended up far
+   below whatever was actually visible, unreachable until scrolled all the
+   way down. Fix: bound every level to the modal's real available height
+   (flex column + min-height:0 all the way down) so .rm-diff-col-body is
+   the ACTUAL viewport-sized scrolling box — both its scrollbars then stay
+   where they're visibly reachable — and sync each column's vertical scroll
+   position via JS (see viewFileDiff/attachDiffScrollSync) since they're no
+   longer one shared scroll container. */
+.rm-content-diff-scroll { flex: 1; min-height: 0; overflow: hidden; border: 1px solid var(--ds-border); border-radius: 6px; display: flex; flex-direction: column; }
+.rm-content-diff { font-family: Consolas, monospace; font-size: 12px; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.rm-content-diff-cols { display: flex; gap: 0; flex: 1; min-height: 0; }
+.rm-diff-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rm-diff-col:first-child { border-right: 1px solid var(--ds-border); }
+.rm-diff-col-header { background: var(--ds-bg-surface); font-weight: 600; padding: 6px 10px; border-bottom: 1px solid var(--ds-border); flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.rm-diff-col-header-groups { display: flex; align-items: center; gap: 10px; font-weight: 400; font-size: 11px; color: var(--ds-text-muted); }
+.rm-diff-col-header-groups label { display: flex; align-items: center; gap: 3px; cursor: pointer; }
+.rm-diff-col-body { flex: 1; min-height: 0; overflow: auto; }
+.rm-diff-legend, .rm-diff-ignore-bar { flex-shrink: 0; }
+.rm-diff-line { padding: 1px 10px; white-space: pre; }
+.rm-diff-normal { }
+.rm-diff-added { background: var(--ds-success-bg); }
+.rm-diff-removed { background: var(--ds-danger-bg); text-decoration: line-through; }
+.rm-diff-updated { background: var(--ds-warning-bg); }
+.rm-diff-blank { background: var(--ds-border-subtle); }
+.rm-diff-env-specific { background: var(--ds-border-subtle); color: var(--ds-text-muted); font-style: italic; }
+.rm-diff-legend { padding: 6px 10px; font-size: 11px; color: var(--ds-text-muted); border-bottom: 1px solid var(--ds-border); background: var(--ds-bg-surface); }
+.rm-diff-ignore-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 6px 10px; font-size: 11px; color: var(--ds-text-muted);
+    border-bottom: 1px solid var(--ds-border); background: var(--ds-bg-surface);
+}
+.rm-diff-line-checkable { display: flex; align-items: flex-start; gap: 6px; }
+.rm-diff-line-check { margin-top: 3px; flex-shrink: 0; }

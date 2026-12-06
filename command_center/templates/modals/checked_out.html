@@ -1,0 +1,5 @@
+{% from "modals/_tracker_modal.html" import tracker_modal %}
+{{ tracker_modal("checkedOutModal", "wm_cadadmin_checked_out", "Checked out", "Checked-out Object", [
+    ("id", "Object Number"), ("title", "Object Name"), ("owner", "Location"),
+    ("status", "State"), ("created_by", "Object Metadata"), ("created", "Checked Out")
+]) }}

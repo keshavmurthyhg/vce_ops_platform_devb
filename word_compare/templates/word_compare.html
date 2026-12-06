@@ -1,0 +1,195 @@
+{% extends "main.html" %}
+{% block page_title %}Word Compare — OPS Platform{% endblock %}
+{% block module_name %}Word Compare{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('word_compare.static', filename='word_compare.css') }}">
+{% endblock %}
+
+{% block rail_icons %}
+<button class="rail-btn" id="railLegend" title="Legend & KPI"
+        onclick="openFlyPanel('panel-legend', this, 'Legend & KPI')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/>
+        <line x1="8" y1="18" x2="21" y2="18"/>
+        <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/>
+        <line x1="3" y1="18" x2="3.01" y2="18"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railDownloadWC" title="Download ZIP"
+        onclick="triggerDownload()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+    </svg>
+</button>
+{% endblock %}
+
+{% block fly_panel %}
+<div id="panel-legend" class="panel-section">
+    <div class="panel-heading">Comparison Legend</div>
+    <div class="wc-sidebar-legend" style="margin-bottom:0">
+        <div class="legend-row"><span class="chip added">Added</span><span style="font-size:11px;color:#424242">New in revision</span></div>
+        <div class="legend-row"><span class="chip removed">Removed</span><span style="font-size:11px;color:#424242">Only in base</span></div>
+        <div class="legend-row"><span class="chip modified">Modified</span><span style="font-size:11px;color:#424242">Content changed</span></div>
+    </div>
+
+    <div id="kpiSidebar" style="display:none">
+        <div class="panel-heading" style="margin-top:12px">Change Summary</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px">
+            <div class="kpi-sidebar-box add" style="background:#dff6dd;border:1px solid #9fd89a;border-radius:3px;padding:8px;text-align:center">
+                <strong id="kpiAdded" style="font-size:20px;font-weight:700;color:#107c10;display:block">0</strong>
+                <small style="font-size:10px;color:#616161;text-transform:uppercase;font-weight:600">Added</small>
+            </div>
+            <div class="kpi-sidebar-box rem" style="background:#fde8e8;border:1px solid #f4b8b8;border-radius:3px;padding:8px;text-align:center">
+                <strong id="kpiRemoved" style="font-size:20px;font-weight:700;color:#c4314b;display:block">0</strong>
+                <small style="font-size:10px;color:#616161;text-transform:uppercase;font-weight:600">Removed</small>
+            </div>
+            <div class="kpi-sidebar-box mod" style="background:#fff8e1;border:1px solid #f9d55a;border-radius:3px;padding:8px;text-align:center">
+                <strong id="kpiModified" style="font-size:20px;font-weight:700;color:#8b6914;display:block">0</strong>
+                <small style="font-size:10px;color:#616161;text-transform:uppercase;font-weight:600">Modified</small>
+            </div>
+            <div class="kpi-sidebar-box tot" style="background:#f0f6ff;border:1px solid #c7dfff;border-radius:3px;padding:8px;text-align:center">
+                <strong id="kpiTotal" style="font-size:20px;font-weight:700;color:#0f6cbd;display:block">0</strong>
+                <small style="font-size:10px;color:#616161;text-transform:uppercase;font-weight:600">Total</small>
+            </div>
+        </div>
+    </div>
+
+    <div style="border-top:1px solid #e1dfdd;margin:12px 0 8px"></div>
+    <button class="panel-btn" onclick="clearWorkspace()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><path d="M3 21l7-7M18 3l-8 8M14 7l3 3"/><path d="M10 14l-4 4H3v-3l4-4"/></svg>
+        Clear Workspace
+    </button>
+    <button class="panel-btn accent" style="margin-top:5px" id="sidebarDownloadBtn"
+            onclick="triggerDownload()" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download ZIP
+    </button>
+</div>
+{% endblock %}
+
+{% block module_status %}{% endblock %}
+
+{% block toolbar_left %}
+<div class="toolbar-upload-strip">
+    <div class="file-stub" onclick="document.getElementById('oldFile').click()">
+        <span class="stub-badge removed">OLD</span>
+        <span id="oldFileName" class="stub-text">Select Base Document...</span>
+        <input type="file" id="oldFile" accept=".docx" hidden>
+    </div>
+    <div class="file-stub" onclick="document.getElementById('newFile').click()">
+        <span class="stub-badge added">NEW</span>
+        <span id="newFileName" class="stub-text">Select Revision Document...</span>
+        <input type="file" id="newFile" accept=".docx" hidden>
+    </div>
+    <button id="compareBtn" class="primary-btn" disabled>⚡ Run Compare</button>
+</div>
+{% endblock %}
+
+{% block toolbar_right %}
+<div class="wc-view-toggle">
+    <button class="wc-view-btn active" id="viewDiff">Diff View</button>
+    <button class="wc-view-btn" id="viewImages">Images</button>
+    <button class="wc-view-btn" id="viewLog">Change Log</button>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="wc-fixed-layout-wrapper">
+    <div class="wc-empty-state" id="emptyState">
+        <div class="empty-icon">📄</div>
+        <h3>No Documents Loaded</h3>
+        <p>Select both .docx files from the toolbar above and click Run Compare.</p>
+    </div>
+
+    <div class="wc-diff-outer" id="diffView" style="display:none">
+        <div class="wc-section-kpi-strip" id="sectionKpiStrip">
+            <div class="sec-kpi mod"><strong id="secKpiMod">—</strong><small>Modified</small></div>
+            <div class="sec-kpi add"><strong id="secKpiAdd">—</strong><small>Added</small></div>
+            <div class="sec-kpi rem"><strong id="secKpiRem">—</strong><small>Removed</small></div>
+            <div class="wc-tpp-selector">
+                <span class="tpp-label">Tabs per view:</span>
+                <select id="tabsPerPage" onchange="setTabsPerPage(this.value)">
+                    <option value="5">5</option>
+                    <option value="10" selected>10</option>
+                    <option value="15">15</option>
+                    <option value="20">20</option>
+                    <option value="9999">All</option>
+                </select>
+            </div>
+            <div class="wc-pagination" id="wcPagination">
+                <button class="pg-btn" id="pgFirst" onclick="goPage('first')" title="First">«</button>
+                <button class="pg-btn" id="pgPrev"  onclick="goPage('prev')"  title="Previous">‹</button>
+                <span class="pg-label" id="pgLabel">0 to 0 of 0</span>
+                <button class="pg-btn" id="pgNext"  onclick="goPage('next')"  title="Next">›</button>
+                <button class="pg-btn" id="pgLast"  onclick="goPage('last')"  title="Last">»</button>
+            </div>
+        </div>
+        <div class="wc-section-tabs" id="sectionTabs"></div>
+        <div class="wc-split-container">
+            <div class="view-panel-half">
+                <div class="panel-header-sticky removed-header" id="oldDocHeader">Base Document</div>
+                <div class="diff-scroller" id="leftScroller">
+                    <div class="diff-lines" id="leftLines"></div>
+                </div>
+            </div>
+            <div class="view-panel-half">
+                <div class="panel-header-sticky added-header" id="newDocHeader">Revised Document</div>
+                <div class="diff-scroller" id="rightScroller">
+                    <div class="diff-lines" id="rightLines"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="wc-images-view" id="imagesView" style="display:none">
+        <div class="images-panel">
+            <div class="panel-header-sticky removed-header" id="imgOldHeader">Base Document — Images</div>
+            <div class="images-scroller" id="imagesOld"><div class="images-empty">No images found</div></div>
+        </div>
+        <div class="images-panel">
+            <div class="panel-header-sticky added-header" id="imgNewHeader">Revised Document — Images</div>
+            <div class="images-scroller" id="imagesNew"><div class="images-empty">No images found</div></div>
+        </div>
+    </div>
+
+    <div class="wc-log-view" id="logView" style="display:none">
+        <div class="wc-table-scroller">
+            <table class="wc-log-table">
+                <thead><tr><th>#</th><th>Section</th><th>Type</th><th>Old Content</th><th>New Content</th></tr></thead>
+                <tbody id="logBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block page_js %}
+<script src="{{ url_for('word_compare.static', filename='word_compare.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('railLegend');
+    if (btn) openFlyPanel('panel-legend', btn, 'Legend & KPI');
+});
+async function loadModuleHelpData() {
+    const ip = document.getElementById('helpModalIndexPane');
+    const cp = document.getElementById('helpModalContentPane');
+    if (!ip || !cp) return;
+    ip.innerHTML = "<div style='font-size:12px;color:#a19f9d;padding:12px;'>Loading…</div>";
+    try {
+        const r = await fetch('/api/help/word-compare'); const d = await r.json();
+        document.getElementById('helpModuleTitle').innerText = d.module_title;
+        ip.innerHTML = '';
+        d.topics.forEach(t => {
+            const b = document.createElement('button'); b.className = 'help-index-item'; b.innerText = t.title;
+            b.onclick = () => { document.querySelectorAll('.help-index-item').forEach(x=>x.classList.remove('active-help-topic')); b.classList.add('active-help-topic'); cp.innerHTML=t.content; };
+            ip.appendChild(b);
+        });
+        if (d.topics.length) ip.firstChild.click();
+    } catch(e) { ip.innerHTML = "<div style='font-size:12px;color:#ef4444;padding:12px;'>Failed.</div>"; }
+}
+</script>
+{% endblock %}

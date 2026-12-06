@@ -1,0 +1,119 @@
+{
+  "grid": { "columns": 12, "row_height": 40 },
+  "block_types": [
+    {
+      "id": "title",
+      "label": "Title / Text",
+      "icon": "edit",
+      "default_size": { "w": 6, "h": 1 },
+      "fields": [
+        { "name": "text", "type": "text", "label": "Text", "default": "Section title" },
+        { "name": "size", "type": "select", "label": "Size", "default": "h2",
+          "options": [
+            { "value": "h1", "label": "Large (H1)" },
+            { "value": "h2", "label": "Medium (H2)" },
+            { "value": "h3", "label": "Small (H3)" }
+          ] }
+      ]
+    },
+    {
+      "id": "table",
+      "label": "Data Table",
+      "icon": "table",
+      "default_size": { "w": 12, "h": 8 },
+      "fields": [
+        { "name": "title", "type": "text", "label": "Title", "default": "Table" },
+        { "name": "data_source", "type": "data_source", "label": "Data source" },
+        { "name": "columns", "type": "columns", "label": "Columns" },
+        { "name": "sortable", "type": "bool", "label": "Sortable", "default": true },
+        { "name": "pagination", "type": "select", "label": "Pagination", "default": "classic",
+          "options": [
+            { "value": "classic", "label": "Classic (page buttons)" },
+            { "value": "none", "label": "None" }
+          ] }
+      ]
+    },
+    {
+      "id": "cards",
+      "label": "Cards",
+      "icon": "grid",
+      "default_size": { "w": 12, "h": 3 },
+      "fields": [
+        { "name": "style", "type": "select", "label": "Style", "default": "kpi",
+          "options": [
+            { "value": "kpi", "label": "KPI stat row" },
+            { "value": "grid", "label": "Content grid" }
+          ] },
+        { "name": "items", "type": "items", "label": "Cards",
+          "item_fields": [
+            { "name": "label", "type": "text", "label": "Label", "default": "Metric" },
+            { "name": "value", "type": "text", "label": "Value", "default": "0" }
+          ] }
+      ]
+    },
+    {
+      "id": "chips",
+      "label": "Chips / Badges",
+      "icon": "flag",
+      "default_size": { "w": 12, "h": 1 },
+      "fields": [
+        { "name": "items", "type": "items", "label": "Chips",
+          "item_fields": [
+            { "name": "label", "type": "text", "label": "Label", "default": "Status" },
+            { "name": "variant", "type": "select", "label": "Variant", "default": "status",
+              "options": [
+                { "value": "status", "label": "Status" },
+                { "value": "count", "label": "Count" }
+              ] }
+          ] }
+      ]
+    },
+    {
+      "id": "toolbar",
+      "label": "Toolbar",
+      "icon": "sidebar",
+      "default_size": { "w": 12, "h": 1 },
+      "fields": [
+        { "name": "upload", "type": "bool", "label": "Upload button", "default": false },
+        { "name": "download", "type": "bool", "label": "Download button", "default": false },
+        { "name": "search", "type": "bool", "label": "Search box", "default": false },
+        { "name": "buttons", "type": "items", "label": "Custom buttons",
+          "item_fields": [
+            { "name": "label", "type": "text", "label": "Label", "default": "Refresh" },
+            { "name": "icon_id", "type": "icon", "label": "Icon", "default": "refresh" }
+          ] }
+      ]
+    },
+    {
+      "id": "switches",
+      "label": "Toggle Switches",
+      "icon": "toggle-left",
+      "default_size": { "w": 6, "h": 2 },
+      "fields": [
+        { "name": "items", "type": "items", "label": "Switches",
+          "item_fields": [
+            { "name": "label", "type": "text", "label": "Label", "default": "Enable feature" },
+            { "name": "default", "type": "bool", "label": "Default on", "default": false }
+          ] }
+      ]
+    },
+    {
+      "id": "rail_panel",
+      "label": "Fly-Rail Panel",
+      "icon": "sidebar",
+      "default_size": { "w": 3, "h": 3 },
+      "fields": [
+        { "name": "title", "type": "text", "label": "Panel title", "default": "Filters" },
+        { "name": "icon_id", "type": "icon", "label": "Rail icon", "default": "filter" },
+        { "name": "content_type", "type": "select", "label": "Content", "default": "blank",
+          "options": [
+            { "value": "filters", "label": "Filters" },
+            { "value": "kpi", "label": "KPI Summary" },
+            { "value": "download", "label": "Download" },
+            { "value": "settings_toc", "label": "Settings TOC" },
+            { "value": "blank", "label": "Blank" }
+          ] }
+      ]
+    }
+  ]
+}

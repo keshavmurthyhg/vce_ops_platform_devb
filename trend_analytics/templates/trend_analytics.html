@@ -1,0 +1,95 @@
+{% extends "main.html" %}
+{% block page_title %}Trend Analytics{% endblock %}
+{% block module_name %}Trend Analytics{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('trend_analytics.static', filename='trend_analytics.css', v='20261105-11') }}">{% endblock %}
+
+{% block rail_icons %}
+<button class="rail-btn" id="railChartLayout" title="Page layout"
+        onclick="openFlyPanel('panel-chart-layout', this, 'Page Layout')">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+    <rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>
+  </svg>
+</button>
+<button class="rail-btn" id="railChartDesign" title="Chart settings"
+        onclick="openFlyPanel('panel-chart-design', this, 'Chart Settings')">
+  {{ common_icon('settings', '', 18) }}
+</button>
+{% endblock %}
+
+{% block fly_panel %}
+<div id="panel-chart-layout" class="panel-section chart-design-panel">
+  <div class="panel-heading">Page layout</div>
+  <div class="layout-picker" id="layoutPicker">
+    <button class="layout-choice" data-layout="1x1"><span class="layout-preview one"><i></i></span><b>1 per page</b></button>
+    <button class="layout-choice active" data-layout="2x2"><span class="layout-preview four"><i></i><i></i><i></i><i></i></span><b>2 × 2</b></button>
+    <button class="layout-choice" data-layout="3x3"><span class="layout-preview nine">{% for _ in range(9) %}<i></i>{% endfor %}</span><b>3 × 3</b></button>
+  </div>
+</div>
+<div id="panel-chart-design" class="panel-section chart-design-panel">
+  <div class="panel-heading">Chart elements</div>
+  <label class="design-field">Legend position
+    <select id="designLegendPosition"><option value="auto">Automatic</option><option value="top">Top</option><option value="bottom">Bottom</option><option value="inside">Inside chart</option><option value="none">None</option></select>
+  </label>
+  <label class="design-field">Legend direction
+    <select id="designLegendOrientation"><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option></select>
+  </label>
+  <label class="design-check"><input type="checkbox" id="designGridlines" checked> Show gridlines</label>
+  <label class="design-field">Data labels
+    <select id="designDataLabels"><option value="none">None</option><option value="value">Values</option><option value="percent">Percentages</option><option value="both">Values + percentages</option></select>
+  </label>
+  <label class="design-field">Value font color
+    <input type="color" id="designValueColor" value="#111827">
+  </label>
+  <label class="design-field">Value font size
+    <select id="designValueSize"><option value="8">Small</option><option value="10" selected>Regular</option><option value="12">Large</option><option value="14">Extra large</option></select>
+  </label>
+  <label class="design-field">Color theme
+    <select id="designPalette"><option value="office">Office</option><option value="teal">Teal</option><option value="vivid">Vivid</option><option value="mono">Monochrome</option></select>
+  </label>
+  <label class="design-field">Line weight
+    <select id="designLineWidth"><option value="1">Thin</option><option value="2" selected>Regular</option><option value="3">Bold</option></select>
+  </label>
+  <label class="design-field">Bar width
+    <select id="designBarSize"><option value="0.7">Narrow</option><option value="1" selected>Regular</option><option value="1.35">Wide</option><option value="1.7">Extra wide</option></select>
+  </label>
+  <label class="design-field">Bar gap
+    <select id="designBarGap"><option value="0.08">Tight</option><option value="0.28" selected>Regular</option><option value="0.48">Wide</option><option value="0.68">Extra wide</option></select>
+  </label>
+  <label class="design-field">Pie size
+    <select id="designPieSize"><option value="0.7">Small</option><option value="0.85" selected>Medium</option><option value="1">Regular</option><option value="1.18">Large</option></select>
+  </label>
+  <div class="panel-heading">Chart area</div>
+  <label class="design-field">Background
+    <input type="color" id="designBackground" value="#ffffff">
+  </label>
+  <button class="panel-btn reset-design" id="resetChartDesign" type="button">Reset chart design</button>
+</div>
+{% endblock %}
+
+{% block toolbar_left %}
+<div class="trend-toolbar-tabs" role="tablist" aria-label="Tracker area">
+  <button class="trend-toolbar-tab active" data-tab="ops" role="tab" aria-selected="true">Ops trackers</button>
+  <button class="trend-toolbar-tab" data-tab="wm" role="tab" aria-selected="false">WM trackers</button>
+</div>
+{% endblock %}
+{% block toolbar_right %}
+<button class="trend-refresh" type="button" id="downloadAll" title="Download every tracker with pivot values and Excel charts">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 5-5m-5 5-5-5"/><path d="M4 19h16"/></svg>
+  Download all Excel
+</button>
+<button class="trend-refresh" type="button" id="refreshAll" title="Reload the visible trend cards">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+  Refresh charts
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="trend-shell">
+  <button class="carousel-arrow carousel-arrow-left" id="previousPage" type="button" aria-label="Previous trend page"><span aria-hidden="true">‹</span></button>
+  <div id="chartWorkspace" class="trend-workspace"></div>
+  <button class="carousel-arrow carousel-arrow-right" id="nextPage" type="button" aria-label="Next trend page"><span aria-hidden="true">›</span></button>
+  <nav class="carousel-pagination" aria-label="Trend pages"><div id="pageDots" class="page-dots"></div><span id="pageLabel" class="sr-only">Page 1</span></nav>
+</div>
+<script id="chartSpecs" type="application/json">{{ chart_specs|tojson }}</script>
+{% endblock %}
+{% block page_js %}<script src="{{ url_for('trend_analytics.static', filename='trend_analytics.js', v='20261105-16') }}"></script>{% endblock %}

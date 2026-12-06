@@ -1,0 +1,42 @@
+{% extends "main.html" %}
+{% block page_title %}Windchill Debugger — OPS Platform{% endblock %}
+{% block module_name %}Windchill Debugger{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('windchill_debugger.static', filename='windchill_debugger.css') }}">
+{% endblock %}
+
+{% block page_js %}
+<script src="{{ url_for('windchill_debugger.static', filename='windchill_debugger.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="wcd-layout">
+    <div class="wcd-intro">
+        <h2>Windchill Debugger</h2>
+        <p>Paste an error message or stack trace, or upload a Windchill log file, and get a diagnosis
+        grounded in PTC's own Windchill Help Center documentation. Analysis is fully local — doc
+        matching and citations, no external AI call.</p>
+    </div>
+
+    <div class="wcd-input-panel">
+        <label for="wcdIssueText">Error message / stack trace</label>
+        <textarea id="wcdIssueText" class="wcd-textarea" rows="8"
+                  placeholder="Paste a Windchill error message, exception, or stack trace…"></textarea>
+
+        <label for="wcdLogFile">Or upload a Windchill log file</label>
+        <input type="file" id="wcdLogFile" class="wcd-file-input">
+
+        <label for="wcdVersionFilter">Windchill version</label>
+        <select id="wcdVersionFilter" class="wcd-version-select">
+            <option value="">All versions</option>
+        </select>
+
+        <button id="wcdAnalyzeBtn" class="primary-btn">Analyze</button>
+    </div>
+
+    <div id="wcdStatusPanel" class="wcd-status-panel"></div>
+
+    <div id="wcdResults" class="wcd-results"></div>
+</div>
+{% endblock %}

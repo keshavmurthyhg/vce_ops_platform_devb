@@ -1,0 +1,514 @@
+/* =========================================================================
+   1. MAIN CONTAINER LAYOUT RESET
+   Overrides default framework padding to maximize interactive data display area
+   ========================================================================= */
+.scrollable-report-content { 
+    overflow: hidden !important; 
+    padding: 0 !important; 
+}
+
+.ec-fixed-layout-wrapper {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+    background: var(--ds-bg-surface-3, #f8fafc);
+}
+
+/* =========================================================================
+   2. NAVBAR CONTROLS & DUAL ACTION STRIPS
+   Inline rendering layout definitions for toolbars, dropdown stubs and file stubs
+   ========================================================================= */
+.toolbar-upload-strip { 
+    display: flex; 
+    align-items: center; 
+    gap: 12px; 
+}
+
+.file-stub {
+    background: #f3f2f1;
+    border: 1px solid #c8c6c4;
+    border-radius: 6px;
+    height: 30px;
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+.file-stub:hover { background: #ebebeb; }
+
+.stub-badge { 
+    font-size: 10px; 
+    font-weight: 800; 
+    padding: 2px 6px; 
+    border-radius: 4px; 
+}
+.stub-badge.removed { background: #fde8e8; color: #c4314b; }
+.stub-badge.added { background: #dff6dd; color: #107c10; }
+
+.stub-text {
+    color: #424242;
+    font-size: 12px;
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ec-view-toggle {
+    display: flex;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid #e1dfdd;
+}
+
+.ec-view-btn {
+    height: 30px;
+    padding: 0 12px;
+    background: transparent;
+    border: none;
+    color: #424242;
+    font-size: 12px;
+    cursor: pointer;
+}
+.ec-view-btn:hover:not(.active) { background: #f3f2f1; }
+.ec-view-btn.active {
+    background: #0f6cbd;
+    color: white;
+    font-weight: 600;
+}
+
+/* =========================================================================
+   3. METRIC KPI STRIP (now just the sheet tab row)
+   ========================================================================= */
+.ec-kpi-strip {
+    height: 44px;
+    background: white;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.sheet-tabs-container { 
+    display: flex; 
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+}
+
+.tab-btn { 
+    padding: 4px 12px; 
+    background: #f1f5f9; 
+    border: 1px solid #cbd5e1; 
+    border-radius: 4px; 
+    font-size: 12px; 
+    cursor: pointer; 
+}
+.tab-btn.active { 
+    background: #162f52; 
+    color: white; 
+}
+
+/* =========================================================================
+   4. SIDEBAR ELEMENTS PRESERVATION
+   Protects text styling and formatting rules inside the global sidebar component
+   ========================================================================= */
+.ec-sidebar-legend { 
+    padding: 4px 0; 
+    display: flex; 
+    flex-direction: column; 
+    gap: 12px; 
+}
+
+.legend-title { 
+    font-size: 11px; 
+    font-weight: 700; 
+    color: #94a3b8; 
+    text-transform: uppercase; 
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+}
+
+.legend-row { 
+    display: flex; 
+    align-items: center; 
+    gap: 12px; 
+    font-size: 12px; 
+    color: #cbd5e1; 
+}
+
+.chip { 
+    font-size: 10px; 
+    font-weight: 700; 
+    padding: 3px 8px; 
+    border-radius: 4px; 
+    min-width: 65px; 
+    text-align: center; 
+}
+.chip.added { background: #dcfce7; color: #14532d; }
+.chip.removed { background: #fee2e2; color: #7f1d1d; }
+.chip.modified { background: #fef9c3; color: #713f12; }
+
+/* =========================================================================
+   5. COMPONENT VIEW MATRIX LAYOUT (SPLIT SCROLL VIEWPORTS)
+   Locks columns together, keeps headers sticky, and controls background row colors
+   ========================================================================= */
+.ec-workspace-pane { 
+    flex: 1; 
+    position: relative; 
+    overflow: hidden; 
+    display: flex; 
+}
+
+.ec-empty-state { 
+    margin: auto; 
+    text-align: center; 
+    color: #94a3b8; 
+}
+
+.ec-split-container { 
+    display: flex; 
+    width: 100%; 
+    height: 100%; 
+    overflow: hidden; 
+}
+
+.view-panel-half {
+    flex: 1; 
+    display: flex; 
+    flex-direction: column; 
+    width: 50%; 
+    border-right: 2px solid #cbd5e1; 
+    overflow: hidden;
+}
+.view-panel-half:last-child { 
+    border-right: none; 
+}
+
+.panel-header-sticky {
+    padding: 10px; 
+    font-size: 13px; 
+    font-weight: 700; 
+    text-align: center; 
+    color: white; 
+    flex-shrink: 0;
+}
+.removed-header { background: #2d1a1a; color: #fca5a5; }
+.added-header { background: #1a2d1d; color: #86efac; }
+
+.scroller-viewport { 
+    flex: 1; 
+    overflow: auto; 
+    background: white; 
+}
+
+.matrix-table { 
+    width: 100%; 
+    border-collapse: collapse; 
+    table-layout: fixed; 
+}
+
+.matrix-table th {
+    position: sticky; 
+    top: 0; 
+    background: #f1f5f9; 
+    color: #475569;
+    font-size: 11px; 
+    padding: 6px; 
+    border-right: 1px solid #e2e8f0; 
+    border-bottom: 2px solid #cbd5e1; 
+    z-index: 5;
+}
+
+.matrix-table td {
+    padding: 6px; 
+    font-size: 12px; 
+    border-right: 1px solid #e2e8f0; 
+    border-bottom: 1px solid #f1f5f9;
+    overflow: hidden; 
+    text-overflow: ellipsis; 
+    white-space: nowrap; 
+    min-width: 110px;
+}
+.matrix-table tr:nth-child(even) { 
+    background: #f8fafc; 
+}
+
+/* =========================================================================
+   6. DYNAMIC VARIATION HIGHLIGHT COLORS
+   Exact color definitions for layout changes
+   ========================================================================= */
+td.added { background: var(--ds-diff-added-bg, #dcfce7) !important; color: var(--ds-diff-added-text, #14532d); font-weight: 600; }
+td.removed { background: var(--ds-diff-removed-bg, #fee2e2) !important; color: var(--ds-diff-removed-text, #7f1d1d); text-decoration: line-through; }
+td.modified { background: var(--ds-diff-modified-bg, #fef9c3) !important; color: var(--ds-diff-modified-text, #713f12); font-weight: 600; }
+td.gt { background: var(--ds-table-row-alt, #e2e8f0); text-align: center; color: var(--ds-text-muted, #64748b); font-size: 11px; font-weight: bold; width: 45px; min-width: 45px !important; position: sticky; left: 0; z-index: 2; }
+
+/* =========================================================================
+   7. CHANGELOG INTERNAL GRID ELEMENTS
+   Layout formatting for flat lists
+   ========================================================================= */
+.ec-log-view { display: flex; flex-direction: column; height: 100%; width: 100%; overflow: hidden; }
+.ec-table-scroller { flex: 1; overflow: auto; }
+.ec-log-table { width: 100%; border-collapse: collapse; background: white; text-align: left; }
+.ec-log-table th { background: #f3f2f1; color: #242424; padding: 10px; font-size: 12px; position: sticky; top: 0; border-bottom: 2px solid #e1dfdd; }
+.ec-log-table td { padding: 10px; border-bottom: 1px solid #e2e8f0; font-size: 12px; }
+
+
+/* =========================================================================
+   8. WORKSPACE EMPTY STATE VIEWPORTS
+   Handles centering mechanics and layout spacing for the empty workspace screen
+   ========================================================================= */
+.ec-empty-state { 
+    margin: auto; 
+    text-align: center; 
+    color: #94a3b8;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    width: 100%;
+    height: 100%;
+}
+
+.empty-icon { 
+    font-size: 48px; 
+    margin-bottom: 16px;
+    line-height: 1;
+}
+
+.ec-empty-state h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #64748b;
+    margin: 0 0 8px 0;
+}
+
+.ec-empty-state p {
+    font-size: 13px;
+    color: #94a3b8;
+    margin: 0;
+    max-width: 400px;
+    line-height: 1.5;
+}
+
+/* =========================================================================
+   8. Help Modal Overlay
+   
+   ========================================================================= */
+.ec-modal-overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(15, 23, 42, 0.7);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.ec-modal-container {
+    background: white;
+    width: 90%;
+    max-width: 800px;
+    border-radius: 12px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+}
+
+.ec-modal-header {
+    padding: 16px 24px;
+    background: #1e293b;
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.help-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    padding: 24px;
+}
+
+.help-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 20px;
+    border-radius: 8px;
+    transition: transform 0.2s;
+}
+
+.help-card:hover {
+    transform: translateY(-3px);
+    border-color: #3b82f6;
+}
+
+.help-icon { font-size: 24px; margin-bottom: 12px; }
+.help-card h4 { margin-bottom: 8px; color: #1e293b; }
+.help-card p { font-size: 13px; color: #64748b; line-height: 1.4; }
+/* =========================================================================
+   SIDEBAR KPI BOXES (below legend)
+   ========================================================================= */
+.ec-kpi-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 4px;
+}
+
+.ec-kpi-sidebar-box {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 7px 10px;
+    border-radius: 6px;
+    background: #f3f2f1;
+    border: 1px solid #e1dfdd;
+}
+.ec-kpi-sidebar-box strong {
+    font-size: 18px;
+    font-weight: 700;
+    color: #242424;
+}
+.ec-kpi-sidebar-box small {
+    font-size: 10px;
+    color: #616161;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.ec-kpi-sidebar-box.add strong { color: #107c10; }
+.ec-kpi-sidebar-box.rem strong { color: #c4314b; }
+.ec-kpi-sidebar-box.mod strong { color: #8b6914; }
+.ec-kpi-sidebar-box.tot strong { color: #0f6cbd; }
+
+
+/* =========================================
+   ANIMATED PROGRESS BAR — OPS style
+   Classes applied by updateProcessingStatus()
+========================================= */
+
+/* ops-bar-* colours defined in common.css */
+
+
+/* =========================================
+   STATUS META ROWS (sidebar footer)
+========================================= */
+
+.report-status-meta {
+    margin-top: 8px;
+    font-size: 11px;
+    color: #424242;
+}
+
+.status-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 4px;
+    gap: 6px;
+}
+
+.status-label {
+    font-weight: 600;
+    color: #616161;
+    flex-shrink: 0;
+}
+
+
+/* =========================================
+   HELP INDEX BUTTONS (inside modal)
+========================================= */
+
+/* =========================================
+   HELP MODAL LEFT PANE BUTTONS
+   Dark text on light background (#f8fafc)
+   matches common.css help-modal-left-pane
+========================================= */
+
+.help-topic-btn,
+.help-index-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 10px 14px;
+    margin-bottom: 2px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    border-left: 3px solid transparent;
+}
+
+.help-topic-btn:hover,
+.help-index-item:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+    border-left-color: #cbd5e1;
+}
+
+.help-topic-btn.active-help-topic,
+.help-index-item.active-help-topic {
+    background: #e0f2fe;
+    color: #0369a1;
+    font-weight: 600;
+    border-left-color: #0ea5e9;
+}
+
+/* =========================================
+   FLY PANEL KPI BOXES (replaces inline styles)
+========================================= */
+.ec-kpi-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 4px;
+}
+.ec-kpi-box {
+    border-radius: 3px;
+    padding: 8px;
+    text-align: center;
+    border: 1px solid;
+}
+.ec-kpi-box.mod { background: #fff8e1; border-color: #f9d55a; }
+.ec-kpi-box.add { background: #dff6dd; border-color: #9fd89a; }
+.ec-kpi-box.rem { background: #fde8e8; border-color: #f4b8b8; }
+.ec-kpi-box.tot { background: #f0f6ff; border-color: #c7dfff; }
+.ec-kpi-num {
+    font-size: 20px; font-weight: 700; display: block;
+}
+.ec-kpi-box.mod .ec-kpi-num { color: #8b6914; }
+.ec-kpi-box.add .ec-kpi-num { color: #107c10; }
+.ec-kpi-box.rem .ec-kpi-num { color: #c4314b; }
+.ec-kpi-box.tot .ec-kpi-num { color: #0f6cbd; }
+.ec-kpi-lbl {
+    font-size: 10px; color: #616161;
+    text-transform: uppercase; font-weight: 600;
+}
+.ec-legend-text { font-size: 11px; color: #424242; }
+.ec-divider { border-top: 1px solid #e1dfdd; margin: 12px 0 8px; }
+
+/* Dark mode overrides */
+[data-theme="dark"] .ec-kpi-box.mod { background: #2a2510 !important; border-color: #4a4020 !important; }
+[data-theme="dark"] .ec-kpi-box.add { background: #102010 !important; border-color: #2a5a2a !important; }
+[data-theme="dark"] .ec-kpi-box.rem { background: #2a1010 !important; border-color: #5a2a2a !important; }
+[data-theme="dark"] .ec-kpi-box.tot { background: #102030 !important; border-color: #1a4060 !important; }
+[data-theme="dark"] .ec-kpi-box.mod .ec-kpi-num { color: #d4a820 !important; }
+[data-theme="dark"] .ec-kpi-box.add .ec-kpi-num { color: #50d050 !important; }
+[data-theme="dark"] .ec-kpi-box.rem .ec-kpi-num { color: #e06060 !important; }
+[data-theme="dark"] .ec-kpi-box.tot .ec-kpi-num { color: #6cb4e4 !important; }
+[data-theme="dark"] .ec-kpi-lbl { color: #909090 !important; }
+[data-theme="dark"] .ec-legend-text { color: #b8b8b8 !important; }
+[data-theme="dark"] .ec-divider { border-top-color: #3a3a3a !important; }
+[data-theme="dark"] .ec-kpi-sidebar-box { background: #2a2a2a !important; border-color: #3a3a3a !important; }
+[data-theme="dark"] .ec-kpi-sidebar-box small { color: #909090 !important; }
+

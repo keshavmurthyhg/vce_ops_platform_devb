@@ -1,0 +1,353 @@
+/* windchill_monitoring_page2.css
+   Dashboard Page 2 — Change Report / Distribution Targets / ONR Document
+   History. Kept separate from windchill_monitoring.css so this feature's
+   styling is easy to review/rollback on its own.
+*/
+
+/* Page 2 owns the two-page toolbar state. */
+.wm-filter-active-dot {
+    display: none; position: absolute; top: 7px; right: 7px;
+    width: 6px; height: 6px; border-radius: 50%; background: #f28c38;
+}
+.rail-btn.wm-filter-active .wm-filter-active-dot { display: block; }
+.wm-page2-filter-note, .wm-page2-filter-summary { font-size: 11px; line-height: 1.45; color: #64748b; margin: 4px 0 12px; }
+.wm-page2-filter-label { display: block; margin: 10px 0 4px; font-size: 11px; font-weight: 700; color: #475569; }
+.wm-page2-filter-control { width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1px solid #cbd5e1; border-radius: 5px; background: #fff; color: #1e293b; font-size: 12px; }
+.wm-page2-date-fields { display: none; grid-template-columns: 1fr; gap: 7px; margin-top: 7px; }
+.wm-page2-date-fields.is-visible { display: grid; }
+.wm-page2-date-fields label { font-size: 10px; color: #64748b; }
+.wm-page2-date-fields input { margin-top: 3px; }
+.wm-page2-filter-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 14px; }
+.wm-page2-filter-summary { margin-top: 10px; }
+[data-theme="dark"] .wm-page2-filter-control { background: #172033; color: #e2e8f0; border-color: #475569; }
+[data-theme="dark"] .wm-page2-filter-label { color: #cbd5e1; }
+.wm-tab-group > .wm-tab[data-dashboard-page] { display:none; }
+.wm-tab-group > .wm-tab.wm-tab-page-visible { display:block; flex:1 1 0; }
+/* Page 1 labels are shorter, so allowing them to grow spreads the buttons
+   across the full toolbar. Keep them content-sized like the Page 2 tabs. */
+.wm-tab-group > .wm-tab[data-dashboard-page="0"].wm-tab-page-visible {
+    flex: 0 1 auto;
+}
+
+/* ESI detail tables always fit their cards without a horizontal scrollbar. */
+#distributionTargetSection .table-wrapper,
+#changeReportSection .table-wrapper {
+    overflow-x: hidden !important;
+}
+#distributionTargetTable,
+#changeReportTable {
+    width: 100%;
+    table-layout: fixed;
+}
+#distributionTargetTable th,
+#distributionTargetTable td,
+#changeReportTable th,
+#changeReportTable td {
+    white-space: nowrap;
+    vertical-align: middle;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Show complete column labels on one line without clipping or ellipses. */
+#distributionTargetTable th,
+#changeReportTable th {
+    white-space: nowrap;
+    overflow: visible;
+    text-overflow: clip;
+    font-size: 10px;
+    padding-left: 4px;
+    padding-right: 4px;
+    line-height: 1.25;
+}
+
+/* Narrative columns stay single-line too, keeping rows compact. */
+#distributionTargetTable td:nth-child(3),
+#distributionTargetTable td:nth-child(10),
+#changeReportTable td:nth-child(3),
+#changeReportTable td:nth-child(9) {
+    white-space: nowrap;
+    text-align: left;
+    vertical-align: middle;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Pending states are contained rather than increasing the row height. */
+#distributionTargetTable td:nth-child(4) {
+    white-space: nowrap;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Pending ESI column allocation (10 columns). */
+#distributionTargetTable th:nth-child(1) { width: 7.5%; }
+#distributionTargetTable th:nth-child(2) { width: 7.5%; }
+#distributionTargetTable th:nth-child(3) { width: 18%; }
+#distributionTargetTable th:nth-child(4) { width: 11%; }
+#distributionTargetTable th:nth-child(5) { width: 11%; }
+#distributionTargetTable th:nth-child(6) { width: 8.5%; }
+#distributionTargetTable th:nth-child(7) { width: 11%; }
+#distributionTargetTable th:nth-child(8) { width: 6.5%; }
+#distributionTargetTable th:nth-child(9) { width: 9%; }
+#distributionTargetTable th:nth-child(10) { width: 10%; }
+
+/* Failed ESI column allocation (9 columns). */
+#changeReportTable th:nth-child(1) { width: 8%; }
+#changeReportTable th:nth-child(2) { width: 8%; }
+#changeReportTable th:nth-child(3) { width: 17%; }
+#changeReportTable th:nth-child(4) { width: 10%; }
+#changeReportTable th:nth-child(5) { width: 14%; }
+#changeReportTable th:nth-child(6) { width: 10%; }
+#changeReportTable th:nth-child(7) { width: 6%; }
+#changeReportTable th:nth-child(8) { width: 9%; }
+#changeReportTable th:nth-child(9) { width: 18%; }
+
+/* ONR history uses content-based column proportions while remaining in one
+   view. Every label and value stays complete, centered, and on one line. */
+#onrDocSection .table-wrapper {
+    overflow-x: hidden !important;
+}
+#onrDocTable {
+    width: 100%;
+    table-layout: fixed;
+}
+#onrDocTable th,
+#onrDocTable td {
+    vertical-align: middle;
+    text-align: center;
+    white-space: nowrap;
+    overflow: visible;
+}
+#onrDocTable th {
+    font-size: 12px;
+}
+#onrDocTable th:nth-child(1) { width: 6%; }
+#onrDocTable th:nth-child(2) { width: 6%; }
+#onrDocTable th:nth-child(3) { width: 25%; }
+#onrDocTable th:nth-child(4) { width: 8%; }
+#onrDocTable th:nth-child(5) { width: 10%; }
+#onrDocTable th:nth-child(6) { width: 18%; }
+#onrDocTable th:nth-child(7) { width: 17%; }
+#onrDocTable th:nth-child(8) { width: 10%; }
+
+/* ── Page 2 has 3 KPI tiles/mini-cards (not 4, like Page 1) — since
+   ONR Doc Version was removed, override the shared 4-column grid so the
+   3 that remain (Change Report, Distribution Targets, ONR Cache Update)
+   fill the row evenly instead of leaving an empty trailing slot. ────────── */
+#dashPage2 .wm-kpi-row,
+#dashPage2 .wm-cards-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+}
+
+/* ── Slider shell ─────────────────────────────────────────────────────────── */
+/* dashboardSection is display:flex;flex-direction:column — .wm-dash-slider
+   is its only child, so it must explicitly opt into flex:1/min-height:0 (and
+   pass that down through .wm-dash-track to .wm-dash-page) or none of that
+   available height reaches .wm-cards-grid's own flex:1/min-height:0 (see
+   windchill_monitoring.css). Without this chain, the KPI row + cards grid
+   size to content instead of filling the section, and the card footer
+   (which needs the grid to have a bounded height to stay pinned at its
+   bottom) ends up pushed out of view. */
+.wm-dash-slider {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+.wm-dash-track {
+    display: flex;
+    width: 200%;
+    flex: 1 1 auto;
+    min-height: 0;
+    transition: transform .45s cubic-bezier(.16,1,.3,1);
+}
+.wm-dash-track.wm-dash-at-1 { transform: translateX(-50%); }
+.wm-dash-page {
+    flex: 0 0 50%;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding-right: 2px;
+}
+
+/* ── Arrows ───────────────────────────────────────────────────────────────── */
+.wm-dash-arrow {
+    position: absolute;
+    top: 78px;
+    z-index: 5;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 8px rgba(0,0,0,.10);
+    color: #475569;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all .15s;
+}
+.wm-dash-arrow:hover { box-shadow: 0 4px 14px rgba(0,0,0,.16); color: #1e293b; transform: translateY(-1px); }
+.wm-dash-arrow:disabled,
+.wm-dash-arrow.wm-dash-arrow-hidden { opacity: .25; cursor: default; pointer-events: none; }
+.wm-dash-arrow-l { left: -14px; }
+.wm-dash-arrow-r { right: -14px; }
+
+/* ── Dots ─────────────────────────────────────────────────────────────────── */
+.wm-dash-dots {
+    display: flex;
+    justify-content: center;
+    gap: 7px;
+    margin-top: 10px;
+    flex-shrink: 0;
+}
+.wm-dash-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: none;
+    background: #cbd5e1;
+    cursor: pointer;
+    padding: 0;
+    transition: all .2s;
+}
+.wm-dash-dot.active { background: #475569; width: 18px; border-radius: 4px; }
+.wm-dash-dot:hover { background: #94a3b8; }
+
+/* ── Page 2 KPI accent colours (distinct from Page 1's fail/wvs/worker/checkout) ── */
+.wm-kpi-changerpt::before { background: #8b5cf6; }
+.wm-kpi-disttarget::before { background: #14b8a6; }
+.wm-kpi-onrcache::before  { background: #d97706; }
+
+.wm-kpi-changerpt .wm-kpi-val { color: #8b5cf6; }
+.wm-kpi-disttarget .wm-kpi-val { color: #14b8a6; }
+.wm-kpi-onrcache  .wm-kpi-val { color: #d97706; }
+
+.wm-mini-changerpt { border-left: 4px solid #8b5cf6 !important; }
+.wm-mini-disttarget { border-left: 4px solid #14b8a6 !important; }
+.wm-mini-onrcache  { border-left: 4px solid #d97706 !important; }
+
+/* Failed ESI Transactions mini-card: one two-line summary per DCN. */
+.change-failure-item { padding:7px 7px 7px 9px; border-left:3px solid #8b5cf6; border-bottom:1px solid #eef2f7; min-width:0; }
+.change-failure-item:last-child { border-bottom:0; }
+.change-failure-head, .change-failure-detail { display:flex; align-items:center; min-width:0; }
+.change-failure-head { justify-content:space-between; gap:8px; }
+.change-failure-head > strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#1f2937; font-size:12px; }
+.change-failure-meta { display:flex; align-items:center; justify-content:flex-end; gap:5px; min-width:0; }
+.change-target-badge { max-width:82px; padding:2px 7px; border-radius:4px; background:#334e75; color:#fff; font-size:9px; font-weight:800; text-transform:uppercase; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.change-failure-date { color:#64748b; font-size:9px; white-space:nowrap; }
+.change-failure-detail { gap:5px; margin-top:4px; }
+.change-status-badge { flex:0 0 auto; padding:1px 5px; border:1px solid #f87171; border-radius:3px; background:#fef2f2; color:#dc2626; font-size:9px; font-weight:800; }
+.dcn-state-badge { flex:0 0 auto; padding:1px 6px; border:1px solid #60a5fa; border-radius:999px; background:#eff6ff; color:#1d4ed8; font-size:9px; font-weight:800; }
+.dcn-state-badge.state-released { border-color:#34d399; background:#ecfdf5; color:#047857; }
+.dcn-state-badge.state-resolved { border-color:#a78bfa; background:#f5f3ff; color:#6d28d9; }
+.change-failure-reason { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#ef4444; font-size:10px; }
+.esi-summary-head { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; width:100%; }
+.esi-summary-head > * { min-width:0; max-width:100%; }
+.esi-summary-head > strong { justify-self:start; }
+.esi-summary-head .dcn-state-badge { justify-self:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.esi-summary-head .change-target-badge { justify-self:stretch; width:auto; max-width:none; text-align:center; }
+.esi-summary-head .change-failure-date { justify-self:stretch; text-align:right; white-space:normal; overflow-wrap:anywhere; line-height:1.2; }
+[data-theme="dark"] .change-failure-item { border-bottom-color:#2a2a2a; }
+[data-theme="dark"] .change-failure-head > strong { color:#e5e7eb; }
+[data-theme="dark"] .change-failure-date { color:#a1a1aa; }
+[data-theme="dark"] .change-status-badge { background:#450a0a; color:#fca5a5; border-color:#ef4444; }
+[data-theme="dark"] .dcn-state-badge { background:#172554; color:#93c5fd; border-color:#3b82f6; }
+[data-theme="dark"] .dcn-state-badge.state-released { background:#052e2b; color:#6ee7b7; border-color:#10b981; }
+[data-theme="dark"] .dcn-state-badge.state-resolved { background:#2e1065; color:#c4b5fd; border-color:#8b5cf6; }
+[data-theme="dark"] .change-failure-reason { color:#fca5a5; }
+
+/* Pending ESI uses the same two-row information layout with its teal identity. */
+.pending-esi-item { border-left-color:#14b8a6; }
+.pending-esi-item .change-status-badge { border-color:#2dd4bf; background:#f0fdfa; color:#0f766e; }
+.pending-esi-item .change-status-badge.txn-status-failed { border-color:#f87171; background:#fef2f2; color:#dc2626; }
+.pending-esi-item .change-status-badge.txn-status-pending { border-color:#f59e0b; background:#fffbeb; color:#b45309; }
+.pending-esi-item .change-failure-reason { color:#475569; }
+[data-theme="dark"] .pending-esi-item .change-status-badge { border-color:#2dd4bf; background:#134e4a; color:#99f6e4; }
+[data-theme="dark"] .pending-esi-item .change-status-badge.txn-status-failed { border-color:#ef4444; background:#450a0a; color:#fca5a5; }
+[data-theme="dark"] .pending-esi-item .change-status-badge.txn-status-pending { border-color:#d97706; background:#451a03; color:#fcd34d; }
+[data-theme="dark"] .pending-esi-item .change-failure-reason { color:#cbd5e1; }
+
+.wm-kpi-changerpt { border-left: 4px solid #8b5cf6 !important; }
+.wm-kpi-disttarget { border-left: 4px solid #14b8a6 !important; }
+.wm-kpi-onrcache  { border-left: 4px solid #d97706 !important; }
+
+/* ONR missed-workday chips double as table filters. */
+.onr-gap-chip { cursor: pointer; font: inherit; }
+.onr-gap-chip:hover { transform: translateY(-1px); box-shadow: 0 2px 7px rgba(15,23,42,.14); }
+.onr-gap-chip.onr-gap-chip-active { background: #fff7ed; box-shadow: 0 0 0 2px rgba(245,158,11,.22); }
+#onrDocTable .onr-gap-days { text-align: center; font-weight: 800; color: #d97706; }
+[data-theme="dark"] .onr-gap-chip.onr-gap-chip-active { background: #422006 !important; }
+
+/* Informative ONR cache-gap records, grouped like Integration Failures. */
+.onr-gap-card-item {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 16px minmax(0,1fr) minmax(42px,60px);
+    align-items: center;
+    gap: 7px;
+    padding: 8px 6px 8px 10px;
+    border-left: 3px solid #f59e0b;
+    border-bottom: 1px solid #eef2f7;
+}
+.onr-gap-card-item.onr-gap-critical { border-left-color: #ef4444; }
+.onr-gap-card-item:last-child { border-bottom: 0; }
+.onr-gap-endpoint { min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.onr-gap-endpoint strong,
+.onr-gap-endpoint span,
+.onr-gap-endpoint small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.onr-gap-endpoint strong { color: #1f2937; font-size: 11px; }
+.onr-gap-endpoint span { color: #64748b; font-size: 10px; }
+.onr-gap-endpoint small { color: #94a3b8; font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.onr-gap-arrow { width: 16px; color: #94a3b8; font-weight: 800; text-align: center; justify-self: center; }
+.onr-gap-badge {
+    min-width: 0;
+    max-width: 60px;
+    padding: 3px 7px;
+    border: 1px solid #f59e0b;
+    border-radius: 5px;
+    background: #fff7ed;
+    color: #c2410c;
+    font-size: 11px;
+    font-weight: 800;
+    text-align: center;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.onr-gap-badge small { display: block; margin-top: 2px; font-size: 8px; font-weight: 700; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; }
+.onr-gap-critical .onr-gap-badge { border-color: #ef4444; background: #fef2f2; color: #dc2626; }
+[data-theme="dark"] .onr-gap-card-item { border-bottom-color: #2a2a2a; }
+[data-theme="dark"] .onr-gap-endpoint strong { color: #e5e7eb; }
+[data-theme="dark"] .onr-gap-endpoint span { color: #a1a1aa; }
+[data-theme="dark"] .onr-gap-endpoint small { color: #71717a; }
+[data-theme="dark"] .onr-gap-badge { background: #422006; }
+[data-theme="dark"] .onr-gap-critical .onr-gap-badge { background: #450a0a; }
+
+/* ── Staleness warning state (Card 4 — ONR Doc Cache Update) ─────────────── */
+.wm-kpi-onrcache.wm-kpi-stale .wm-kpi-val { color: #dc2626; }
+.wm-kpi-onrcache.wm-kpi-stale { border-left-color: #dc2626 !important; }
+.wm-kpi-onrcache.wm-kpi-stale::before { background: #dc2626; }
+
+/* ── Dark mode ────────────────────────────────────────────────────────────── */
+[data-theme="dark"] .wm-dash-arrow {
+    background: #242424 !important;
+    border-color: #3a3a3a !important;
+    color: #c0c0c0 !important;
+}
+[data-theme="dark"] .wm-dash-arrow:hover { color: #ffffff !important; }
+[data-theme="dark"] .wm-dash-dot { background: #444 !important; }
+[data-theme="dark"] .wm-dash-dot.active { background: #c0c0c0 !important; }
+
+[data-theme="dark"] .wm-kpi-changerpt .wm-kpi-val { color: #a78bfa !important; }
+[data-theme="dark"] .wm-kpi-disttarget .wm-kpi-val { color: #2dd4bf !important; }
+[data-theme="dark"] .wm-kpi-onrcache  .wm-kpi-val { color: #f59e0b !important; }
+[data-theme="dark"] .wm-kpi-onrcache.wm-kpi-stale .wm-kpi-val { color: #f87171 !important; }

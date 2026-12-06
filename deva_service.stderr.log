@@ -1,0 +1,391 @@
+2026-11-11 02:20:02 [INFO ] admin [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\common\logs\admin.log
+2026-11-11 02:20:06 [INFO ] bulk [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\bulk\logs\bulk.log
+2026-11-11 02:20:31 [INFO ] doc_generator [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\report\logs\doc_generator.log
+2026-11-11 02:20:32 [INFO ] ppt_slide_renderer [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\converter\logs\ppt_slide_renderer.log
+2026-11-11 02:20:32 [INFO ] ppt_to_doc [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\converter\logs\ppt_to_doc.log
+2026-11-11 02:20:32 [INFO ] converter [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\converter\logs\converter.log
+2026-11-11 02:20:32 [INFO ] doc_to_pdf [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\converter\logs\doc_to_pdf.log
+2026-11-11 02:20:32 [INFO ] ppt_creator [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\converter\logs\ppt_creator.log
+2026-11-11 02:20:32 [INFO ] rca [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\report\logs\rca.log
+2026-11-11 02:20:32 [INFO ] preview_service [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\report\logs\preview_service.log
+2026-11-11 02:20:34 [INFO ] dcn_analytics [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\dcn_analytics\logs\dcn_analytics.log
+2026-11-11 02:20:34 [INFO ] dcn_analytics [a447927@SEEKT1NMTR24] — Background scheduler started (checks every 60s, IST clock; per-job trigger_hour/trigger_day read fresh from preferences each tick).
+2026-11-11 02:20:34 [INFO ] excel_compare [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\excel_compare\logs\excel_compare.log
+2026-11-11 02:20:34 [INFO ] excel_merge [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\excel_merge\logs\excel_merge.log
+2026-11-11 02:20:36 [INFO ] operations_center [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\operations_center\logs\operations_center.log
+2026-11-11 02:20:49 [INFO ] operations_center [a447927@SEEKT1NMTR24] — Background scheduler started (runs Operations Center collectors at configured local wall-clock boundaries).
+2026-11-11 02:20:49 [INFO ] trend_analytics [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\trend_analytics\logs\trend_analytics.log
+2026-11-11 02:20:49 [INFO ] search [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\search\logs\search.log
+2026-11-11 02:20:49 [INFO ] word_compare [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\word_compare\logs\word_compare.log
+2026-11-11 02:20:50 [INFO ] windchill_monitoring [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\windchill_monitoring\logs\windchill_monitoring.log
+2026-11-11 02:20:50 [INFO ] windchill_monitoring [a447927@SEEKT1NMTR24] — Background scheduler started (runs Edge-dependent WM automation at local-hour and CET/CEST boundaries once vcewindchill.got.volvo.net is reachable).
+2026-11-11 02:20:50 [INFO ] gz_reader [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\gz_reader\logs\gz_reader.log
+2026-11-11 02:20:50 [INFO ] log_analyzer [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\log_analyzer\logs\log_analyzer.log
+2026-11-11 02:20:50 [INFO ] windchill_automation [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\windchill_automation\logs\windchill_automation.log
+2026-11-11 02:20:50 [INFO ] gantt [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\gantt\logs\gantt.log
+2026-11-11 02:20:50 [INFO ] checklist [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\checklist\logs\checklist.log
+2026-11-11 02:20:50 [INFO ] event_viewer [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\event_viewer\logs\event_viewer.log
+2026-11-11 02:20:50 [INFO ] incident_closure [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\incident_closure\logs\incident_closure.log
+2026-11-11 02:20:50 [INFO ] module_map [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\module_map\logs\module_map.log
+2026-11-11 02:21:00 [INFO ] windchill_monitoring [a447927@SEEKT1NMTR24] — [scheduler] automation disabled or maintenance window active.
+2026-11-11 02:21:02 [INFO ] debug_studio [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\debug_studio\logs\debug_studio.log
+2026-11-11 02:21:02 [INFO ] leave_tracker [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\leave_tracker\logs\leave_tracker.log
+2026-11-11 02:21:02 [INFO ] rca_diagram [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\rca_diagram\logs\rca_diagram.log
+2026-11-11 02:21:03 [INFO ] failure_incidents [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\investigation_center\logs\failure_incidents.log
+2026-11-11 02:21:03 [INFO ] investigation_center [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\investigation_center\logs\investigation_center.log
+2026-11-11 02:21:03 [INFO ] env_data_sync [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\env_data_sync\logs\env_data_sync.log
+2026-11-11 02:21:03 [INFO ] release_manager [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\release_manager\logs\release_manager.log
+2026-11-11 02:21:04 [INFO ] common [a447927@SEEKT1NMTR24] — Logger started → C:\Users\a447927\Desktop\vce_ops_platform_deva\common\logs\common.log
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:6020
+ * Running on http://10.147.4.138:6020
+Press CTRL+C to quit
+127.0.0.1 - - [11/Nov/2026 02:21:10] "GET / HTTP/1.1" 302 -
+127.0.0.1 - - [11/Nov/2026 02:21:11] "GET /login?next=/ HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:21:19] "POST /api/account/heartbeat HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:21:49] "POST /api/account/heartbeat HTTP/1.1" 200 -
+2026-11-11 02:22:00 [INFO ] windchill_monitoring [a447927@SEEKT1NMTR24] — [scheduler] automation disabled or maintenance window active.
+127.0.0.1 - - [11/Nov/2026 02:22:19] "POST /api/account/heartbeat HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:22:49] "POST /api/account/heartbeat HTTP/1.1" 200 -
+2026-11-11 02:23:00 [INFO ] windchill_monitoring [a447927@SEEKT1NMTR24] — [scheduler] automation disabled or maintenance window active.
+127.0.0.1 - - [11/Nov/2026 02:23:19] "POST /api/account/heartbeat HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:23:49] "POST /api/account/heartbeat HTTP/1.1" 200 -
+2026-11-11 02:24:00 [INFO ] windchill_monitoring [a447927@SEEKT1NMTR24] — [scheduler] automation disabled or maintenance window active.
+127.0.0.1 - - [11/Nov/2026 02:24:19] "POST /api/account/heartbeat HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:26] "GET /notification-controls HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:26] "GET /common/static/css/design-system.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:26] "GET /common/static/css/common_snow.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:26] "GET /common/static/css/common.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:26] "GET /common/static/css/common_wc.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:26] "GET /common/static/css/common_badges.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:26] "GET /common/static/css/event_viewer_float.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:26] "GET /notification-controls/static/notifications.css?v=20261111-status-colors HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:26] "GET /common/static/css/dashboard_components.css?v=20261001-layout4 HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:26] "GET /common/static/images/ops-platform-logo.svg HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:26] "GET /common/static/js/common.js HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:26] "GET /common/static/js/badges.js HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:26] "GET /common/static/js/dashboard_components.js?v=20261001-layout4 HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:26] "GET /common/static/js/event_viewer_float.js HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:26] "GET /common/static/js/tracker_alert_feed.js?v=20261110-dismissible-centered HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:26] "GET /notification-controls/static/notifications.js?v=20261111-command-tracker HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:26] "POST /api/account/heartbeat HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:27] "GET /api/notification-controls/settings HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:27] "GET /api/notification-controls/critical-rules HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:27] "GET /common/static/images/ops-platform-logo.svg HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:27] "GET /notification-controls HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:27] "GET /common/static/css/design-system.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:27] "GET /common/static/css/common.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:27] "GET /common/static/css/common_snow.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:27] "GET /common/static/css/common_wc.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:27] "GET /common/static/css/common_badges.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:27] "GET /common/static/css/event_viewer_float.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:27] "GET /notification-controls/static/notifications.css?v=20261111-status-colors HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:27] "GET /common/static/images/ops-platform-logo.svg HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:27] "GET /common/static/css/dashboard_components.css?v=20261001-layout4 HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:27] "GET /common/static/js/common.js HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:27] "GET /common/static/js/badges.js HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:27] "GET /common/static/js/dashboard_components.js?v=20261001-layout4 HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:27] "GET /common/static/js/tracker_alert_feed.js?v=20261110-dismissible-centered HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:27] "GET /common/static/js/event_viewer_float.js HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:27] "GET /notification-controls/static/notifications.js?v=20261111-command-tracker HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:27] "POST /api/account/heartbeat HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:27] "GET /api/notification-controls/settings HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:27] "GET /api/notification-controls/critical-rules HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:27] "GET /common/static/images/ops-platform-logo.svg HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:28] "GET /notification-controls HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:28] "GET /common/static/css/design-system.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:28] "GET /common/static/css/common.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:28] "GET /common/static/css/common_snow.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:28] "GET /common/static/css/common_wc.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:28] "GET /common/static/css/common_badges.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:28] "GET /common/static/css/event_viewer_float.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:28] "GET /notification-controls/static/notifications.css?v=20261111-status-colors HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:28] "GET /common/static/css/dashboard_components.css?v=20261001-layout4 HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:28] "GET /common/static/images/ops-platform-logo.svg HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:28] "GET /common/static/js/common.js HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:28] "GET /common/static/js/badges.js HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:28] "GET /common/static/js/event_viewer_float.js HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:28] "GET /common/static/js/dashboard_components.js?v=20261001-layout4 HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:28] "GET /common/static/js/tracker_alert_feed.js?v=20261110-dismissible-centered HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:28] "GET /notification-controls/static/notifications.js?v=20261111-command-tracker HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:28] "POST /api/account/heartbeat HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:28] "GET /api/notification-controls/settings HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:28] "GET /api/notification-controls/critical-rules HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:28] "GET /common/static/images/ops-platform-logo.svg HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:24:33] "POST /api/notification-controls/trigger/failure_alert HTTP/1.1" 202 -
+127.0.0.1 - - [11/Nov/2026 02:24:33] "GET /api/notification-controls/status/18e6ca6d97b15e58 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:34] "GET /api/notification-controls/status/18e6ca6d97b15e58 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:35] "GET /api/notification-controls/status/18e6ca6d97b15e58 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:36] "GET /api/notification-controls/status/18e6ca6d97b15e58 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:37] "GET /api/notification-controls/status/18e6ca6d97b15e58 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:38] "GET /api/notification-controls/status/18e6ca6d97b15e58 HTTP/1.1" 200 -
+2026-11-11 02:24:39 [WARNING] operations_center [a447927@SEEKT1NMTR24] — Integration failure collection: 4 rows resolved to UNKNOWN environment — check Settings -> Server Mapping for missing servers
+127.0.0.1 - - [11/Nov/2026 02:24:39] "GET /api/notification-controls/status/18e6ca6d97b15e58 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:40] "GET /api/notification-controls/status/18e6ca6d97b15e58 HTTP/1.1" 200 -
+2026-11-11 02:24:41 [INFO ] operations_center [a447927@SEEKT1NMTR24] — Integration failure collection: 1 new row(s) appended (499 already in history, skipped)
+2026-11-11 02:24:41 [INFO ] operations_center [a447927@SEEKT1NMTR24] — Integration failure collection: 500 rows collected (limit=500, date_range_preset=none)
+127.0.0.1 - - [11/Nov/2026 02:24:42] "GET /api/notification-controls/status/18e6ca6d97b15e58 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:43] "GET /api/notification-controls/status/18e6ca6d97b15e58 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:44] "GET /api/notification-controls/status/18e6ca6d97b15e58 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:45] "GET /api/notification-controls/status/18e6ca6d97b15e58 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:46] "GET /api/notification-controls/status/18e6ca6d97b15e58 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:47] "GET /api/notification-controls/status/18e6ca6d97b15e58 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:48] "GET /api/notification-controls/status/18e6ca6d97b15e58 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:49] "GET /api/notification-controls/status/18e6ca6d97b15e58 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:50] "GET /api/notification-controls/status/18e6ca6d97b15e58 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:51] "GET /api/notification-controls/status/18e6ca6d97b15e58 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:58] "POST /api/account/heartbeat HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:58] "POST /api/notification-controls/trigger/failure_alert HTTP/1.1" 202 -
+127.0.0.1 - - [11/Nov/2026 02:24:58] "GET /api/notification-controls/status/18e6ca7368694bdc HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:24:59] "GET /api/notification-controls/status/18e6ca7368694bdc HTTP/1.1" 200 -
+2026-11-11 02:25:00 [INFO ] windchill_monitoring [a447927@SEEKT1NMTR24] — [scheduler] automation disabled or maintenance window active.
+127.0.0.1 - - [11/Nov/2026 02:25:00] "GET /api/notification-controls/status/18e6ca7368694bdc HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:01] "GET /api/notification-controls/status/18e6ca7368694bdc HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:02] "GET /api/notification-controls/status/18e6ca7368694bdc HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:03] "GET /api/notification-controls/status/18e6ca7368694bdc HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:04] "GET /api/notification-controls/status/18e6ca7368694bdc HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:06] "GET /api/notification-controls/status/18e6ca7368694bdc HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:07] "GET /api/notification-controls/status/18e6ca7368694bdc HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:08] "GET /api/notification-controls/status/18e6ca7368694bdc HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:20] "POST /api/notification-controls/trigger/support_alert HTTP/1.1" 202 -
+127.0.0.1 - - [11/Nov/2026 02:25:20] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:21] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:22] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:23] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:24] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:25] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:26] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:27] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:28] "POST /api/account/heartbeat HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:28] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:29] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:30] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:32] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:33] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:34] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:35] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:36] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:37] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+2026-11-11 02:25:37 [INFO ] operations_center [a447927@SEEKT1NMTR24] — Support email collection: 500 rows collected (limit=500, date_range_preset=none)
+127.0.0.1 - - [11/Nov/2026 02:25:38] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:39] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:40] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:41] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:42] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:43] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:44] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:45] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:47] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:48] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:49] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:50] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:51] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:52] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:53] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:54] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:55] "GET /api/notification-controls/status/18e6ca789204e8d4 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:25:58] "POST /api/account/heartbeat HTTP/1.1" 200 -
+2026-11-11 02:26:00 [INFO ] windchill_monitoring [a447927@SEEKT1NMTR24] — [scheduler] automation disabled or maintenance window active.
+127.0.0.1 - - [11/Nov/2026 02:26:28] "POST /api/account/heartbeat HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:26:58] "POST /api/account/heartbeat HTTP/1.1" 200 -
+2026-11-11 02:27:00 [INFO ] windchill_monitoring [a447927@SEEKT1NMTR24] — [scheduler] automation disabled or maintenance window active.
+127.0.0.1 - - [11/Nov/2026 02:27:28] "POST /api/account/heartbeat HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:27:58] "POST /api/account/heartbeat HTTP/1.1" 200 -
+2026-11-11 02:28:00 [INFO ] windchill_monitoring [a447927@SEEKT1NMTR24] — [scheduler] automation disabled or maintenance window active.
+127.0.0.1 - - [11/Nov/2026 02:28:28] "POST /api/account/heartbeat HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:28:58] "POST /api/account/heartbeat HTTP/1.1" 200 -
+2026-11-11 02:29:00 [INFO ] windchill_monitoring [a447927@SEEKT1NMTR24] — [scheduler] automation disabled or maintenance window active.
+127.0.0.1 - - [11/Nov/2026 02:29:28] "POST /api/account/heartbeat HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:29:58] "POST /api/account/heartbeat HTTP/1.1" 200 -
+2026-11-11 02:30:00 [INFO ] windchill_monitoring [a447927@SEEKT1NMTR24] — [scheduler] automation disabled or maintenance window active.
+127.0.0.1 - - [11/Nov/2026 02:30:28] "POST /api/account/heartbeat HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:30:58] "POST /api/account/heartbeat HTTP/1.1" 200 -
+2026-11-11 02:31:00 [INFO ] windchill_monitoring [a447927@SEEKT1NMTR24] — [scheduler] automation disabled or maintenance window active.
+127.0.0.1 - - [11/Nov/2026 02:31:28] "POST /api/account/heartbeat HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:31:58] "POST /api/account/heartbeat HTTP/1.1" 200 -
+2026-11-11 02:32:00 [INFO ] windchill_monitoring [a447927@SEEKT1NMTR24] — [scheduler] automation disabled or maintenance window active.
+127.0.0.1 - - [11/Nov/2026 02:32:28] "POST /api/account/heartbeat HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:32:58] "POST /api/account/heartbeat HTTP/1.1" 200 -
+2026-11-11 02:33:00 [INFO ] windchill_monitoring [a447927@SEEKT1NMTR24] — [scheduler] automation disabled or maintenance window active.
+127.0.0.1 - - [11/Nov/2026 02:33:28] "POST /api/account/heartbeat HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:33:58] "POST /api/account/heartbeat HTTP/1.1" 200 -
+2026-11-11 02:34:00 [INFO ] windchill_monitoring [a447927@SEEKT1NMTR24] — [scheduler] automation disabled or maintenance window active.
+2026-11-11 02:34:08 [INFO ] release_manager [a447927@SEEKT1NMTR24] — Release Manager page loaded
+127.0.0.1 - - [11/Nov/2026 02:34:08] "GET /release-manager HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:34:08] "GET /common/static/css/design-system.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:34:08] "GET /common/static/css/common.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:34:08] "GET /common/static/css/common_badges.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:34:08] "GET /release_manager/static/release_manager.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:34:08] "GET /common/static/css/common_snow.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:34:08] "GET /common/static/css/common_wc.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:34:09] "GET /common/static/images/ops-platform-logo.svg HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:34:09] "GET /common/static/css/event_viewer_float.css HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:34:09] "GET /common/static/css/dashboard_components.css?v=20261001-layout4 HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:34:09] "GET /common/static/js/tracker_alert_feed.js?v=20261110-dismissible-centered HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:34:09] "GET /release_manager/static/release_manager.js HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:34:09] "GET /common/static/js/badges.js HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:34:09] "GET /common/static/js/dashboard_components.js?v=20261001-layout4 HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:34:09] "GET /common/static/js/common.js HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:34:09] "GET /common/static/js/event_viewer_float.js HTTP/1.1" 304 -
+127.0.0.1 - - [11/Nov/2026 02:34:09] "POST /api/account/heartbeat HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:34:09] "GET /api/release-manager/environments HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:34:09] "GET /api/release-manager/baselines?source=DEVA HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:34:09] "GET /api/release-manager/settings/environment-paths HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:34:09] "GET /api/release-manager/settings/ignore-patterns HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:34:09] "GET /api/release-manager/lock?env=TEST HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:34:09] "GET /api/release-manager/lock?env=PROD HTTP/1.1" 200 -
+2026-11-11 02:34:26 [ERROR] common [a447927@SEEKT1NMTR24] — Unhandled exception on /api/release-manager/git/status
+Traceback (most recent call last):
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\release_manager\release_manager_routes.py", line 210, in api_git_publish_status
+    return jsonify(service.git_publish_status("DEVA"))
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\release_manager\module\service.py", line 555, in git_publish_status
+    uncommitted = _git_uncommitted_paths(root)
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\release_manager\module\service.py", line 532, in _git_uncommitted_paths
+    result = subprocess.run(
+        ["git", "status", "--porcelain", "--untracked-files=all"], cwd=root,
+        capture_output=True, text=True, timeout=15,
+    )
+  File "C:\Users\a447927\AppData\Local\Programs\Python\Python314\Lib\subprocess.py", line 557, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\a447927\AppData\Local\Programs\Python\Python314\Lib\subprocess.py", line 1221, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\a447927\AppData\Local\Programs\Python\Python314\Lib\subprocess.py", line 1664, in _communicate
+    raise TimeoutExpired(self.args, orig_timeout)
+subprocess.TimeoutExpired: Command '['git', 'status', '--porcelain', '--untracked-files=all']' timed out after 15 seconds
+127.0.0.1 - - [11/Nov/2026 02:34:27] "GET /api/release-manager/git/status HTTP/1.1" 500 -
+Traceback (most recent call last):
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\venv\Lib\site-packages\flask\app.py", line 1536, in __call__
+    return self.wsgi_app(environ, start_response)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\venv\Lib\site-packages\flask\app.py", line 1514, in wsgi_app
+    response = self.handle_exception(e)
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\venv\Lib\site-packages\flask\app.py", line 809, in handle_user_exception
+    return self.ensure_sync(handler)(e)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\app.py", line 341, in handle_unexpected_error
+    raise e
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\release_manager\release_manager_routes.py", line 210, in api_git_publish_status
+    return jsonify(service.git_publish_status("DEVA"))
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\release_manager\module\service.py", line 555, in git_publish_status
+    uncommitted = _git_uncommitted_paths(root)
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\release_manager\module\service.py", line 532, in _git_uncommitted_paths
+    result = subprocess.run(
+    
+  File "C:\Users\a447927\AppData\Local\Programs\Python\Python314\Lib\subprocess.py", line 557, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\a447927\AppData\Local\Programs\Python\Python314\Lib\subprocess.py", line 1221, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\a447927\AppData\Local\Programs\Python\Python314\Lib\subprocess.py", line 1664, in _communicate
+    raise TimeoutExpired(self.args, orig_timeout)
+subprocess.TimeoutExpired: Command '['git', 'status', '--porcelain', '--untracked-files=all']' timed out after 15 seconds
+127.0.0.1 - - [11/Nov/2026 02:34:39] "POST /api/account/heartbeat HTTP/1.1" 200 -
+2026-11-11 02:35:00 [INFO ] windchill_monitoring [a447927@SEEKT1NMTR24] — [scheduler] automation disabled or maintenance window active.
+127.0.0.1 - - [11/Nov/2026 02:35:08] "GET /api/release-manager/self-promotion/diff HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:35:09] "POST /api/account/heartbeat HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:35:39] "POST /api/account/heartbeat HTTP/1.1" 200 -
+2026-11-11 02:36:00 [INFO ] windchill_monitoring [a447927@SEEKT1NMTR24] — [scheduler] automation disabled or maintenance window active.
+127.0.0.1 - - [11/Nov/2026 02:36:09] "POST /api/account/heartbeat HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:36:39] "POST /api/account/heartbeat HTTP/1.1" 200 -
+2026-11-11 02:37:00 [INFO ] windchill_monitoring [a447927@SEEKT1NMTR24] — [scheduler] automation disabled or maintenance window active.
+127.0.0.1 - - [11/Nov/2026 02:37:09] "POST /api/account/heartbeat HTTP/1.1" 200 -
+2026-11-11 02:37:15 [ERROR] common [a447927@SEEKT1NMTR24] — Unhandled exception on /api/release-manager/git/commit-selected
+Traceback (most recent call last):
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\release_manager\release_manager_routes.py", line 221, in api_git_commit_selected
+    result = service.commit_self_promotion(
+        "DEVA", payload.get("paths") or [], payload.get("version_mode"),
+        payload.get("prefix"), payload.get("version"),
+        payload.get("confirm_message"), payload.get("notes", ""),
+    )
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\release_manager\module\service.py", line 576, in commit_self_promotion
+    current = self_diff(env_name)
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\release_manager\module\service.py", line 405, in self_diff
+    uncommitted_paths = sorted(_git_uncommitted_paths(root) & {row["path"] for row in rows})
+                               ~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\release_manager\module\service.py", line 532, in _git_uncommitted_paths
+    result = subprocess.run(
+        ["git", "status", "--porcelain", "--untracked-files=all"], cwd=root,
+        capture_output=True, text=True, timeout=15,
+    )
+  File "C:\Users\a447927\AppData\Local\Programs\Python\Python314\Lib\subprocess.py", line 557, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\a447927\AppData\Local\Programs\Python\Python314\Lib\subprocess.py", line 1221, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\a447927\AppData\Local\Programs\Python\Python314\Lib\subprocess.py", line 1664, in _communicate
+    raise TimeoutExpired(self.args, orig_timeout)
+subprocess.TimeoutExpired: Command '['git', 'status', '--porcelain', '--untracked-files=all']' timed out after 15 seconds
+127.0.0.1 - - [11/Nov/2026 02:37:15] "POST /api/release-manager/git/commit-selected HTTP/1.1" 500 -
+Traceback (most recent call last):
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\venv\Lib\site-packages\flask\app.py", line 1536, in __call__
+    return self.wsgi_app(environ, start_response)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\venv\Lib\site-packages\flask\app.py", line 1514, in wsgi_app
+    response = self.handle_exception(e)
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\venv\Lib\site-packages\flask\app.py", line 809, in handle_user_exception
+    return self.ensure_sync(handler)(e)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\app.py", line 341, in handle_unexpected_error
+    raise e
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\release_manager\release_manager_routes.py", line 221, in api_git_commit_selected
+    result = service.commit_self_promotion(
+    
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\release_manager\module\service.py", line 576, in commit_self_promotion
+    current = self_diff(env_name)
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\release_manager\module\service.py", line 405, in self_diff
+    uncommitted_paths = sorted(_git_uncommitted_paths(root) & {row["path"] for row in rows})
+                               ~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\a447927\Desktop\vce_ops_platform_deva\release_manager\module\service.py", line 532, in _git_uncommitted_paths
+    result = subprocess.run(
+    
+  File "C:\Users\a447927\AppData\Local\Programs\Python\Python314\Lib\subprocess.py", line 557, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\a447927\AppData\Local\Programs\Python\Python314\Lib\subprocess.py", line 1221, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\a447927\AppData\Local\Programs\Python\Python314\Lib\subprocess.py", line 1664, in _communicate
+    raise TimeoutExpired(self.args, orig_timeout)
+subprocess.TimeoutExpired: Command '['git', 'status', '--porcelain', '--untracked-files=all']' timed out after 15 seconds
+127.0.0.1 - - [11/Nov/2026 02:37:39] "POST /api/account/heartbeat HTTP/1.1" 200 -
+2026-11-11 02:38:00 [INFO ] windchill_monitoring [a447927@SEEKT1NMTR24] — [scheduler] automation disabled or maintenance window active.
+127.0.0.1 - - [11/Nov/2026 02:38:09] "POST /api/account/heartbeat HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:38:39] "POST /api/account/heartbeat HTTP/1.1" 200 -
+2026-11-11 02:39:00 [INFO ] windchill_monitoring [a447927@SEEKT1NMTR24] — [scheduler] automation disabled or maintenance window active.
+127.0.0.1 - - [11/Nov/2026 02:39:09] "POST /api/account/heartbeat HTTP/1.1" 200 -
+127.0.0.1 - - [11/Nov/2026 02:39:39] "POST /api/account/heartbeat HTTP/1.1" 200 -

@@ -1,0 +1,344 @@
+/* ==========================================================================
+   OPS PLATFORM — SNOW THEME  (common_snow.css)
+   Deep-navy look ported from the legacy ops-platform_Snow_ui build's dark
+   variant. Loaded unconditionally (like design-system.css) — every rule in
+   this file is gated behind [data-theme="snow"], so it's inert for
+   Light/Dark and needs no JS to swap stylesheets.
+
+   ── Why a separate file ─────────────────────────────────────────────────
+   Keeping every theme's rules in one shared common.css meant Snow-specific
+   additions were scattered mid-file and easy to lose track of. Each theme
+   now gets its own file (this one for Snow) so a future theme just adds
+   another common_<name>.css instead of growing common.css further.
+
+   ── The pattern to follow when something isn't styled ──────────────────
+   Don't chase individual module classes one bug report at a time — it
+   doesn't scale (a dozen modules each define their own filter-row/label
+   classes). Two tools, in priority order:
+
+   1. TOKEN SCOPING — most modules style their own fly-panel content with
+      var(--ds-text-primary)/var(--ds-border)/var(--ds-input-*) rather than
+      a class we can target. Redefining those custom properties on
+      `.fly-panel` (see below) recolors ANY descendant using them,
+      regardless of which module or class wrote it. Prefer this.
+
+   2. !important SAFETY NET — some modules hardcode a literal color
+      (`.checkbox-grid label { color:#242424 }`, inline `style="color:#333"`)
+      instead of a token, which no amount of variable-scoping can reach.
+      For these, .fly-panel-body's own baseline rules (color, label, span,
+      p, strong…) use !important precisely so a random module's one-off
+      class can't silently win the specificity fight. When you hit a new
+      unreadable element, check which of the two situations it is before
+      adding a fix — a var() user needs no new CSS at all once the right
+      token is scoped; a hardcoded literal needs one more !important line
+      or an inline-style [style*="..."] catch appended to the relevant
+      section below.
+   ========================================================================== */
+
+[data-theme="snow"] body { background: #0b1220; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   TOP BAR
+══════════════════════════════════════════════════════════════════════ */
+[data-theme="snow"] .top-bar { background: #0f1f38; border-bottom: 1px solid rgba(255,255,255,0.08); }
+[data-theme="snow"] .waffle-btn { color: #cfe0ff; }
+[data-theme="snow"] .waffle-btn:hover,
+[data-theme="snow"] .waffle-btn.active { background: rgba(255,255,255,0.14); }
+[data-theme="snow"] .brand-name { color: #ffffff; }
+[data-theme="snow"] .brand-logo { filter: drop-shadow(0 0 2px rgba(255,255,255,0.42)); }
+[data-theme="snow"] .brand-client-badge { background: #2563eb; border-color: rgba(255,255,255,.28); }
+[data-theme="snow"] .brand-name:hover { color: #cfe0ff; }
+/* Module name already shown in the center pill — drop the left-side
+   "| Module Name" duplicate that Light/Dark still use. */
+[data-theme="snow"] .brand-divider,
+[data-theme="snow"] .module-label { display: none; }
+[data-theme="snow"] .top-icon-btn { color: #cfe0ff; }
+[data-theme="snow"] .top-icon-btn:hover { background: rgba(255,255,255,0.12); }
+[data-theme="snow"] .avatar-chip { background: #5b8dff; }
+
+/* Module title pill + collapsible search — Snow-only top-bar layout.
+   Light/Dark keep the always-open .global-search-bar; Snow swaps to a
+   centered pill (module name) plus a search icon that expands on click,
+   matching the legacy Snow UI's top nav. */
+[data-theme="snow"] .global-search-bar { display: none; }
+[data-theme="snow"] .module-title-pill {
+    /* .top-bar-left and .top-bar-right are different widths (more so now
+       that the search-trigger lives on the right), so flex-centering in
+       .top-bar-center drifts off true center. .top-bar has position:relative,
+       so anchor the pill to the bar itself instead. */
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    border: 1px solid rgba(255,255,255,0.4);
+    padding: 6px 30px;
+    border-radius: 25px;
+    font-size: 14px;
+    font-weight: 700;
+    min-width: 260px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+[data-theme="snow"] .module-title-pill:hover { background: rgba(255,255,255,0.1); }
+[data-theme="snow"] .top-search-wrapper { display: flex; }
+[data-theme="snow"] .search-trigger-btn { color: #ffffff; border-color: rgba(255,255,255,0.35); }
+[data-theme="snow"] .search-trigger-btn:hover { background: rgba(255,255,255,0.1); }
+[data-theme="snow"] .top-search-input { color: #ffffff; }
+[data-theme="snow"] .top-search-input::placeholder { color: rgba(255,255,255,0.6); }
+[data-theme="snow"] .top-search-wrapper.expanded { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.25); }
+
+/* ══════════════════════════════════════════════════════════════════════
+   ICON RAIL
+══════════════════════════════════════════════════════════════════════ */
+[data-theme="snow"] .icon-rail { background: #081522; border-right-color: rgba(255,255,255,0.08); }
+[data-theme="snow"] .rail-btn  { color: rgba(255,255,255,0.72); }
+/* Colorful rail icons (cycled), matching the legacy Snow dock's colorful glyphs */
+[data-theme="snow"] .icon-rail .rail-btn:nth-of-type(4n+1) { color: #ffa94d; }
+[data-theme="snow"] .icon-rail .rail-btn:nth-of-type(4n+2) { color: #74c0fc; }
+[data-theme="snow"] .icon-rail .rail-btn:nth-of-type(4n+3) { color: #b197fc; }
+[data-theme="snow"] .icon-rail .rail-btn:nth-of-type(4n)   { color: #63e6be; }
+[data-theme="snow"] .rail-btn:hover { background: rgba(255,255,255,0.12); color: #ffffff; }
+[data-theme="snow"] .icon-rail .rail-btn-clear { color: #ff8787; }
+[data-theme="snow"] .icon-rail .rail-btn-clear:hover { background: rgba(255,107,107,0.18); color: #ffc9c9; }
+/* Not !important — if the user has picked a custom Accent Color,
+   applyAccentColor()'s injected <style> (common.js) uses !important on
+   this same selector and should win over Snow's default tint. */
+[data-theme="snow"] .rail-btn.rail-active { background: rgba(91,141,255,0.22); color: #ffffff; }
+[data-theme="snow"] .rail-btn.rail-active::before { background: #5b8dff; }
+[data-theme="snow"] .rail-sep { background: rgba(255,255,255,0.14); }
+[data-theme="snow"] .rail-btn[title]:hover::after { background: #0f1f38; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   FLY PANEL — shell chrome
+══════════════════════════════════════════════════════════════════════ */
+[data-theme="snow"] .fly-panel {
+    background: #0f1f38;
+    border-right-color: rgba(255,255,255,0.08);
+    /* Token scoping (see file header) — recolors any module's fly-panel
+       content that uses these vars, with no per-module CSS needed. */
+    --ds-text-primary: #ffffff;
+    --ds-text-secondary: rgba(255,255,255,0.78);
+    --ds-text-muted: rgba(255,255,255,0.6);
+    --ds-text-subtle: rgba(255,255,255,0.45);
+    --ds-text-heading: #ffffff;
+    --ds-border: rgba(255,255,255,0.18);
+    --ds-border-medium: rgba(255,255,255,0.25);
+    --ds-border-strong: rgba(255,255,255,0.35);
+    --ds-input-bg: rgba(255,255,255,0.08);
+    --ds-input-border: rgba(255,255,255,0.22);
+    --ds-input-text: #ffffff;
+    --ds-input-placeholder: rgba(255,255,255,0.45);
+}
+[data-theme="snow"] .fly-panel-header,
+[data-theme="snow"] .fly-panel-footer { background: #0d1b30; border-color: rgba(255,255,255,0.08); }
+[data-theme="snow"] .fly-panel-title { color: #ffffff; }
+[data-theme="snow"] .fly-panel-close { color: rgba(255,255,255,0.6); }
+[data-theme="snow"] .fly-panel-close:hover { background: rgba(255,255,255,0.14); color: #ffffff; }
+[data-theme="snow"] .panel-heading { color: rgba(255,255,255,0.75); }
+[data-theme="snow"] .panel-label   { color: rgba(255,255,255,0.85); }
+[data-theme="snow"] .panel-input, [data-theme="snow"] .panel-select {
+    background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.22); color: #ffffff;
+}
+[data-theme="snow"] .panel-input::placeholder { color: rgba(255,255,255,0.4); }
+[data-theme="snow"] .panel-select option { color: #0f1f38; }
+[data-theme="snow"] .panel-input:focus, [data-theme="snow"] .panel-select:focus {
+    border-color: #5b8dff; box-shadow: 0 0 0 1px #5b8dff;
+}
+[data-theme="snow"] .panel-btn {
+    background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.22); color: #e8edf5;
+}
+[data-theme="snow"] .panel-btn:hover { background: rgba(255,255,255,0.16); border-color: rgba(255,255,255,0.32); }
+/* .panel-btn.accent is also covered by applyAccentColor()'s !important
+   injection once a custom accent is chosen — this is just the default. */
+[data-theme="snow"] .panel-btn.accent { background: #5b8dff; border-color: #5b8dff; color: #ffffff; }
+[data-theme="snow"] .panel-btn.accent:hover { background: #4677e0; border-color: #4677e0; }
+[data-theme="snow"] .status-text { color: rgba(255,255,255,0.75); }
+[data-theme="snow"] .progress-track { background: rgba(255,255,255,0.15); }
+
+/* ══════════════════════════════════════════════════════════════════════
+   FLY PANEL — body content safety net
+   Baseline rules use !important deliberately: modules sometimes hardcode
+   a literal text color on their own class (e.g. `.checkbox-grid label
+   {color:#242424}`) which token-scoping above can't reach since it's not
+   using var(--ds-text-primary) at all. !important here guarantees this
+   baseline still wins over that kind of one-off module CSS.
+══════════════════════════════════════════════════════════════════════ */
+[data-theme="snow"] .fly-panel-body,
+[data-theme="snow"] .fly-panel-body label,
+[data-theme="snow"] .fly-panel-body span,
+[data-theme="snow"] .fly-panel-body div { color: rgba(255,255,255,0.78) !important; }
+[data-theme="snow"] .fly-panel-body small { color: rgba(255,255,255,0.55) !important; }
+[data-theme="snow"] .fly-panel-body strong,
+[data-theme="snow"] .fly-panel-body h1,
+[data-theme="snow"] .fly-panel-body h2,
+[data-theme="snow"] .fly-panel-body h3,
+[data-theme="snow"] .fly-panel-body h4,
+[data-theme="snow"] .fly-panel-body .section-title { color: #ffffff !important; }
+[data-theme="snow"] .fly-panel-body p { color: rgba(255,255,255,0.7) !important; }
+[data-theme="snow"] .fly-panel-desc,
+[data-theme="snow"] .panel-desc { color: rgba(255,255,255,0.55) !important; }
+[data-theme="snow"] .fly-panel-body .filter-label { color: rgba(255,255,255,0.85) !important; }
+[data-theme="snow"] .fly-panel-body .sidebar-filter,
+[data-theme="snow"] .fly-panel-body .sidebar-date {
+    background: rgba(255,255,255,0.08) !important;
+    border-color: rgba(255,255,255,0.22) !important;
+    color: #ffffff !important;
+}
+/* Elements that ARE deliberately colored (status pills, colored dots,
+   accent buttons, links) should keep their own color — re-assert after
+   the broad div/span catch above since source order still applies among
+   equally-!important rules. */
+[data-theme="snow"] .fly-panel-body a { color: #8fb4ff !important; }
+[data-theme="snow"] .fly-panel-body .panel-btn.accent,
+[data-theme="snow"] .fly-panel-body .panel-btn.accent * { color: #ffffff !important; }
+
+/* Self-contained light "chip" rows (own light background, not inherited
+   from .fly-panel) — e.g. the RCA section rows used by report/converter
+   (.rca-sb-row/.rca-sb-label/.rca-sb-chip/.rca-sb-chevron). These keep
+   their own light background by design, so the broad white-text catch
+   above would put white-on-light-gray. Re-assert their original colors
+   instead of going transparent+white like the rest of the panel. */
+[data-theme="snow"] .fly-panel-body .rca-sb-row { background: #f3f2f1 !important; }
+[data-theme="snow"] .fly-panel-body .rca-sb-row:hover { background: #ebebeb !important; }
+[data-theme="snow"] .fly-panel-body .rca-sb-label { color: #242424 !important; }
+[data-theme="snow"] .fly-panel-body .rca-sb-chevron { color: #c8c6c4 !important; }
+[data-theme="snow"] .fly-panel-body .rca-sb-chip { background: #e1dfdd !important; color: #616161 !important; }
+[data-theme="snow"] .fly-panel-body .rca-sb-chip.has-content { background: #0f6cbd !important; color: #ffffff !important; }
+/* Bordered, transparent-background buttons that relied on inheriting a
+   light page background for their text color (now navy) */
+[data-theme="snow"] .fly-panel-body .sb-img-dl-btn { color: rgba(255,255,255,0.85) !important; border-color: rgba(255,255,255,0.3) !important; }
+
+/* KPI / note boxes with hardcoded light backgrounds in fly panel */
+[data-theme="snow"] .fly-panel-body [style*="background:#fff8e1"],
+[data-theme="snow"] .fly-panel-body [style*="background: #fff8e1"] {
+    background: #2a2510 !important; border-color: #4a4020 !important;
+}
+[data-theme="snow"] .fly-panel-body [style*="background:#dff6dd"],
+[data-theme="snow"] .fly-panel-body [style*="background: #dff6dd"] {
+    background: #0d2a12 !important; border-color: #1a4820 !important;
+}
+[data-theme="snow"] .fly-panel-body [style*="background:#fde8e8"],
+[data-theme="snow"] .fly-panel-body [style*="background: #fde8e8"] {
+    background: #2a1010 !important; border-color: #4a2020 !important;
+}
+[data-theme="snow"] .fly-panel-body [style*="background:#f0f6ff"],
+[data-theme="snow"] .fly-panel-body [style*="background: #f0f6ff"] {
+    background: #10202a !important; border-color: #20354a !important;
+}
+/* Other common inline surface literals (design-system's standard light hex
+   values, hardcoded rather than var()'d, sprinkled across module panels) */
+[data-theme="snow"] .fly-panel-body [style*="background:#f9f9f9"],
+[data-theme="snow"] .fly-panel-body [style*="background: #f9f9f9"],
+[data-theme="snow"] .fly-panel-body [style*="background:#f3f2f1"],
+[data-theme="snow"] .fly-panel-body [style*="background: #f3f2f1"],
+[data-theme="snow"] .fly-panel-body [style*="background:#ffffff"],
+[data-theme="snow"] .fly-panel-body [style*="background: #ffffff"],
+[data-theme="snow"] .fly-panel-body [style*="background:#fff"],
+[data-theme="snow"] .fly-panel-body [style*="background: #fff"] {
+    background: rgba(255,255,255,0.07) !important; border-color: rgba(255,255,255,0.22) !important;
+}
+[data-theme="snow"] .fly-panel-body [style*="background:#e8f0fb"],
+[data-theme="snow"] .fly-panel-body [style*="background: #e8f0fb"] {
+    background: rgba(91,141,255,0.18) !important;
+}
+[data-theme="snow"] .fly-panel-body [style*="border:2px dashed #c8c6c4"],
+[data-theme="snow"] .fly-panel-body [style*="border: 2px dashed #c8c6c4"] {
+    border-color: rgba(255,255,255,0.25) !important;
+}
+[data-theme="snow"] .fly-panel-body [style*="color:#8b6914"],
+[data-theme="snow"] .fly-panel-body [style*="color: #8b6914"] { color: #d4a84e !important; }
+[data-theme="snow"] .fly-panel-body [style*="color:#107c10"],
+[data-theme="snow"] .fly-panel-body [style*="color: #107c10"] { color: #4ade80 !important; }
+[data-theme="snow"] .fly-panel-body [style*="color:#c4314b"],
+[data-theme="snow"] .fly-panel-body [style*="color: #c4314b"] { color: #f87171 !important; }
+[data-theme="snow"] .fly-panel-body [style*="color:#0f6cbd"],
+[data-theme="snow"] .fly-panel-body [style*="color: #0f6cbd"] { color: #8fb4ff !important; }
+[data-theme="snow"] .fly-panel-body [style*="color:#616161"],
+[data-theme="snow"] .fly-panel-body [style*="color: #616161"] { color: rgba(255,255,255,0.55) !important; }
+[data-theme="snow"] .fly-panel-body [style*="color:#424242"],
+[data-theme="snow"] .fly-panel-body [style*="color: #424242"] { color: rgba(255,255,255,0.75) !important; }
+[data-theme="snow"] .fly-panel-body [style*="color:#242424"],
+[data-theme="snow"] .fly-panel-body [style*="color: #242424"] { color: #ffffff !important; }
+[data-theme="snow"] .fly-panel-body [style*="border-top:1px solid #e1dfdd"],
+[data-theme="snow"] .fly-panel-body [style*="border-top: 1px solid #e1dfdd"] {
+    border-top-color: rgba(255,255,255,0.14) !important;
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   MODULE-SPECIFIC HARDCODED LEGEND/KPI CHIPS
+   Excel Compare, Word Compare and GZ Reader color their sidebar legend
+   chips and KPI boxes with hardcoded light backgrounds on their own
+   classes (not inline style, not var()), so neither the token-scoping nor
+   the inline-style catches above reach them. The broad div/span/small
+   catch further up still forces near-white text onto those unchanged
+   light backgrounds, which is what made them unreadable. Recolor both
+   sides together, reusing the same palette as the inline KPI-box catch
+   above (#2a2510 amber / #0d2a12 green / #2a1010 red / #10202a blue).
+══════════════════════════════════════════════════════════════════════ */
+/* Excel Compare + Word Compare — shared Added/Removed/Modified chip */
+[data-theme="snow"] .chip.added    { background: #0d2a12 !important; color: #4ade80 !important; }
+[data-theme="snow"] .chip.removed  { background: #2a1010 !important; color: #f87171 !important; }
+[data-theme="snow"] .chip.modified { background: #2a2510 !important; color: #d4a84e !important; }
+
+/* Excel Compare — KPI grid (Modified/Added/Removed/Total) */
+[data-theme="snow"] .ec-kpi-box.mod { background: #2a2510 !important; border-color: #4a4020 !important; }
+[data-theme="snow"] .ec-kpi-box.add { background: #0d2a12 !important; border-color: #1a4820 !important; }
+[data-theme="snow"] .ec-kpi-box.rem { background: #2a1010 !important; border-color: #4a2020 !important; }
+[data-theme="snow"] .ec-kpi-box.tot { background: #10202a !important; border-color: #20354a !important; }
+[data-theme="snow"] .ec-kpi-box.mod .ec-kpi-num { color: #d4a84e !important; }
+[data-theme="snow"] .ec-kpi-box.add .ec-kpi-num { color: #4ade80 !important; }
+[data-theme="snow"] .ec-kpi-box.rem .ec-kpi-num { color: #f87171 !important; }
+[data-theme="snow"] .ec-kpi-box.tot .ec-kpi-num { color: #8fb4ff !important; }
+[data-theme="snow"] .ec-kpi-lbl { color: rgba(255,255,255,0.55) !important; }
+[data-theme="snow"] .ec-legend-text { color: rgba(255,255,255,0.7) !important; }
+
+/* Word Compare — file-stub Added/Removed badges */
+[data-theme="snow"] .stub-badge.added   { background: #0d2a12 !important; color: #4ade80 !important; }
+[data-theme="snow"] .stub-badge.removed { background: #2a1010 !important; color: #f87171 !important; }
+
+/* GZ Reader — split panel estimate box, no-file warning hint, format badge */
+[data-theme="snow"] .gz-estimate { background: rgba(255,255,255,0.07) !important; color: rgba(255,255,255,0.7) !important; }
+[data-theme="snow"] .gz-split-hint { background: #2a2510 !important; border-color: #f9d55a !important; color: #d4a84e !important; }
+[data-theme="snow"] .gz-format-badge,
+[data-theme="snow"] .gz-format-pill { background: rgba(91,141,255,0.18) !important; color: #8fb4ff !important; border-color: rgba(255,255,255,0.22) !important; }
+[data-theme="snow"] .gz-count-badge { background: rgba(255,255,255,0.08) !important; color: rgba(255,255,255,0.78) !important; border-color: rgba(255,255,255,0.22) !important; }
+
+/* Module Map — its rail fly-panel module list uses var(--ds-table-row-hover)
+   for the hover state, a token meant for white table rows and not part of
+   the fly-panel's scoped token set above, so it renders as a barely-visible
+   light-gray flash on the navy panel. Not reachable via token scoping
+   (there's no generic "hover overlay" token), so patched directly here per
+   this file's own documented pattern for that case. */
+[data-theme="snow"] .mm-module-item:hover { background: rgba(255,255,255,0.1) !important; }
+
+/* Selected module row — same bug, worse outcome: .mm-module-item.active's
+   own background (var(--ds-accent-light), an unscoped near-white light-blue)
+   is untouched by Snow, but the blanket ".fly-panel-body div" catch above
+   still forces near-white text onto it — white text on a near-white
+   background. Re-colored to match the rail icons' own active-state
+   language (rgba(91,141,255,.22) + white text) instead of the light-chip
+   treatment, since this is a "currently selected" state that belongs with
+   the rest of Snow's dark chrome, not a self-contained light badge. */
+[data-theme="snow"] .mm-module-item.active {
+    background: rgba(91,141,255,0.22) !important;
+    color: #ffffff !important;
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   PAGE CONTENT
+   Deep navy backdrop behind the (still white) .card / table panels —
+   cards, tables and the settings modal deliberately keep their default
+   light styling under Snow (per the reference screenshots); only the
+   page's own background goes navy.
+══════════════════════════════════════════════════════════════════════ */
+[data-theme="snow"] .page-scroll { background: #0b1220; }
+
+/* Module-specific full-bleed wrappers that hardcode their own background
+   and so bypass .page-scroll (same gap exists in dark theme — fix as
+   found rather than auditing every module up front). Add new offenders
+   here as they're reported. */
+[data-theme="snow"] .la-layout { background: #0b1220; }

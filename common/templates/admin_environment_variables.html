@@ -1,0 +1,57 @@
+{% extends "main.html" %}
+{% block page_title %}Environment Variables — Ops Platform{% endblock %}
+{% block module_name %}Admin / Environment Variables{% endblock %}
+{% block page_css %}
+<style>
+.env-admin{padding:18px 24px;display:grid;gap:14px;max-width:1180px}.env-admin__head h1{margin:0 0 5px;font-size:20px;color:var(--ds-text-heading)}.env-admin__head p,.env-admin__note{margin:0;color:var(--ds-text-muted);font-size:12px}.env-admin__tabs{display:flex;gap:6px}.env-admin__tab{border:1px solid var(--ds-border);border-radius:7px;background:var(--ds-bg-surface);color:var(--ds-text-primary);padding:7px 14px;cursor:pointer;font-size:12px;font-weight:600}.env-admin__tab.active{border-color:var(--ds-accent);background:var(--ds-accent-light);color:var(--ds-accent-text)}.env-admin__module{display:none;max-width:320px}.env-admin__module.visible{display:grid;gap:4px}.env-admin__module label{font-size:11px;font-weight:700;color:var(--ds-text-muted)}.env-admin__module select{padding:7px;border:1px solid var(--ds-border);border-radius:6px;background:var(--ds-input-bg);color:var(--ds-text-primary)}.env-admin__table-wrap{overflow:auto;max-height:48vh;border:1px solid var(--ds-table-border);border-radius:8px}.env-admin table{width:100%;border-collapse:collapse;font-size:11px}.env-admin th{position:sticky;top:0;text-align:left;padding:8px 10px;background:var(--ds-table-header-bg);color:var(--ds-table-header-color)}.env-admin td{padding:7px 10px;border-top:1px solid var(--ds-table-cell-border);color:var(--ds-table-text);word-break:break-word}.env-admin td:first-child{font-weight:600;white-space:nowrap}.env-admin details{border:1px solid var(--ds-border-subtle);border-radius:8px;padding:10px 12px}.env-admin summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--ds-text-secondary)}.env-admin details .env-admin__table-wrap{margin-top:10px;max-height:38vh}.env-admin__empty{text-align:center;padding:30px!important;color:var(--ds-text-muted)!important}
+</style>
+{% endblock %}
+{% block toolbar_left %}
+{% set admin_group = 'environment-releases' %}
+{% set admin_group_label = 'Environment and releases' %}
+{% set admin_view = 'environment_variables' %}
+{% include '_admin_group_nav.html' %}
+{% endblock %}
+{% block content %}
+<main class="env-admin">
+    <header class="env-admin__head"><h1>Environment variables</h1><p>Review the environment-driven settings used across the platform. Secret values remain masked.</p></header>
+    <div class="env-admin__tabs" role="tablist"><button class="env-admin__tab active" data-scope="project" role="tab">Project</button><button class="env-admin__tab" data-scope="module" role="tab">Module</button></div>
+    <div class="env-admin__module" id="envModuleWrap"><label for="envModule">Module</label><select id="envModule"></select></div>
+    <p class="env-admin__note" id="envNote"></p>
+    <div class="env-admin__table-wrap"><table><thead><tr><th>Key</th><th>Value</th><th>Source</th></tr></thead><tbody id="envRows"><tr><td colspan="3" class="env-admin__empty">Loading…</td></tr></tbody></table></div>
+    <details><summary>Advanced: all OS environment variables</summary><div class="env-admin__table-wrap"><table><thead><tr><th>Key</th><th>Value</th></tr></thead><tbody id="envOsRows"></tbody></table></div></details>
+</main>
+{% endblock %}
+{% block page_js %}
+<script>
+(() => {
+    let scope = 'project';
+    const escapeHtml = value => String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const renderRows = (target, rows, columns) => { target.innerHTML = rows.length ? rows.map(row => `<tr>${columns.map(key => `<td>${escapeHtml(row[key])}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${columns.length}" class="env-admin__empty">No module-specific environment variables — see Project.</td></tr>`; };
+    async function load() {
+        const moduleSelect = document.getElementById('envModule');
+        const params = new URLSearchParams({scope});
+        if (scope === 'module' && moduleSelect.value) params.set('module', moduleSelect.value);
+        const response = await fetch('/api/admin/environment-variables?' + params);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Unable to load environment variables.');
+        if (!moduleSelect.options.length) {
+            (data.modules || []).forEach(module => moduleSelect.add(new Option(module.label, module.id)));
+            if (scope === 'module' && moduleSelect.value) return load();
+        }
+        document.getElementById('envNote').textContent = data.restart_required_note || '';
+        renderRows(document.getElementById('envRows'), data.rows || [], ['key', 'value', 'source']);
+        renderRows(document.getElementById('envOsRows'), data.os_environment || [], ['key', 'value']);
+    }
+    function showError(error) { document.getElementById('envRows').innerHTML = `<tr><td colspan="3" class="env-admin__empty">${escapeHtml(error.message)}</td></tr>`; }
+    document.querySelectorAll('.env-admin__tab').forEach(button => button.addEventListener('click', () => {
+        scope = button.dataset.scope;
+        document.querySelectorAll('.env-admin__tab').forEach(item => item.classList.toggle('active', item === button));
+        document.getElementById('envModuleWrap').classList.toggle('visible', scope === 'module');
+        load().catch(showError);
+    }));
+    document.getElementById('envModule').addEventListener('change', () => load().catch(showError));
+    load().catch(showError);
+})();
+</script>
+{% endblock %}

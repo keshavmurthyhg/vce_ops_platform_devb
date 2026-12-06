@@ -1,0 +1,680 @@
+/* =========================================================
+   BULK PAGE MAIN LAYOUT
+   Purpose:
+   Controls left/right card layout in main content area
+========================================================= */
+
+.bulk-main-layout {
+    display: flex;
+    gap: 20px;
+}
+
+/* Left card */
+.bulk-input-card {
+    width: 45%;
+}
+
+/* Right card */
+.bulk-results-card {
+    width: 55%;
+    min-height: 500px;
+}
+
+
+/* =========================================================
+   BULK INPUT SECTION
+   Purpose:
+   Keeps textarea aligned properly
+========================================================= */
+
+.bulk-input-card h3,
+.bulk-results-card h3 {
+    margin-bottom: 8px;
+    padding: 0;
+}
+
+.bulk-input-card label {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.bulk-input-card textarea {
+    width: 100%;
+    min-height: 420px;
+    resize: none;
+}
+
+
+/* =========================================================
+   RESULTS SECTION
+   Purpose:
+   Fixes table alignment issue
+   Ensures results start at same level as textarea
+========================================================= */
+
+.results-section {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding-top: 0;
+    margin-top: 0;
+}
+
+.results-content {
+    flex: 1;
+    padding-top: 0;
+    margin-top: 0;
+}
+
+
+/* =========================================================
+   RESULTS TOOLBAR
+   Purpose:
+   Align filter buttons + resend button
+========================================================= */
+
+.results-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 0;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.table-filter-bar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.table-filter-bar button {
+    background: #0f6cbd;
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.table-filter-bar button:hover { background: #0a5ba4; }
+
+.resend-btn {
+    background: #0f6cbd;
+    color: white;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.resend-btn:hover { background: #0a5ba4; }
+
+
+/* =========================================================
+   RESULTS TABLE
+   Purpose:
+   Keeps table compact and readable
+========================================================= */
+
+.results-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin-top: 0;
+}
+
+.results-table th,
+.results-table td {
+    border: 1px solid #ddd;
+    padding: 6px;
+    text-align: center;
+    word-wrap: break-word;
+    font-size: 12px;
+    font-family: Arial, sans-serif;
+}
+
+.results-table th {
+    background: #f3f4f6;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+
+/* =========================================================
+   STATUS COLORS
+   Purpose:
+   Show success/failure clearly
+========================================================= */
+
+.status-success {
+    color: green;
+    font-weight: 600;
+}
+
+.status-failed {
+    color: red;
+    font-weight: 600;
+}
+
+
+/* =========================================================
+   FILTER ROWS
+   Purpose:
+   Keeps preset/year/from/to compact
+========================================================= */
+
+.filter-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 6px;
+    align-items: flex-start;
+}
+
+.filter-half {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+/* =========================================================
+   BULK SIDEBAR LAYOUT
+   Purpose:
+   Fixed top buttons
+   Scrollable middle
+   Fixed KPI bottom
+========================================================= */
+
+.bulk-sidebar {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+}
+
+
+/* =========================================================
+   SCROLLABLE MIDDLE SECTION
+   Purpose:
+   Only filters/download scroll
+========================================================= */
+
+.bulk-sidebar-scrollable {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+}
+
+.download-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: #424242;
+    margin-bottom: 8px;
+}
+
+
+/* =========================================================
+   BOTTOM FIXED STATUS
+   Purpose:
+   Processing status + KPI fixed
+========================================================= */
+
+.sidebar-bottom-section {
+    flex-shrink: 0;
+    padding: 8px;
+    border-top: 1px solid #e1dfdd;
+}
+
+
+/* =========================================================
+   KPI ROW
+   Purpose:
+   Single row KPI layout
+========================================================= */
+
+.compact-kpi-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    margin-top: 8px;
+}
+
+.kpi-item {
+    flex: 1;
+    background: #f3f2f1;
+    border: 1px solid #e1dfdd;
+    border-radius: 6px;
+    padding: 4px;
+    text-align: center;
+}
+
+.kpi-label {
+    display: block;
+    font-size: 10px;
+    color: #616161;
+    margin-bottom: 2px;
+}
+
+.kpi-value {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: #242424;
+}
+
+.success-kpi .kpi-value {
+    color: #107c10;
+}
+
+.failed-kpi .kpi-value {
+    color: #c4314b;
+}
+
+
+/* =========================================================
+   REMOVE UNUSED OLD FOOTER
+========================================================= */
+
+.results-footer {
+    display: none;
+}
+
+
+/* =========================================================
+   RESPONSIVE
+   Purpose:
+   Stack cards on smaller screens
+========================================================= */
+
+@media (max-width: 1100px) {
+    .bulk-main-layout {
+        flex-direction: column;
+    }
+
+    .bulk-input-card,
+    .bulk-results-card {
+        width: 100%;
+    }
+}
+
+/* ==========================================
+   BULK TOOLBAR BUTTON
+   Match RCA toolbar styling
+========================================== */
+.toolbar-action-btn {
+    height: 34px;
+    min-width: 110px;
+    padding: 0 10px;
+
+    background: white;
+    color: #172b46;
+
+    border: none;
+    border-radius: 6px;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.toolbar-action-btn:hover {
+    background: #f3f6fb;
+}
+
+/* ==========================================
+   DOCK SECTION VISIBILITY
+========================================== */
+
+.dock-section {
+    display: none;
+    width: 100%;
+    padding: 8px;
+}
+
+.dock-section.active-section {
+    display: block;
+}
+
+
+/* keep dock icons centered */
+.dock-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 52px;
+    cursor: pointer;
+}
+
+/* filter image sizing */
+.dock-item img {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+}
+
+/* preserve shared active dock style */
+.active-dock {
+    background: rgba(15,108,189,0.08);
+    border-left: 3px solid #0f6cbd;
+}
+
+/* ==========================================
+   DOWNLOAD BUTTON STYLING
+========================================== */
+
+.download-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.output-buttons button {
+    background: #f3f2f1;
+    color: #242424;
+    border: 1px solid #e1dfdd;
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 13px;
+    width: 100%;
+    cursor: pointer;
+}
+
+.action-buttons button {
+    background: #0f6cbd;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 13px;
+    width: 100%;
+    cursor: pointer;
+}
+
+.action-buttons button:last-child {
+    background: #c4314b;
+}
+
+
+/* ==========================================
+   FILTER LABELS
+========================================== */
+
+.bulk-filter-label {
+    display: block;
+    color: #242424;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.bulk-sub-label {
+    display: block;
+    color: #424242;
+    font-size: 12px;
+    margin-bottom: 6px;
+}
+
+
+/* ==========================================
+   FILTER DROPDOWNS
+========================================== */
+
+#bulk_priority_filter,
+#bulk_preset_date_filter,
+#bulk_year_filter {
+    width: 100%;
+    height: 42px;
+    background: #ffffff;
+    color: #242424;
+    border: 1px solid #c8c6c4;
+    border-radius: 8px;
+    padding: 0 12px;
+    font-size: 13px;
+    margin-bottom: 12px;
+    appearance: none;
+}
+
+
+/* dropdown option visibility fix */
+#bulk_priority_filter option,
+#bulk_preset_date_filter option,
+#bulk_year_filter option {
+    color: black;
+}
+
+
+/* ==========================================
+   DATE INPUTS
+========================================== */
+
+.filter-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.filter-half {
+    flex: 1;
+    min-width: 0;
+}
+
+.filter-half input {
+    width: 100%;
+    height: 42px;
+    background: white;
+    color: black;
+    border: none;
+    border-radius: 8px;
+    padding: 0 10px;
+    font-size: 12px;
+}
+
+/* -----------------------------------
+SECTION HEADERS
+----------------------------------- */
+
+.bulk-section-title {
+    color: #242424;
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    margin-top: 8px;
+}
+
+.date-range-title {
+    margin-top: 20px;
+}
+
+.bulk-divider {
+    border: none;
+    height: 1px;
+    background: #e1dfdd;
+    margin: 18px 0;
+}
+
+
+/* -----------------------------------
+STACK DATE FIELDS
+----------------------------------- */
+
+.filter-date-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.filter-date-stack input {
+    width: 100%;
+}
+
+
+/* remove old horizontal compression */
+.filter-row {
+    gap: 12px;
+}
+
+
+/* make sub labels visible */
+.bulk-sub-label {
+    color: #424242;
+    font-size: 13px;
+    margin-bottom: 6px;
+    display: block;
+}
+
+/* ==========================================
+   MAIN DOCK HEADINGS
+========================================== */
+
+.bulk-main-heading {
+    color: #242424 !important;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 18px;
+}
+
+.bulk-sub-heading {
+    color: #242424 !important;
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.bulk-helper-text {
+    color: #424242;
+    font-size: 13px;
+    line-height: 1.4;
+    margin-bottom: 18px;
+}
+
+
+/* ==========================================
+   PROCESSING STATUS TEXT FIX
+========================================== */
+
+.processing-message,
+.progress-text,
+#statusMessage,
+#progressText {
+    color: var(--ds-text-primary) !important;
+}
+
+
+/* ==========================================
+   FILTER LABEL COLOR FIX
+========================================== */
+
+.bulk-filter-label,
+.bulk-sub-label,
+.sidebar-bottom-section label,
+.sidebar-bottom-section h4,
+.sidebar-bottom-section h3 {
+    color: #242424 !important;
+}
+
+/* =========================================
+   APP SWITCHER BUTTONS (toolbar-right)
+========================================= */
+
+.app-switcher-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 14px;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: transparent;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.18s, border-color 0.18s;
+    white-space: nowrap;
+}
+
+.app-switcher-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.6);
+    color: #ffffff;
+    text-decoration: none;
+}
+
+
+/* =========================================
+   ANIMATED PROGRESS BAR — OPS style
+========================================= */
+
+/* ops-bar-* colours defined in common.css */
+
+
+/* =========================================
+   STATUS META ROWS (sidebar footer)
+========================================= */
+
+.report-status-meta {
+    margin-top: 8px;
+    font-size: 11px;
+    color: #424242;
+}
+
+.status-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 4px;
+    gap: 6px;
+}
+
+.status-label {
+    font-weight: 600;
+    color: #616161;
+    flex-shrink: 0;
+}
+
+/* =========================================
+   HELP MODAL LEFT PANE BUTTONS
+   Dark text on light background (#f8fafc)
+   matches common.css help-modal-left-pane
+========================================= */
+
+.help-topic-btn,
+.help-index-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 10px 14px;
+    margin-bottom: 2px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    border-left: 3px solid transparent;
+}
+
+.help-topic-btn:hover,
+.help-index-item:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+    border-left-color: #cbd5e1;
+}
+
+.help-topic-btn.active-help-topic,
+.help-index-item.active-help-topic {
+    background: #e0f2fe;
+    color: #0369a1;
+    font-weight: 600;
+    border-left-color: #0ea5e9;
+}
+

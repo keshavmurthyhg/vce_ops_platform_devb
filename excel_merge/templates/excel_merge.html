@@ -1,0 +1,297 @@
+{% extends "main.html" %}
+
+{% block page_title %}Excel Merge Tool{% endblock %}
+
+{% block module_name %}Excel Merge Tool{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet"
+      href="{{ url_for('excel_merge_bp.static', filename='excel_merge.css') }}">
+{% endblock %}
+
+
+<!-- ══════════════════════════════════════════════
+     RAIL ICONS
+     Each button calls openFlyPanel(sectionId, this, title)
+══════════════════════════════════════════════ -->
+{% block rail_icons %}
+
+<!-- Settings / Actions -->
+<button class="rail-btn" id="railActions"
+        title="Merge Settings"
+        onclick="openFlyPanel('panel-actions', this, 'Merge Settings')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="1.8" width="18" height="18">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06
+                 a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09
+                 A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83
+                 l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09
+                 A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83
+                 l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09
+                 a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83
+                 l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09
+                 a1.65 1.65 0 0 0-1.51 1z"/>
+    </svg>
+</button>
+
+<!-- Filter / Funnel -->
+<button class="rail-btn" id="railFilters"
+        title="Filters"
+        onclick="openFlyPanel('panel-filters', this, 'Filters')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="1.8" width="18" height="18">
+        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+    </svg>
+</button>
+
+{% endblock %}
+
+
+<!-- ══════════════════════════════════════════════
+     FLY PANEL SECTIONS
+══════════════════════════════════════════════ -->
+{% block fly_panel %}
+
+<!-- ── Merge Settings section ── -->
+<div id="panel-actions" class="panel-section">
+
+    <div class="panel-heading">Merge Configuration</div>
+
+    <label class="panel-label">Unique Key Column</label>
+    <input type="text" id="uniqueKeyColumn"
+           class="panel-input"
+           placeholder="e.g. number">
+
+    <label class="panel-label">Merge Strategy</label>
+    <select id="mergeMode" class="panel-select">
+        <option value="prefer_new">Prefer New File</option>
+        <option value="prefer_old">Prefer Old File</option>
+    </select>
+
+    <label class="panel-label">Date Column (optional)</label>
+    <input type="text" id="dateColumn"
+           class="panel-input"
+           placeholder="e.g. created">
+
+    <div class="panel-btn-row" style="margin-top:14px;">
+        <button class="panel-btn accent" id="mergeBtnPanel"
+                onclick="document.getElementById('mergeBtn').click()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" width="13" height="13">
+                <polyline points="13 2 13 9 20 9"/>
+                <path d="M20 14v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/>
+            </svg>
+            Merge Files
+        </button>
+        <button class="panel-btn" onclick="clearExcelWorkspace()">
+            Clear
+        </button>
+    </div>
+
+</div>
+
+<!-- ── Filters section ── -->
+<div id="panel-filters" class="panel-section">
+
+    <div class="panel-heading">Column Filters</div>
+    <p style="font-size:11px;color:#616161;line-height:1.5;padding:4px 2px;">
+        Filters will be available after a merge is completed.
+    </p>
+
+    <label class="panel-label">Show Rows</label>
+    <select class="panel-select" id="filterShowRows">
+        <option value="all">All rows</option>
+        <option value="updated">Updated only</option>
+        <option value="new">New only</option>
+    </select>
+
+    <div class="panel-btn-row" style="margin-top:12px;">
+        <button class="panel-btn accent" onclick="applyMergeFilter()">Apply</button>
+        <button class="panel-btn"        onclick="resetMergeFilter()">Reset</button>
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+<!-- ══════════════════════════════════════════════
+     PROCESSING STATUS FOOTER ADDITIONS
+══════════════════════════════════════════════ -->
+{% block module_status %}{% endblock %}
+
+
+<!-- ══════════════════════════════════════════════
+     SUB-TOOLBAR LEFT  — file stubs + merge button
+══════════════════════════════════════════════ -->
+{% block toolbar_left %}
+
+<div class="toolbar-upload-strip">
+
+    <div class="file-stub" onclick="document.getElementById('file1').click()">
+        <span class="stub-badge removed">OLD</span>
+        <span id="file1Name" class="stub-text">Select Old Excel…</span>
+        <input type="file" id="file1" accept=".xlsx,.xls" hidden>
+    </div>
+
+    <div class="file-stub" onclick="document.getElementById('file2').click()">
+        <span class="stub-badge added">NEW</span>
+        <span id="file2Name" class="stub-text">Select New Excel…</span>
+        <input type="file" id="file2" accept=".xlsx,.xls" hidden>
+    </div>
+
+    <button id="mergeBtn" class="primary-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" width="13" height="13">
+            <path d="M8 6H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/>
+            <path d="M16 6h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-3"/>
+            <line x1="12" y1="3" x2="12" y2="21"/>
+            <line x1="9" y1="12" x2="15" y2="12"/>
+        </svg>
+        Merge Files
+    </button>
+
+</div>
+
+{% endblock %}
+
+
+<!-- ══════════════════════════════════════════════
+     SUB-TOOLBAR RIGHT  — download
+══════════════════════════════════════════════ -->
+{% block toolbar_right %}
+
+<button id="downloadBtn" class="secondary-btn hidden">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2" width="13" height="13">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+    </svg>
+    Download Output
+</button>
+
+{% endblock %}
+
+
+<!-- ══════════════════════════════════════════════
+     MAIN CONTENT
+══════════════════════════════════════════════ -->
+{% block content %}
+
+<!-- KPI strip (shown after merge) -->
+<div class="em-kpi-strip hidden" id="kpiStrip">
+    <div class="em-kpi-card total">
+        <strong id="totalRows">0</strong>
+        <span>Total Rows</span>
+    </div>
+    <div class="em-kpi-card updated">
+        <strong id="updatedRows">0</strong>
+        <span>Updated Rows</span>
+    </div>
+    <div class="em-kpi-card new">
+        <strong id="newRows">0</strong>
+        <span>New Rows</span>
+    </div>
+    <div class="em-kpi-card dupes">
+        <strong id="duplicatesRemoved">0</strong>
+        <span>Duplicates Removed</span>
+    </div>
+</div>
+
+<!-- Preview card -->
+<div class="card excel-preview-card">
+
+    <div class="em-preview-header">
+        <div>
+            <h2>Excel Merge Output</h2>
+            <p class="preview-placeholder">Merged records preview</p>
+        </div>
+        <div class="em-legend">
+            <span class="em-legend-item new-cell">New Row</span>
+            <span class="em-legend-item updated-cell">Updated Cell</span>
+        </div>
+    </div>
+
+    <div class="table-scroll-wrapper">
+        <table id="mergeResultsTable">
+            <thead id="mergeTableHead"></thead>
+            <tbody id="mergeTableBody">
+                <tr>
+                    <td colspan="20" class="empty-search-message">
+                        Merge results will appear here
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+{% block page_js %}
+<script src="{{ url_for('excel_merge_bp.static', filename='excel_merge.js') }}"></script>
+<script>
+    // Open Actions panel by default when the page loads
+    document.addEventListener('DOMContentLoaded', () => {
+        const btn = document.getElementById('railActions');
+        if (btn) openFlyPanel('panel-actions', btn, 'Merge Settings');
+    });
+
+    // Shim for filter panel buttons (module JS can override)
+    function applyMergeFilter() {
+        const mode = document.getElementById('filterShowRows')?.value || 'all';
+        const rows = document.querySelectorAll('#mergeTableBody tr');
+        rows.forEach(row => {
+            if (mode === 'all') {
+                row.style.display = '';
+            } else if (mode === 'updated') {
+                row.style.display = row.classList.contains('updated-row') ? '' : 'none';
+            } else if (mode === 'new') {
+                row.style.display = row.classList.contains('new-row') ? '' : 'none';
+            }
+        });
+    }
+
+    function resetMergeFilter() {
+        document.getElementById('filterShowRows').value = 'all';
+        applyMergeFilter();
+    }
+
+    async function loadModuleHelpData() {
+        const indexPane   = document.getElementById('helpModalIndexPane');
+        const contentPane = document.getElementById('helpModalContentPane');
+        if (!indexPane || !contentPane) return;
+
+        indexPane.innerHTML = "<div style='font-size:12px;color:#a19f9d;padding:12px;'>Loading…</div>";
+
+        try {
+            const res  = await fetch('/api/help/excel-merge');
+            const data = await res.json();
+
+            document.getElementById('helpModuleTitle').innerText = data.module_title;
+            indexPane.innerHTML = '';
+
+            data.topics.forEach(topic => {
+                const btn = document.createElement('button');
+                btn.className = 'help-index-item';
+                btn.innerText = topic.title;
+                btn.onclick = () => {
+                    document.querySelectorAll('.help-index-item').forEach(b => b.classList.remove('active-help-topic'));
+                    btn.classList.add('active-help-topic');
+                    contentPane.innerHTML = topic.content;
+                };
+                indexPane.appendChild(btn);
+            });
+
+            if (data.topics.length > 0) indexPane.firstChild.click();
+
+        } catch (err) {
+            indexPane.innerHTML = "<div style='font-size:12px;color:#ef4444;padding:12px;'>Failed to load documentation.</div>";
+        }
+    }
+</script>
+{% endblock %}

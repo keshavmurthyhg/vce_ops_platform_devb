@@ -1,0 +1,1778 @@
+/* =====================================================
+   WINDCHILL OPERATIONS MONITORING — MASTER CORE STYLES
+   ===================================================== */
+
+.monitoring-dashboard {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 160px);
+    padding: 16px;
+    box-sizing: border-box;
+    gap: 16px;
+    background: var(--ds-bg-body, #f3f4f6);
+}
+
+/* Three-Column Viewport Span (No Scroll) */
+.monitoring-grid-layout {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+}
+
+.monitoring-card {
+    background: var(--ds-card-bg, #ffffff);
+    border-radius: 12px;
+    border: 1px solid var(--ds-card-border, #e5e7eb);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.monitoring-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+    border-bottom: 2px solid #f3f4f6;
+    padding-bottom: 8px;
+}
+
+.monitoring-card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ds-text-primary, #111827);
+}
+
+/* Master Table Layout Configuration */
+.monitoring-table-container {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: auto;
+    min-height: 0;
+}
+
+.monitoring-data-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.monitoring-data-table th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #f28c38;
+    color: #ffffff;
+    padding: 8px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    text-align: left;
+}
+
+.monitoring-data-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--ds-table-cell-border, #f3f4f6);
+    font-size: 11px;
+    color: var(--ds-table-text, #374151);
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+}
+
+.monitoring-data-table tbody tr:hover {
+    background: var(--ds-table-row-hover, #fff7ed);
+}
+
+/* Status Pill Configurations */
+.status-pill {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.status-failed { background: #fee2e2; color: #dc2626; }
+.status-ready { background: #fef3c7; color: #d97706; }
+.status-success { background: #dcfce7; color: #16a34a; }
+
+/* Filter & Layout Controls Container Drawer */
+.sidebar-filter-group {
+    margin-bottom: 14px;
+}
+
+.sidebar-filter-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #616161;
+    margin-bottom: 6px;
+    display: block;
+}
+
+.sidebar-select-input {
+    width: 100%;
+    height: 34px;
+    background: #ffffff;
+    color: #242424;
+    border: 1px solid #c8c6c4;
+    border-radius: 6px;
+    padding: 0 8px;
+    font-size: 12px;
+    box-sizing: border-box;
+}
+
+.action-sidebar-btn {
+    width: 100%;
+    height: 36px;
+    background: #f28c38;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 8px;
+}
+
+.action-sidebar-btn:hover {
+    background: #e07b2c;
+}
+
+/* =====================================================
+   WINDCHILL OPERATIONS MONITORING — STYLE EXTENSIONS
+   ===================================================== */
+
+/* Prevents elements from overlapping behind the processing footer layout container drawer */
+.sidebar-content-scroller {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 12px;
+    box-sizing: border-box;
+    max-height: calc(100vh - 290px);
+    overflow-y: auto;
+    width: 100%;
+}
+
+/* Sync display lists wrapper box properties */
+.sync-pills-container {
+    margin-top: 8px;
+    padding: 6px 8px;
+    background: #f3f2f1;
+    border: 1px solid #e1dfdd;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-align: left;
+}
+
+.sync-pill-item {
+    font-size: 10px;
+    color: #424242;
+    font-weight: 500;
+}
+
+.sync-lbl-time {
+    color: #4ade80;
+    font-weight: 700;
+    font-family: monospace;
+}
+
+/* Scrollable container adjustments for expanded grid viewing */
+.table-wrapper {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: auto;
+    width: 100%;
+    margin-top: 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+}
+
+.ops-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.ops-table th {
+    background: #f28c38;
+    color: white;
+    padding: 10px;
+    font-size: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.ops-table td {
+    padding: 8px 10px;
+    font-size: 11px;
+    border-bottom: 1px solid #f3f4f6;
+    color: #111827;
+}
+
+.ops-table tbody tr:hover {
+    background: #fdf8f2;
+}
+
+/* Keep every WM detail grid compact and prevent cell content from entering
+   adjacent columns. Long values remain available through each cell's title. */
+.wm-table-card .ops-table {
+    table-layout: fixed;
+}
+.wm-table-card .ops-table tbody td {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 5px 8px;
+    line-height: 1.3;
+}
+.wm-table-card .ops-table tbody td > code,
+.wm-table-card .ops-table tbody td > a,
+.wm-table-card .ops-table tbody td > .wc-open-link {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* --- Optimized Three-Zone Toolbar Blueprint --- */
+.toolbar-left {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 0;
+    overflow: visible;
+}
+
+/* Zone 1 & 3: Structural alignment block dimensions */
+.toolbar-left > .primary-btn:not(.tracker-btn),
+.toolbar-left {
+    flex: 0 0 140px;
+    height: 32px;
+    box-sizing: border-box;
+}
+
+/* Zone 2: Centered tab matrix box container */
+.nav-tabs-center-group {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 1;
+}
+
+.nav-tabs-center-group .tracker-btn {
+    min-width: 130px; /* Slightly higher base room since Windchill labels are descriptive */
+    max-width: 160px;
+    height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+/* ═══ COMPACT TRANSACTION TABLE ROWS ══════════════════════════════════════ */
+.tx-compact-row td { padding:5px 8px !important; font-size:11px !important; line-height:1.3 !important; vertical-align:middle !important; border-bottom:1px solid #f1f5f9 !important; }
+.tx-compact-row:hover td { background:#fff8f0 !important; }
+.tx-code { font-size:10px !important; font-family:'Courier New',monospace; color:#374151; background:#f3f4f6; padding:1px 4px; border-radius:3px; letter-spacing:-0.3px; }
+.tx-time { white-space:nowrap; color:#374151; }
+.tx-obj  { color:#1d4ed8; font-weight:500; }
+.tx-att  { color:#6b7280; font-size:10px !important; }
+.tx-action { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tx-notes { color:#6b7280; font-style:italic; }
+.tx-notes-alert { color:#dc2626 !important; font-style:normal !important; font-weight:500; }
+
+/* Click-to-open in Windchill (Transactions + Cadadmin Checkout) */
+.wc-open-link { cursor:pointer; border-bottom:1px dashed #94a3b8; }
+.wc-open-link:hover { color:#1e3a5f; border-bottom-color:#1e3a5f; }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   DOCK ICON — filter image
+   ═══════════════════════════════════════════════════════════════ */
+.dock-filter-icon {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+.dock-filter-icon img {
+    width: 20px;
+    height: 20px;
+    filter: brightness(0) invert(1);
+    opacity: .75;
+    transition: opacity .15s;
+}
+.dock-filter-icon:hover img,
+.dock-filter-icon.active-dock img { opacity: 1; }
+
+/* ═══════════════════════════════════════════════════════════════
+   SIDEBAR — LIVE AUTOMATION FILTER & LAUNCH CONTROLS
+    New design: compact parameter summary card with "Run Filter" button, plus status box feedback.
+   ═══════════════════════════════════════════════════════════════ */
+.filter-param-card {
+    background: #f3f2f1;
+    border: 1px solid #dff6dd;
+    border-radius: 8px;
+    padding: 11px 13px;
+    margin: 10px 0 13px;
+    font-size: 11.5px;
+}
+.filter-param-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 0;
+    border-bottom: 1px solid #e1dfdd;
+}
+.filter-param-row:last-of-type { border-bottom: none; }
+.filter-param-lbl {
+    color: #616161;
+    font-weight: 600;
+    min-width: 46px;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+.filter-param-val { color: #242424; font-weight: 500; }
+.filter-param-note {
+    color: #6b7280;
+    font-size: 10px;
+    font-style: italic;
+    margin-top: 7px;
+}
+.wm-steps-note {
+    font-size: 11px;
+    color: #424242;
+    line-height: 1.7;
+    background: #f9fafb;
+    border: 1px solid #e1dfdd;
+    border-radius: 3px;
+    padding: 8px 10px;
+}
+
+
+.filter-last-run {
+    margin-top: 8px;
+    font-size: 10px;
+    color: #6b7280;
+    text-align: center;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   STATUS BOXES (filter feedback)
+   ═══════════════════════════════════════════════════════════════ */
+.filter-status-box   { border-radius:8px; padding:10px 12px; font-size:11px; line-height:1.5; animation:fadeInBox .3s ease; }
+.filter-status-running { background:#eff6ff; border:1px solid #bfdbfe; color:#1d4ed8; }
+.filter-status-success { background:#dff6dd; border:1px solid #9fd89a; color:#107c10; }
+.filter-status-error   { background:#fde8e8; border:1px solid #f5c6c6; color:#c4314b; }
+.filter-status-title   { font-weight:700; margin-bottom:4px; font-size:12px; }
+.filter-status-msg     { opacity:.9; word-break:break-word; }
+.filter-status-detail  { margin-top:5px; opacity:.75; font-size:10px; }
+@keyframes fadeInBox { from{opacity:0;transform:translateY(-4px)} to{opacity:1;transform:none} }
+
+/* ═══════════════════════════════════════════════════════════════
+   EDGE LAUNCH BUTTON & FOOTER STRIP
+   ═══════════════════════════════════════════════════════════════ */
+.edge-launch-btn {
+    width: 100%;
+    margin-top: 8px;
+    padding: 9px;
+    border-radius: 7px;
+    border: 1.5px solid #0f6cbd;
+    background: rgba(15,108,189,.08);
+    color: #0f6cbd;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s;
+}
+.edge-launch-btn:hover { background: rgba(15,108,189,.18); }
+.edge-launch-btn:disabled { opacity:.5; cursor:not-allowed; }
+.filter-auto-footer {
+    margin-top: 10px;
+    font-size: 10px;
+    color: #6b7280;
+    text-align: center;
+    line-height: 1.8;
+}
+.sidebar-bottom-strip {
+    padding: 8px 12px;
+    border-top: 1px solid #e1dfdd;
+    font-size: 10px;
+    color: #616161;
+    text-align: center;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   WM v10b — LIGHT THEME (matching OPS Center dashboard style)
+   KPI tiles and mini-cards use light white backgrounds.
+   Mini-cards use flex layout to fill viewport without cutting off.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── KPI TILES — light cards matching OPS Center style ────────────────────── */
+.wm-kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 16px;
+    width: 100%;
+}
+.wm-kpi-tile {
+    background: #ffffff;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    padding: 20px 16px;
+    cursor: pointer;
+    transition: all .2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+}
+.wm-kpi-tile:hover { box-shadow: 0 4px 16px rgba(0,0,0,.1); transform: translateY(-2px); }
+.wm-kpi-tile::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: 12px 12px 0 0;
+}
+.wm-kpi-fail::before     { background: #ef4444; }
+.wm-kpi-wvs::before      { background: #f59e0b; }
+.wm-kpi-worker::before   { background: #3b82f6; }
+.wm-kpi-checkout::before { background: #0ea5e9; }
+
+.wm-kpi-icon  { font-size: 24px; margin-bottom: 6px; }
+.wm-kpi-val   { font-size: 38px; font-weight: 800; line-height: 1.1; margin-bottom: 4px; }
+.wm-kpi-fail     .wm-kpi-val { color: #ef4444; }
+.wm-kpi-wvs      .wm-kpi-val { color: #f59e0b; }
+.wm-kpi-worker   .wm-kpi-val { color: #3b82f6; }
+.wm-kpi-checkout .wm-kpi-val { color: #0ea5e9; }
+.wm-kpi-label { font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 2px; }
+.wm-kpi-sub   { font-size: 10px; color: #9ca3af; }
+
+/* ── MINI-CARDS GRID ───────────────────────────────────────────────────────── */
+/* Use flex row + fixed-height cards, not calc(100vh) to avoid cut-off */
+.wm-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    width: 100%;
+    /* Fixed height — enough for ~8 rows, footer always visible */
+    height: 420px;
+}
+.wm-mini-card {
+    background: #ffffff;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    height: 100%;   /* fill grid cell */
+    min-height: 0;
+}
+.wm-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px 10px;
+    border-bottom: 1px solid #f1f5f9;
+    flex-shrink: 0;
+}
+.wm-card-title { font-size: 12px; font-weight: 700; color: #1e293b; }
+.wm-card-link  { font-size: 10px; color: #f28c38; cursor: pointer; }
+.wm-card-link:hover { text-decoration: underline; }
+
+/* SCROLLABLE BODY */
+.wm-card-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px 8px;
+    min-height: 0;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+}
+.wm-card-body::-webkit-scrollbar       { width: 5px; }
+.wm-card-body::-webkit-scrollbar-track { background: transparent; }
+.wm-card-body::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+.wm-empty-msg {
+    padding: 20px 10px;
+    text-align: center;
+    font-size: 11px;
+    color: #9ca3af;
+    line-height: 1.6;
+}
+.wm-empty-msg strong { color: #64748b; }
+
+/* FOOTER — always visible at bottom of card */
+.wm-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 12px;
+    border-top: 1px solid #f1f5f9;
+    background: #f8fafc;
+    flex-shrink: 0;
+}
+.wm-foot-label { font-size: 10px; color: #94a3b8; font-weight: 500; }
+.wm-foot-time  { font-size: 10px; color: #22c55e; font-weight: 600; }
+.wm-mini-card .wm-card-footer { gap: 6px; }
+.wm-mini-card .wm-foot-time { text-align: right; line-height: 1.25; }
+
+/* ── TABLE CARDS — light theme ─────────────────────────────────────────────── */
+.wm-table-card {
+    background: #ffffff;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    padding: 20px;
+    width: 100%;
+    box-sizing: border-box;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+}
+/* Override any dark overrides for table cards (light theme) */
+.wm-table-light .ops-table thead tr { background: #f97316; }
+.wm-table-light .ops-table thead th { color: #fff; }
+.wm-table-light .ops-table tbody tr { background: #fff; }
+.wm-table-light .ops-table tbody tr:nth-child(even) { background: #fafafa; }
+.wm-table-light .ops-table tbody td { color: #374151; border-bottom: 1px solid #f1f5f9; }
+.wm-table-light .ops-table tbody tr:hover td { background: #fff7ed !important; }
+
+/* ── FAILURE TABLE HEADER with KPI bar ─────────────────────────────────────── */
+.failure-card-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 4px;
+}
+.failure-kpi-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-left: auto;
+}
+.failure-kpi-total {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    background: #fef2f2;
+    border: 1.5px solid #ef4444;
+    border-radius: 8px;
+    padding: 4px 12px;
+}
+.failure-kpi-num  { font-size: 18px; font-weight: 800; color: #ef4444; line-height: 1; }
+.failure-kpi-lbl  { font-size: 10px; font-weight: 600; color: #ef4444; text-transform: uppercase; letter-spacing: .04em; }
+.failure-kpi-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    border: 1.5px solid;
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 11px;
+    background: transparent;
+    white-space: nowrap;
+}
+.failure-kpi-chip-count { font-weight: 800; font-size: 12px; }
+.failure-kpi-chip-name  { font-weight: 500; font-size: 10px; }
+
+/* ── TRANSACTION MINI-CARDS (light theme) ─────────────────────────────────── */
+.tx-mini-card {
+    border-left: 3px solid #ef4444;
+    padding: 7px 8px 6px;
+    margin-bottom: 0;
+    border-bottom: 1px solid #f4f4f5;
+    border-radius: 0;
+    background: transparent;
+    transition: background .15s;
+}
+.tx-mini-card:last-child { border-bottom: none; }
+.tx-mini-card:hover { background: rgba(0,0,0,.03); }
+/* 3-column layout so object id / integration badge / time line up row-to-row */
+.tx-mini-row1 {
+    display: grid; grid-template-columns: 112px 48px 1fr;
+    align-items:center; column-gap:5px; margin-bottom:3px;
+}
+.tx-mini-obj {
+    font-size: 12px; font-weight: 700; color: #1e293b;
+    min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.tx-mini-target {
+    font-size: 9px; font-weight: 700; letter-spacing:.04em; text-transform:uppercase;
+    background: #1e3a5f; color: #93c5fd;
+    padding: 1px 5px; border-radius: 4px; white-space:nowrap;
+    overflow:hidden; text-overflow:ellipsis; text-align:center; box-sizing:border-box;
+}
+.tx-mini-time { font-size: 9px; color: #64748b; white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis; text-align:right; }
+.tx-mini-row2 { display:flex; align-items:center; gap:5px; }
+.tx-mini-status {
+    font-size: 9.5px; font-weight: 700;
+    padding: 1px 6px; border-radius: 4px;
+    white-space: nowrap; flex-shrink: 0; border: 1px solid;
+}
+.tx-mini-status-fail { background:#fee2e2; color:#dc2626; border-color:#ef4444; }
+.tx-mini-status-ok   { background:#f0fdf4; color:#16a34a; border-color:#22c55e; }
+.tx-mini-notes {
+    font-size: 10.5px;
+    color: #dc2626;    /* dark red — clearly readable on light pink background */
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    flex:1; min-width:0;
+}
+.tx-mini-notes.empty { color: #94a3b8; font-style:italic; }
+
+/* ── WVS MINI-CARDS (light theme) ──────────────────────────────────────────── */
+.wvs-card {
+    border-left: 3px solid #f59e0b;
+    padding: 7px 8px;
+    margin-bottom: 0;
+    border-bottom: 1px solid #f4f4f5;
+    border-radius: 0;
+    background: transparent;
+    transition: background .15s;
+}
+.wvs-card:last-child { border-bottom: none; }
+.wvs-summary-grid {
+    display:grid;
+    /* Keep the numeric columns compact so long queue names remain readable. */
+    grid-template-columns:minmax(0, 1fr) 52px 62px;
+    align-items:center;
+    gap:5px;
+    padding:8px 10px;
+    border-bottom:1px solid #e5e7eb;
+    font-size:11px;
+}
+.wvs-summary-head { font-weight:700; color:#475569; background:#f8fafc; }
+.wvs-summary-head span {
+    min-width:0;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    line-height:1.15;
+}
+.wvs-summary-head span:not(:first-child), .wvs-summary-count { text-align:center; }
+.wvs-summary-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; color:#334155; }
+.wvs-summary-count { font-weight:700; border-radius:999px; padding:2px 7px; justify-self:center; }
+.wvs-summary-ready { color:#b45309; background:#fef3c7; }
+.wvs-summary-executing { color:#1d4ed8; background:#dbeafe; }
+.wvs-card:hover { background: rgba(0,0,0,.03); }
+.wvs-card-row1 {
+    display: grid; grid-template-columns: 1fr 90px;
+    align-items:center; column-gap:6px; margin-bottom:3px;
+}
+.wvs-num { font-size:12px; font-weight:700; color:#1e293b; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* Rounded-rectangle badge — matches OPS's ops-status-pill/ops-type-pill shape */
+.wvs-status-badge {
+    font-size: 9.5px; font-weight: 700;
+    padding: 1px 6px; border-radius: 4px; border: 1px solid;
+    white-space: nowrap; flex-shrink: 0; box-sizing: border-box;
+}
+.wvs-card-row2 { margin-bottom:2px; }
+.wvs-name {
+    font-size: 11px;
+    color: #92400e;    /* dark amber — readable on light yellow */
+    display: block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    font-weight: 600;
+}
+.wvs-card-row3 { display:flex; gap:8px; }
+.wvs-ctx, .wvs-ver { font-size:9.5px; color:#78716c; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* ── WORKER MINI-ROWS (light theme) ─────────────────────────────────────────── */
+.wcard-row {
+    display:flex; align-items:center; gap:6px;
+    padding:6px 4px;
+    border-bottom:1px solid #f1f5f9;
+}
+.wcard-row:last-child { border-bottom:none; }
+/* 4-column layout (name/queue/total/pill) so they line up row-to-row; the
+   2-row Cadadmin card below keeps its own flex-column layout. */
+.wcard-row:not(.wcard-cadadmin) {
+    display: grid;
+    grid-template-columns: 1fr 58px 46px 58px;
+    align-items: center;
+    column-gap: 6px;
+}
+/* Queue badge — rounded-rectangle shape matches OPS's ops-type-pill; per-queue
+   color still comes from the inline style set in JS. */
+.ops-type-pill { border-radius: 4px; box-sizing: border-box; }
+.worker-queue-badge {
+    color: var(--worker-queue-color);
+    background: color-mix(in srgb, var(--worker-queue-color) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--worker-queue-color) 25%, transparent);
+}
+.wcard-name  { font-size:11px; font-weight:600; color:#374151; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wcard-total { font-size:10px; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:right; }
+.wcard-pill  { font-size:10px; font-weight:700; padding:1px 6px; border-radius:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center; box-sizing:border-box; }
+.wcard-ok    { background:#f0fdf4; color:#16a34a; }
+.wcard-fail  { background:#fef2f2; color:#dc2626; }
+
+/* Dashboard section — display controlled by showSection() JS via inline style.
+   Initial inline style="display:flex" is set on the HTML element so the
+   [style*="display: flex"] CSS pattern below keeps it visible on load.
+   No display:flex !important here — that would block JS from hiding it. */
+#dashboardSection {
+    flex-direction: column !important;
+    padding: 10px !important;
+    gap: 10px !important;
+    background: transparent !important;
+    height: 100% !important;
+    box-sizing: border-box !important;
+}
+
+.wm-kpi-row {
+    flex-shrink: 0 !important;
+    gap: 10px !important;
+    margin-bottom: 0 !important;
+}
+
+/* Cards grid fills remaining height — footer always visible */
+.wm-cards-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 10px !important;
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    height: auto !important;       /* remove fixed pixel height */
+}
+
+/* Mini card fills its grid cell — matches ops-mini-card */
+.wm-mini-card {
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    background: #ffffff !important;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 10px !important;
+    box-shadow: 0 1px 4px rgba(0,0,0,.05) !important;
+}
+
+/* Card body: flex-grow fills between header and footer */
+.wm-card-body {
+    flex: 1 1 0% !important;
+    overflow-y: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 0 8px !important;
+}
+
+/* Card header — matches ops-mini-header */
+.wm-card-header {
+    flex-shrink: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 10px 12px 8px !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    margin-bottom: 0 !important;
+}
+
+/* Footer always at bottom, never cut */
+.wm-card-footer {
+    flex-shrink: 0 !important;
+    border-top: 1px solid #f0f0f0 !important;
+    background: transparent !important;
+    padding: 5px 12px 6px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    font-size: 10px !important;
+    color: #9ca3af !important;
+}
+
+/* KPI tiles: ensure visible */
+.wm-kpi-tile {
+    background: #ffffff !important;
+    border: 1px solid #e5e7eb !important;
+    box-shadow: none !important;
+    min-height: 90px !important;
+}
+.wm-kpi-fail     .wm-kpi-val { color: #ef4444 !important; }
+.wm-kpi-wvs      .wm-kpi-val { color: #f59e0b !important; }
+.wm-kpi-worker   .wm-kpi-val { color: #3b82f6 !important; }
+.wm-kpi-checkout .wm-kpi-val { color: #0ea5e9 !important; }
+.wm-kpi-label { color: #374151 !important; }
+.wm-kpi-sub   { color: #9ca3af !important; }
+
+/* Kill legacy blocks */
+.collection-status, .collection-title, .collection-value,
+.sync-pills-container, .collection-refresh,
+.dashboard-kpi-row, .sidebar-bottom-strip { display: none !important; }
+
+/* Status pills */
+.status-info { background: #dbeafe; color: #1d4ed8; }
+.status-warn { background: #fff7ed; color: #c2410c; }
+
+/* Section badges */
+.wm-section-badge {
+    display: inline-block; margin-left: 12px; padding: 2px 10px;
+    border-radius: 12px; font-size: 11px; font-weight: 700;
+    vertical-align: middle; background: #fee2e2; color: #dc2626;
+}
+.wm-badge-wvs { background: #fef3c7; color: #d97706; }
+
+/* Alert overlay */
+.wm-alert-overlay {
+    position: fixed; inset: 0; z-index: 9999;
+    background: rgba(0,0,0,.55); display: flex;
+    align-items: center; justify-content: center;
+    backdrop-filter: blur(3px);
+}
+.wm-alert-modal {
+    background: #fff; border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.25);
+    width: min(560px, 92vw); max-height: 80vh;
+    overflow-y: auto; display: flex; flex-direction: column;
+}
+.wm-alert-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 18px 20px 14px; border-bottom: 1px solid #f3f4f6;
+    background: #fef2f2; border-radius: 12px 12px 0 0;
+}
+.wm-alert-icon  { font-size: 22px; }
+.wm-alert-title { font-size: 15px; font-weight: 700; color: #1f2937; flex: 1; }
+.wm-alert-close { background: none; border: none; font-size: 18px; cursor: pointer; color: #6b7280; padding: 2px 6px; border-radius: 4px; }
+.wm-alert-close:hover { background: #fee2e2; color: #dc2626; }
+.wm-alert-body  { padding: 20px; flex: 1; }
+.wm-alert-intro { margin: 0 0 14px; font-size: 13px; color: #374151; }
+.wm-alert-worker-list { display: flex; flex-direction: column; gap: 8px; }
+.wm-alert-worker-row  {
+    background: #fef2f2; border: 1px solid #fecaca;
+    border-radius: 8px; padding: 10px 14px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.wm-alert-worker-name   { font-size: 12px; font-weight: 700; color: #1f2937; flex: 1; min-width: 140px; font-family: monospace; }
+.wm-alert-worker-identity { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; flex-wrap: wrap; }
+.wm-alert-worker-identity .wm-alert-worker-name { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.wm-alert-worker-type {
+    flex: 0 0 auto; padding: 2px 7px; border-radius: 999px;
+    font-size: 9px; font-weight: 800; line-height: 1.3; letter-spacing: .03em;
+    color: #374151; background: #f3f4f6; border: 1px solid #d1d5db;
+    text-transform: uppercase;
+}
+.wm-alert-worker-type-atb   { color: #6d28d9; background: #f5f3ff; border-color: #c4b5fd; }
+.wm-alert-worker-type-catia { color: #b45309; background: #fffbeb; border-color: #fcd34d; }
+.wm-alert-worker-type-creo  { color: #1d4ed8; background: #eff6ff; border-color: #93c5fd; }
+.wm-alert-worker-type-twx   { color: #0f766e; background: #f0fdfa; border-color: #5eead4; }
+.wm-alert-worker-pct    { font-size: 12px; font-weight: 700; color: #dc2626; }
+.wm-alert-worker-detail { font-size: 11px; color: #6b7280; }
+.wm-alert-stat-row  { display: flex; align-items: baseline; gap: 10px; background: #fef9c3; border: 1px solid #fde047; border-radius: 8px; padding: 12px 16px; margin: 10px 0; }
+.wm-alert-stat-num  { font-size: 32px; font-weight: 800; color: #d97706; }
+.wm-alert-stat-lbl  { font-size: 13px; color: #92400e; font-weight: 600; }
+.wm-alert-action { margin: 16px 0 0; font-size: 12px; color: #6b7280; }
+.wm-alert-footer { padding: 14px 20px; border-top: 1px solid #f3f4f6; display: flex; justify-content: flex-end; }
+.wm-alert-dismiss { padding: 8px 20px; background: #dc2626; color: #fff; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.wm-alert-dismiss:hover { background: #b91c1c; }
+
+/* Worker table alert row */
+.wm-row-alert     { background: #fff7f7 !important; }
+.wcard-row-alert  { border-left: 3px solid #ef4444 !important; padding-left: 6px; }
+.wcard-warn       { background: #fff7ed; color: #c2410c; }
+
+/* ── CADADMIN 2-ROW CARD ─────────────────────────────────────────────────────── */
+.wcard-cadadmin {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 5px 4px;
+}
+/* Explicit grid-column per element (not DOM order) — the version badge is
+   conditionally rendered, so relying on child order would misalign rows
+   where it's absent. */
+.wcard-line1 {
+    display: grid;
+    grid-template-columns: 92px 40px 1fr 64px;
+    align-items: center;
+    column-gap: 5px;
+    width: 100%;
+    overflow: hidden;
+}
+.wcard-line2 {
+    padding-left: 1px;
+    width: 100%;
+    overflow: hidden;
+}
+.wcard-num {
+    grid-column: 1;
+    font-size: 10px;
+    font-weight: 700;
+    color: #1d4ed8;
+    font-family: monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.wcard-ver {
+    grid-column: 2;
+    font-size: 9px;
+    color: #6b7280;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.wcard-ctx {
+    grid-column: 3;
+    font-size: 9px;
+    color: #64748b;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.wcard-line1 .wcard-pill { grid-column: 4; }
+.wcard-name-full {
+    font-size: 10px;
+    color: #374151;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: block;
+}
+
+/* Table cards — fills remaining height in the flex-column operations-section */
+.wm-table-card {
+    background: #fff; border-radius: 12px; border: 1px solid #e2e8f0;
+    padding: 20px; box-sizing: border-box; box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    display: flex; flex-direction: column;
+    flex: 1; min-height: 0; overflow: hidden;
+}
+.wm-table-card .table-wrapper {
+    flex: 1; overflow-y: auto; min-height: 0;
+}
+
+/* Ensure inactive sections take no space */
+.operations-section[style*="display:none"],
+.operations-section[style*="display: none"] {
+    display: none !important; height: 0 !important;
+    overflow: hidden !important; margin: 0 !important; padding: 0 !important;
+}
+
+/* stale banner */
+.wm-stale-banner {
+    background: #fef9c3; border: 1px solid #fde047;
+    border-radius: 6px; padding: 8px 10px;
+    font-size: 11px; color: #92400e;
+    margin-bottom: 8px; line-height: 1.5;
+}
+
+/* ── APP-SWITCHER BUTTON — match OPS style ────────────────────────────────
+   Replaces the purple icon with the same gear-spin blue button as OPS.        */
+
+.wm-switcher {
+    flex: 0 0 auto !important;
+    width: fit-content !important;
+    margin-left: auto !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    height: 30px !important;
+    padding: 0 10px !important;
+    background: linear-gradient(135deg, #1e3a5f, #1a2e4a) !important;
+    color: #93c5fd !important;
+    border: 1px solid #2563eb !important;
+    border-radius: 7px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    text-decoration: none !important;
+    white-space: nowrap !important;
+    transition: background 0.2s, color 0.2s !important;
+}
+
+.app-switcher-icon:hover {
+    background: linear-gradient(135deg, #1d4ed8 0%, #1e3a5f 100%);
+    border-color: #60a5fa;
+    color: #fff;
+    box-shadow: 0 0 10px rgba(37,99,235,0.4);
+    transform: translateY(-1px);
+}
+
+/* Spinning gear icon inside the switcher */
+.wm-switcher-gear {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    animation: wm-gear-spin 8s linear infinite;
+}
+.app-switcher-icon:hover .wm-switcher-gear {
+    animation-duration: 1.5s;
+}
+@keyframes wm-gear-spin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+
+/* ── KPI TILES — match OPS ops-kpi-tile exactly ────────────────────────────
+   Same border-radius, padding, min-height, and centered flex layout.           */
+.wm-kpi-tile {
+    background: #fff !important;
+    border-radius: 10px !important;
+    border: 1px solid #e5e7eb !important;
+    padding: 12px 14px !important;
+    min-height: 90px !important;
+    box-shadow: none !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 2px !important;
+}
+.wm-kpi-tile::before {
+    content: none !important;  /* remove top colour strip */
+}
+
+/* ── Left-border accents (4 px, same palette as OPS) */
+.wm-kpi-fail     { border-left: 4px solid #ef4444 !important; }
+.wm-kpi-wvs      { border-left: 4px solid #f59e0b !important; }
+.wm-kpi-worker   { border-left: 4px solid #3b82f6 !important; }
+.wm-kpi-checkout { border-left: 4px solid #0ea5e9 !important; }
+
+/* ── Dashboard tab — per-tile close control (same pattern as OPS) ── */
+.ops-widget-close {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    font-size: 11px;
+    line-height: 1;
+    padding: 2px 4px;
+    border-radius: 4px;
+    opacity: 0;
+    cursor: pointer;
+    color: #9ca3af;
+    transition: opacity 0.12s;
+}
+.wm-kpi-tile:hover .ops-widget-close { opacity: 1; }
+.ops-widget-close:hover { background: rgba(0,0,0,0.08); color: #374151; }
+
+/* Per-type mini card accent border-left */
+.wm-mini-fail     { border-left: 4px solid #ef4444 !important; }
+.wm-mini-wvs      { border-left: 4px solid #f59e0b !important; }
+.wm-mini-worker   { border-left: 4px solid #3b82f6 !important; }
+.wm-mini-checkout { border-left: 4px solid #0ea5e9 !important; }
+
+.wm-kpi-icon  { font-size: 20px; margin-bottom: 2px; }
+.wm-kpi-val   { font-size: 28px; font-weight: 800; line-height: 1; }
+.wm-kpi-label { font-size: 12px; font-weight: 600; color: #374151; }
+.wm-kpi-sub   { font-size: 10.5px; color: #9ca3af; margin-top: 2px; }
+
+/* =============================================================================
+   WM FINAL UNIFIED OVERHAUL
+   ============================================================================= */
+
+/* Section containers — same padding as OPS (16px) */
+.operations-section {
+    padding: 16px !important;
+    gap: 10px !important;
+    display: none !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    box-sizing: border-box !important;
+}
+.operations-section[style*="display:flex"],
+.operations-section[style*="display: flex"] {
+    display: flex !important;
+    animation: sectionFadeIn 0.22s ease;
+}
+@keyframes sectionFadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Table cards — inner padding */
+.wm-table-card {
+    padding: 14px 14px !important;
+    margin: 0 !important;
+    border-radius: 10px !important;
+}
+
+/* ── 10. Run Now and Collect Stats toolbar buttons ─────────────────────────── */
+.wm-run-btn {
+    background: linear-gradient(135deg, #16a34a, #15803d) !important;
+    color: #fff !important;
+    border-color: #15803d !important;
+}
+.wm-run-btn:hover { opacity: 0.9 !important; }
+.wm-collect-btn {
+    background: linear-gradient(135deg, #1e3a5f, #1a2e4a) !important;
+    color: #93c5fd !important;
+    border-color: #2563eb !important;
+}
+.wm-collect-btn:hover { opacity: 0.9 !important; }
+
+/* ── Snapshot buttons (Refresh/Run/Collect) ─────────────────────────────── */
+.snapshot-btn {
+    flex-shrink: 0 !important;
+    height: 32px !important;
+    padding: 0 10px !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    border-radius: 8px !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+}
+
+/* ── Nav tab group — fills remaining space, shrinks */
+.wm-nav-tabs-group {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    overflow: hidden !important;
+}
+.wm-nav-tabs-group .tracker-btn {
+    flex: 0 1 auto !important;
+    min-width: 60px !important;
+    max-width: 100px !important;
+    font-size: 11px !important;
+    padding: 0 6px !important;
+    height: 30px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+/* ── Operations-section fill — no extra whitespace ─────────────────────── */
+.operations-section.active-section {
+    flex: 1 !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+}
+/* ── Worker number + queue badge in single cell ─────────────────────────── */
+.wk-num {
+    font-weight: 700;
+    font-size: 13px;
+    color: #1e293b;
+    display: inline-block;
+    margin-right: 6px;
+}
+.wk-q-badge {
+    font-size: 9px !important;
+    padding: 1px 6px !important;
+    vertical-align: middle;
+}
+/* Worker mini-card: flex row, name + badge left, stats right */
+.wcard-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border-bottom: 1px solid #f0f0f0;
+    flex-wrap: nowrap;
+    overflow: hidden;
+}
+.wcard-name {
+    font-weight: 700;
+    font-size: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.wcard-total {
+    font-size: 11px;
+    color: #6b7280;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* ── Worker section 3-zone layout ──────────────────────────────────────────── */
+/* Zone 1: title + back btn side by side, no KPI chips here */
+.wm-title-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px 6px;
+    border-bottom: none;
+    flex-shrink: 0;
+}
+.wm-title-strip .section-title {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    font-size: 14px;
+    font-weight: 700;
+    color: #111;
+}
+/* Zone 2: KPI chips centred */
+.wm-kpi-strip {
+    display: flex;
+    justify-content: center;
+    padding: 4px 14px 8px;
+    border-bottom: 1px solid #f1f5f9;
+    flex-shrink: 0;
+}
+.wm-kpi-strip .ops-section-kpi-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+}
+/* Alert banner above the card — no extra horizontal margin (section padding handles it) */
+#workerSection .wm-section-badge {
+    margin: 0;
+    flex-shrink: 0;
+}
+
+/* ── Worker cell: name + badge side by side ───────────────────────────────── */
+.wk-cell {
+    display: flex !important;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    padding: 4px 8px !important;
+}
+.wk-num {
+    font-weight: 700;
+    font-size: 12px;
+    color: #1e293b;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.wk-q-badge {
+    display: inline-block;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 9px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* ── Compact worker table rows — show all 28 without scroll ──────────────── */
+.worker-statistics-grid {
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.35fr);
+    gap: 12px;
+    flex: 1;
+    min-height: 0;
+    padding-top: 10px;
+}
+.worker-statistics-card {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    background: #fff;
+}
+.worker-statistics-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+    padding: 8px 12px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+}
+.worker-statistics-card-header h3 { margin: 0; color: #1e293b; font-size: 13px; line-height: 1.3; }
+.worker-statistics-card-header span { color: #64748b; font-size: 10px; }
+.worker-statistics-card-header .worker-statistics-count {
+    min-width: 26px;
+    padding: 3px 7px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #334155;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+}
+.worker-statistics-scroll { flex: 1; min-height: 0; overflow: auto; margin: 0; }
+.worker-statistics-scroll .ops-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+}
+.worker-statistics-scroll thead th { position: sticky; top: 0; z-index: 2; }
+.worker-statistics-scroll .ops-table th,
+.worker-statistics-scroll .ops-table td {
+    overflow: visible;
+    text-overflow: clip;
+}
+#authoringApplicationStatsTable th { padding: 9px 4px; font-size: 10.5px; }
+#authoringApplicationStatsTable th:first-child { width: 34%; }
+#authoringApplicationStatsTable th:nth-child(2) { width: 13%; }
+#authoringApplicationStatsTable th:nth-child(3),
+#authoringApplicationStatsTable th:nth-child(4),
+#authoringApplicationStatsTable th:nth-child(5) { width: 12%; }
+#authoringApplicationStatsTable th:nth-child(6) { width: 17%; }
+#authoringApplicationStatsTable tbody td { padding: 7px 4px; text-align: center; white-space: nowrap; font-size: 10.5px; }
+#authoringApplicationStatsTable tbody td:first-child,
+#authoringApplicationStatsTable thead th:first-child { padding-left: 10px; }
+#authoringApplicationStatsTable thead th:first-child { text-align: center; }
+#authoringApplicationStatsTable tbody td:first-child {
+    padding-left: 14px;
+    white-space: normal;
+    text-align: left !important;
+    vertical-align: middle;
+}
+.authoring-app-name {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 7px;
+    box-sizing: border-box;
+    color: #1e293b;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: left;
+}
+.authoring-app-name i {
+    display: block;
+    width: 8px;
+    height: 8px;
+    flex: 0 0 8px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--app-color) !important;
+    box-shadow: inset 0 0 0 5px var(--app-color);
+}
+.worker-statistics-empty { padding: 24px !important; color: #94a3b8; text-align: center !important; }
+@media (max-width: 1000px) {
+    .worker-statistics-grid { grid-template-columns: 1fr; }
+    .worker-statistics-card { min-height: 260px; }
+}
+
+#workerStatsTable {
+    font-size: 10.5px;
+}
+#workerStatsTable thead th {
+    padding: 10px 3px;
+    font-size: 10.5px;
+    white-space: nowrap;
+    text-align: center;
+}
+#workerStatsTable thead th:first-child {
+    text-align: left;
+}
+#workerStatsTable tbody td {
+    padding: 3px 4px;
+    line-height: 1.3;
+    text-align: center;
+    vertical-align: middle;
+}
+#workerStatsTable tbody td:first-child {
+    text-align: left;
+}
+#workerStatsTable tbody .status-pill {
+    font-size: 10px;
+    padding: 1px 6px;
+}
+/* First column wider, others auto */
+#workerStatsTable colgroup col:first-child { width: 31%; }
+#workerStatsTable colgroup col:not(:first-child) { width: 11.5%; }
+#workerStatsTable .wk-cell { overflow: visible; padding: 4px 6px 4px 12px !important; }
+#workerStatsTable .wk-num {
+    width: 48px;
+    min-width: 48px;
+    font-size: 11px;
+}
+#workerStatsTable .wk-q-badge { font-size: 8px; padding: 1px 4px; }
+
+/* ── WVS Queue table — center all columns, first column left ──────────────── */
+#wvsQueueTable thead th {
+    text-align: center;
+    vertical-align: middle;
+}
+#wvsQueueTable,
+#cadadminCheckoutTable {
+    table-layout: fixed;
+}
+#wvsQueueTable tbody td,
+#cadadminCheckoutTable tbody td {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#wvsQueueTable thead th:nth-child(2) {
+    text-align: left;
+}
+#wvsQueueTable tbody td {
+    text-align: center;
+    vertical-align: middle;
+}
+#wvsQueueTable tbody td:nth-child(2) {
+    text-align: left;
+}
+#wvsQueueTable .wvs-queue-ready {
+    color: #d97706;
+    font-weight: 700;
+}
+#wvsQueueTable .wvs-queue-executing {
+    color: #2563eb;
+    font-weight: 700;
+}
+#cadadminCheckoutTable tbody td:first-child {
+    white-space: nowrap;
+}
+
+/* ── Transactions / Failure table — center all columns, text cols left ─────── */
+#transactionsTable {
+    table-layout: fixed;
+}
+#transactionsTable thead th {
+    text-align: center;
+    vertical-align: middle;
+}
+#transactionsTable thead th:first-child,
+#transactionsTable thead th:nth-child(4),
+#transactionsTable thead th:nth-child(6),
+#transactionsTable thead th:last-child {
+    text-align: left;
+}
+#transactionsTable tbody td {
+    text-align: center;
+    vertical-align: middle;
+}
+#transactionsTable tbody td:first-child,
+#transactionsTable tbody td:nth-child(4),
+#transactionsTable tbody td:nth-child(6),
+#transactionsTable tbody td:last-child {
+    text-align: left;
+}
+#transactionsTable tbody td:first-child,
+#transactionsTable tbody td:first-child .tx-code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    overflow: hidden;
+    text-overflow: clip;
+}
+#transactionsTable th:nth-child(6),
+#transactionsTable td:nth-child(6) {
+    white-space: normal;
+    overflow: hidden;
+    text-overflow: clip;
+}
+#transactionsTable td:nth-child(6) .tx-object-link {
+    display: inline-block;
+    width: auto;
+    max-width: none;
+    overflow: visible;
+    white-space: nowrap;
+    text-overflow: clip;
+}
+.tx-object-separator {
+    color: #64748b;
+    white-space: pre;
+}
+#transactionsTable th:nth-child(8),
+#transactionsTable td:nth-child(8) {
+    width: 3%;
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+}
+
+/* =============================================================================
+   SHARED OPS CLASSES — required by WM JS/HTML but defined only in OPS CSS.
+   Copied here so WM renders KPI chips and section title rows correctly.
+   ============================================================================= */
+
+/* KPI chip pill (failure / WVS / worker section headers) */
+.ops-kpi-chip {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3px 12px;
+    border: 2px solid currentColor;
+    border-radius: 7px;
+    line-height: 1.2;
+    background: #fff;
+    min-width: 60px;
+    cursor: pointer;
+    transition: background-color .15s, box-shadow .15s, transform .15s;
+}
+.ops-kpi-chip:hover { background: color-mix(in srgb, currentColor 8%, #fff); transform: translateY(-1px); }
+.ops-kpi-chip.active { background: color-mix(in srgb, currentColor 14%, #fff); box-shadow: 0 0 0 1px currentColor; }
+.ops-kpi-chip-val { font-size: 16px; font-weight: 800; }
+.ops-kpi-chip-lbl { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.8; }
+.ops-kpi-chip-total { font-weight: 800 !important; border-width: 2px !important; }
+
+/* Section title row: title (left) | KPI chips (center) | Back btn (right) */
+.ops-section-title-row {
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: 10px 14px 8px;
+    border-bottom: 1px solid #f1f5f9;
+}
+.ops-section-title-row .section-title {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    font-size: 14px;
+    font-weight: 700;
+    color: #111;
+    white-space: nowrap;
+    justify-self: start;
+}
+.ops-section-title-row .ops-section-kpi-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    justify-self: center;
+}
+.ops-section-title-row .ops-section-back-btn {
+    justify-self: end;
+}
+
+/* Back / Dashboard button */
+.ops-section-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 12px;
+    background: #ffffff;
+    color: #374151;
+    border: 1px solid #d1d5db;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.ops-section-back-btn::before { content: "←"; font-size: 13px; line-height: 1; margin-right: 2px; }
+.ops-section-back-btn:hover {
+    background: #f3f4f6;
+    border-color: #9ca3af;
+    color: #111827;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   WM TOOLBAR / TAB BUTTONS  (moved from inline <style>)
+   ══════════════════════════════════════════════════════════════ */
+.wm-toolbar-btn {
+    height:30px; padding:0 14px;
+    border:1px solid #c8c6c4; border-radius:3px;
+    background:#fff; color:#242424;
+    font-size:12px; font-weight:500;
+    display:inline-flex; align-items:center; gap:5px;
+    cursor:pointer; white-space:nowrap; flex-shrink:0;
+    transition:background 0.15s; text-decoration:none;
+}
+.wm-toolbar-btn:hover { background:#f3f2f1; }
+.wm-toolbar-btn.wm-disabled,
+.panel-btn.wm-disabled { opacity:.5; cursor:not-allowed; pointer-events:none; }
+.wm-toolbar-btn.accent { background:#0f6cbd; border-color:#0f6cbd; color:#fff; }
+.wm-toolbar-btn.accent:hover { background:#115ea3; }
+.wm-toolbar-btn.green  { background:#107c10; border-color:#107c10; color:#fff; }
+.wm-toolbar-btn.green:hover  { background:#0a5e0a; }
+.wm-tab-group {
+    display:flex; gap:2px; background:#f3f2f1; flex:1 1 auto; min-width:0;
+    border:1px solid #e1dfdd; border-radius:3px; padding:2px;
+}
+.wm-tab {
+    height:26px; padding:0 11px; border:none; border-radius:2px;
+    background:transparent; color:#424242; font-size:12px; font-weight:500;
+    cursor:pointer; white-space:nowrap; transition:background 0.15s;
+    min-width:0; max-width:170px; overflow:hidden; text-overflow:ellipsis;
+}
+.wm-tab:hover { background:#edebe9; }
+.wm-tab.active { background:#fff; color:#0f6cbd; font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.1); }
+.sub-toolbar-left { flex:1 1 auto; min-width:0; }
+.sub-toolbar-right { flex:0 0 auto; }
+
+/* ── Dark mode overrides ── */
+[data-theme="dark"] .wm-toolbar-btn:not(.accent):not(.green) {
+    background:#2a2a2a !important; border-color:#404040 !important; color:#d8d8d8 !important;
+}
+[data-theme="dark"] .wm-toolbar-btn:not(.accent):not(.green):hover { background:#333 !important; }
+[data-theme="dark"] .wm-tab-group { background:#1e1e1e !important; border-color:#3a3a3a !important; }
+[data-theme="dark"] .wm-tab { color:#b8b8b8 !important; }
+[data-theme="dark"] .wm-tab:hover { background:#2a2a2a !important; }
+[data-theme="dark"] .wm-tab.active { background:#2d2d2d !important; color:#6cb4e4 !important; box-shadow:0 1px 3px rgba(0,0,0,.4) !important; }
+[data-theme="dark"] .wm-toolbar-btn.accent { background:#1a5276 !important; border-color:#2e86c1 !important; }
+[data-theme="dark"] .wm-toolbar-btn.green  { background:#1a6b1a !important; border-color:#239b23 !important; }
+[data-theme="dark"] .tracker-btn:not(.active):not(.wm-run-btn):not(.wm-collect-btn),
+[data-theme="dark"] .snapshot-btn:not(.wm-run-btn):not(.wm-collect-btn) {
+    background:#2a2a2a !important; border-color:#404040 !important; color:#d8d8d8 !important;
+}
+[data-theme="dark"] .tracker-btn:hover:not(.active),
+[data-theme="dark"] .snapshot-btn:hover:not(.wm-run-btn) { background:#333 !important; }
+[data-theme="dark"] .monitoring-dashboard { background:#1a1a1a !important; }
+[data-theme="dark"] .monitoring-card,
+[data-theme="dark"] .wm-kpi-tile,
+[data-theme="dark"] .wm-mini-card,
+[data-theme="dark"] .wm-table-card {
+    background:#242424 !important; border-color:#3a3a3a !important; color:#c0c0c0 !important;
+}
+[data-theme="dark"] .monitoring-card-title,
+[data-theme="dark"] .wm-card-title,
+[data-theme="dark"] .wm-kpi-label { color:#d8d8d8 !important; }
+[data-theme="dark"] .monitoring-card-header,
+[data-theme="dark"] .wm-card-header { border-bottom-color:#3a3a3a !important; }
+[data-theme="dark"] .wm-card-footer { background:#1e1e1e !important; border-top-color:#3a3a3a !important; }
+[data-theme="dark"] .wm-card-body::-webkit-scrollbar-thumb { background:#444 !important; }
+[data-theme="dark"] .wm-stale-banner { background:#2a2510 !important; border-color:#4a4020 !important; color:#d4b896 !important; }
+[data-theme="dark"] .filter-param-card { background:#242424 !important; border-color:#3a3a3a !important; }
+[data-theme="dark"] .filter-param-row { border-bottom-color:#3a3a3a !important; }
+[data-theme="dark"] .filter-param-lbl { color:#909090 !important; }
+[data-theme="dark"] .filter-param-val { color:#d0d0d0 !important; }
+[data-theme="dark"] .ops-section-back-btn {
+    background:#2a2a2a !important; border-color:#404040 !important; color:#c0c0c0 !important;
+}
+[data-theme="dark"] .ops-section-back-btn:hover { background:#333 !important; }
+[data-theme="dark"] .ops-kpi-chip { background:#242424 !important; }
+[data-theme="dark"] .ops-kpi-chip.active {
+    background: color-mix(in srgb, currentColor 20%, #242424) !important;
+}
+[data-theme="dark"] .authoring-app-name i {
+    background: var(--app-color) !important;
+    border: 0 !important;
+    box-shadow: inset 0 0 0 5px var(--app-color), 0 0 0 1px rgba(255,255,255,.22), 0 0 5px color-mix(in srgb, var(--app-color) 65%, transparent) !important;
+}
+[data-theme="dark"] .wm-section-badge { background:#3a1a1a !important; color:#f08080 !important; }
+[data-theme="dark"] .wm-badge-wvs { background:#2a2210 !important; color:#d4a44a !important; }
+/* Re-apply per-type left-border accent on KPI tiles after the general border-color reset */
+[data-theme="dark"] .wm-kpi-fail     { border-left-color: #ef4444 !important; }
+[data-theme="dark"] .wm-kpi-wvs      { border-left-color: #f59e0b !important; }
+[data-theme="dark"] .wm-kpi-worker   { border-left-color: #3b82f6 !important; }
+[data-theme="dark"] .wm-kpi-checkout { border-left-color: #0ea5e9 !important; }
+/* Re-apply per-type left-border accent on mini cards after the general border-color reset */
+[data-theme="dark"] .wm-mini-fail     { border-left-color: #ef4444 !important; }
+[data-theme="dark"] .wm-mini-wvs      { border-left-color: #f59e0b !important; }
+[data-theme="dark"] .wm-mini-worker   { border-left-color: #3b82f6 !important; }
+[data-theme="dark"] .wm-mini-checkout { border-left-color: #0ea5e9 !important; }
+/* Dark mode KPI value colors */
+[data-theme="dark"] .wm-kpi-fail     .wm-kpi-val { color: #ef4444 !important; }
+[data-theme="dark"] .wm-kpi-wvs      .wm-kpi-val { color: #f59e0b !important; }
+[data-theme="dark"] .wm-kpi-worker   .wm-kpi-val { color: #3b82f6 !important; }
+[data-theme="dark"] .wm-kpi-checkout .wm-kpi-val { color: #0ea5e9 !important; }
+[data-theme="dark"] .wm-kpi-label { color: #d0d0d0 !important; }
+[data-theme="dark"] .wm-kpi-sub   { color: #a3a3a3 !important; }
+/* Dark mode mini card items — failure transactions */
+[data-theme="dark"] .tx-mini-card         { background: transparent !important; border-bottom-color: #2e2e2e !important; }
+[data-theme="dark"] .tx-mini-card:hover   { background: rgba(255,255,255,.04) !important; }
+[data-theme="dark"] .tx-mini-obj          { color: #e0e0e0 !important; }
+[data-theme="dark"] .tx-mini-time         { color: #a3a3a3 !important; }
+[data-theme="dark"] .tx-mini-target       { background: #1a3a6a !important; color: #7eb8e6 !important; }
+[data-theme="dark"] .tx-mini-status-fail  { background: #3a1010 !important; color: #f08080 !important; border-color: #803030 !important; }
+[data-theme="dark"] .tx-mini-status-ok    { background: #0e2a14 !important; color: #6ee7a0 !important; border-color: #206830 !important; }
+[data-theme="dark"] .tx-mini-notes        { color: #f08080 !important; }
+[data-theme="dark"] .tx-mini-notes.empty  { color: #a3a3a3 !important; }
+/* Dark mode mini card items — WVS queue */
+[data-theme="dark"] .wvs-card             { background: transparent !important; border-bottom-color: #2e2e2e !important; }
+[data-theme="dark"] .wvs-card:hover       { background: rgba(255,255,255,.04) !important; }
+[data-theme="dark"] .wvs-num              { color: #e0e0e0 !important; }
+[data-theme="dark"] .wvs-name             { color: #d4a84a !important; }
+[data-theme="dark"] .wvs-ctx, [data-theme="dark"] .wvs-ver { color: #a3a3a3 !important; }
+[data-theme="dark"] .wvs-summary-head {
+    background: #202020 !important;
+    color: #a3b8d4 !important;
+}
+[data-theme="dark"] .wvs-summary-grid:not(.wvs-summary-head) {
+    border-bottom-color: #4a4a4a !important;
+}
+[data-theme="dark"] .wvs-summary-name { color: #d8d8d8 !important; }
+/* Dark mode mini card items — worker stats rows */
+[data-theme="dark"] .wcard-row            { border-bottom-color: #2a2a2a !important; }
+[data-theme="dark"] .wcard-row-alert      { background: #2a1010 !important; border-left-color: #ef4444 !important; }
+[data-theme="dark"] .wm-mini-worker .wcard-name { color: #f1f5f9 !important; }
+[data-theme="dark"] .wm-mini-worker .wcard-total { color: #cbd5e1 !important; }
+[data-theme="dark"] .wm-kpi-worker .wm-kpi-sub { color: #cbd5e1 !important; }
+[data-theme="dark"] #workerSection .worker-queue-badge,
+[data-theme="dark"] .wm-mini-worker .worker-queue-badge {
+    color: color-mix(in srgb, var(--worker-queue-color) 68%, white) !important;
+    background: color-mix(in srgb, var(--worker-queue-color) 22%, #242424) !important;
+    border-color: color-mix(in srgb, var(--worker-queue-color) 72%, white) !important;
+    font-weight: 700 !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05);
+}
+[data-theme="dark"] #workerSection .wm-title-strip .section-title {
+    color: #f1f5f9 !important;
+}
+[data-theme="dark"] #workerKpiBar .ops-kpi-chip-total {
+    color: #cbd5e1 !important;
+    border-color: #64748b !important;
+}
+[data-theme="dark"] #workerSection .worker-statistics-card {
+    background: #1f1f1f !important;
+    border-color: #4b5563 !important;
+}
+[data-theme="dark"] #workerSection .worker-statistics-card-header {
+    background: #242424 !important;
+    border-bottom-color: #4b5563 !important;
+}
+[data-theme="dark"] #workerSection .worker-statistics-card-header h3 {
+    color: #f1f5f9 !important;
+}
+[data-theme="dark"] #workerSection .worker-statistics-card-header span {
+    color: #cbd5e1 !important;
+}
+[data-theme="dark"] #workerSection .worker-statistics-card-header .worker-statistics-count {
+    background: #374151 !important;
+    color: #f1f5f9 !important;
+}
+[data-theme="dark"] #workerSection .worker-statistics-scroll .ops-table tbody td,
+[data-theme="dark"] #workerSection .authoring-app-name,
+[data-theme="dark"] #workerSection .wk-num {
+    color: #e5e7eb !important;
+}
+[data-theme="dark"] #workerSection .worker-statistics-scroll .ops-table tbody tr {
+    border-bottom-color: #3f3f46 !important;
+}
+[data-theme="dark"] .wcard-ok             { background: #0e2a14 !important; color: #6ee7a0 !important; }
+[data-theme="dark"] .wcard-fail           { background: #2a0e0e !important; color: #f08080 !important; }
+[data-theme="dark"] .wcard-warn           { background: #2a1e08 !important; color: #d4a060 !important; }
+/* Dark mode mini card items — cadadmin checkout */
+[data-theme="dark"] .wcard-cadadmin       { border-bottom-color: #2a2a2a !important; }
+[data-theme="dark"] .wcard-num            { color: #93c5fd !important; }
+[data-theme="dark"] .wcard-ctx            { color: #a3a3a3 !important; }
+[data-theme="dark"] .wcard-ver            { color: #a3a3a3 !important; }
+/* Dark mode empty state */
+[data-theme="dark"] .wm-empty-msg         { color: #a3a3a3 !important; }
+[data-theme="dark"] .wm-empty-msg strong  { color: #d8d8d8 !important; }
+[data-theme="dark"] .wm-card-link         { color: #e08030 !important; }
+[data-theme="dark"] .wm-foot-label,
+[data-theme="dark"] .wcard-cadadmin-details { color: #a3a3a3 !important; }
+
+.wcard-cadadmin-details { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; width: 100%; font-size: 10px; color: #64748b; }
+.wcard-cadadmin-context { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wcard-cadadmin-date { flex: 0 0 auto; margin-left: auto; white-space: nowrap; text-align: right; }
+.wcard-cadadmin .wcard-line1 { grid-template-columns: minmax(0, 1fr) 34px 64px; }
+.wcard-cadadmin .wcard-line1 .wcard-ctx { display: none; }
+.wcard-cadadmin .wcard-line1 .wcard-pill { grid-column: 3; }
+
+/* Dashboard density: remove the inherited content-frame gutter around cards. */
+.page-scroll,
+.scrollable-report-content:has(#dashboardSection) {
+    padding: 0 !important;
+}
+#dashboardSection {
+    padding: 8px !important;
+    gap: 8px !important;
+}
+#dashboardSection .wm-kpi-row,
+#dashboardSection .wm-cards-grid {
+    gap: 8px !important;
+}
+#dashboardSection .wm-dash-page {
+    gap: 8px !important;
+}

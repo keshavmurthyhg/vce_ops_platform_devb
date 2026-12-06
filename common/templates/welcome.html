@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Welcome — {{ brand.product_name }}</title>
+    <link rel="icon" href="{{ url_for('auth.brand_asset', kind='icon') if brand_has_icon else url_for('common_static.static', filename='images/ops-platform-logo.svg') }}">
+    <link rel="stylesheet" href="{{ url_for('common_static.static', filename='css/design-system.css') }}">
+    <style>
+        * { box-sizing: border-box; }
+        html, body { margin: 0; min-height: 100%; font-family: "Segoe UI", system-ui, sans-serif; }
+        body { min-height: 100vh; background: var(--ds-bg-body); color: var(--ds-text-primary); overflow: hidden; }
+        .welcome-shell { min-height: 100vh; display: grid; grid-template-rows: 48px 1fr; }
+        .welcome-bar { display: flex; align-items: center; gap: 9px; padding: 0 18px; background: #1f1f1f; color: #fff; }
+        .welcome-bar img { width: 31px; height: 31px; object-fit: contain; }
+        .welcome-bar strong { font-size: 15px; }
+        .welcome-badge { padding: 2px 7px; border-radius: 9px; background: #1677df; font-size: 10px; font-weight: 700; }
+        .welcome-main { position: relative; display: grid; place-items: center; padding: 32px; isolation: isolate; }
+        .welcome-main::before { content: ""; position: absolute; inset: 7% 5%; z-index: -1; opacity: .18; filter: blur(10px); background: linear-gradient(135deg, transparent 12%, #cfe6fb 12% 30%, transparent 30% 58%, #d8f3ea 58% 72%, transparent 72%); }
+        .welcome-card { width: min(760px, 94vw); text-align: center; }
+        .welcome-logo { width: 156px; height: 156px; object-fit: contain; filter: drop-shadow(0 10px 18px rgba(9,47,79,.14)); }
+        h1 { margin: 18px 0 4px; font-size: clamp(32px, 4vw, 48px); color: var(--ds-text-heading); letter-spacing: -.035em; }
+        h2 { margin: 0; font-size: 24px; font-weight: 400; color: var(--ds-text-secondary); }
+        .welcome-copy { margin: 20px 0 28px; font-size: 17px; color: var(--ds-text-muted); }
+        .welcome-progress { height: 8px; overflow: hidden; background: var(--ds-border); border-radius: 999px; }
+        .welcome-progress span { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #0f6cbd 0 88%, #20a67a 88%); animation: progress 2.35s ease-out forwards; }
+        .welcome-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 28px; color: var(--ds-text-secondary); font-size: 13px; }
+        .welcome-step { display: flex; justify-content: center; align-items: center; gap: 8px; opacity: .42; animation: step-in .25s ease-out forwards; }
+        .welcome-step:nth-child(2) { animation-delay: .65s; } .welcome-step:nth-child(3) { animation-delay: 1.3s; }
+        .welcome-check { display: grid; place-items: center; width: 23px; height: 23px; border-radius: 50%; background: #20a67a; color: #fff; font-weight: 700; }
+        .welcome-skip { display: inline-block; margin-top: 42px; color: var(--ds-accent-text); font-size: 13px; text-decoration: none; }
+        .welcome-skip:hover { text-decoration: underline; }
+        @keyframes progress { to { width: 100%; } } @keyframes step-in { to { opacity: 1; } }
+        [data-theme="dark"], [data-theme="snow"] { color-scheme: dark; }
+        [data-theme="dark"] body, [data-theme="snow"] body { background: #0b1220; color: #f3f6fb; }
+        [data-theme="dark"] h1, [data-theme="snow"] h1 { color: #fff; }
+        [data-theme="dark"] h2, [data-theme="snow"] h2, [data-theme="dark"] .welcome-copy, [data-theme="snow"] .welcome-copy, [data-theme="dark"] .welcome-steps, [data-theme="snow"] .welcome-steps { color: #b8c5d8; }
+        [data-theme="wc"] body { background: #eef1f4; } [data-theme="wc"] .welcome-bar { background: #29344a; }
+        @media (max-width: 650px) { .welcome-steps { grid-template-columns: 1fr; } .welcome-logo { width: 126px; height: 126px; } }
+        @media (prefers-reduced-motion: reduce) { .welcome-progress span { width: 100%; animation: none; } .welcome-step { opacity: 1; animation: none; } }
+    </style>
+    <script>
+        try { const p=JSON.parse(localStorage.getItem('opsPlatformPrefs')||'{}'); let t=p.theme||'light'; if(t==='system')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'; document.documentElement.dataset.theme=t; } catch (_) {}
+    </script>
+</head>
+<body>
+{% macro text_css(s) -%}font-family:'{{ s.font_family }}',sans-serif;color:{{ s.font_color }};font-size:{{ s.font_size }}px;font-weight:{{ 700 if s.bold else 400 }};font-style:{{ 'italic' if s.italic else 'normal' }};text-decoration:{{ 'underline' if s.underline else 'none' }}{%- endmacro %}
+<div class="welcome-shell">
+    <header class="welcome-bar"><img src="{{ url_for('auth.brand_asset', kind='logo') if brand_has_logo else url_for('common_static.static', filename='images/ops-platform-logo.svg') }}" alt=""><strong>{{ brand.product_name }}</strong><span class="welcome-badge">{{ brand.client_label }}</span></header>
+    <main class="welcome-main"><section class="welcome-card" aria-live="polite">
+        <img class="welcome-logo" src="{{ url_for('auth.brand_asset', kind='logo') if brand_has_logo else url_for('common_static.static', filename='images/ops-platform-logo.svg') }}" alt="{{ brand.product_name }}">
+        <h1 id="timeGreeting">Welcome, {{ display_name }}</h1><h2 style="{{ text_css(brand.text_styles.welcome_title) }}">{{ brand.welcome_title }}</h2>
+        <p class="welcome-copy" style="{{ text_css(brand.text_styles.welcome_note) }}">{{ brand.welcome_note }}</p>
+        <div class="welcome-progress" role="progressbar" aria-label="Preparing workspace"><span></span></div>
+        <div class="welcome-steps"><div class="welcome-step"><span class="welcome-check">✓</span>Loading your preferences</div><div class="welcome-step"><span class="welcome-check">✓</span>Checking system health</div><div class="welcome-step"><span class="welcome-check">✓</span>Preparing Quick Launch</div></div>
+        <a class="welcome-skip" href="{{ next_url }}">Skip to workspace</a>
+    </section></main>
+</div>
+<script>
+const h=new Date().getHours(), g=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+document.getElementById('timeGreeting').textContent=`${g}, {{ display_name|e }}`;
+window.setTimeout(()=>window.location.replace({{ next_url|tojson }}),2600);
+</script>
+</body>
+</html>

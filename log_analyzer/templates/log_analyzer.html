@@ -1,0 +1,230 @@
+{% extends "main.html" %}
+{% block page_title %}Log Analyzer — OPS Platform{% endblock %}
+{% block module_name %}Log Analyzer{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('log_analyzer.static', filename='log_analyzer.css') }}">
+{% endblock %}
+
+{% block rail_icons %}
+<button class="rail-btn" id="railLAFile" title="Open Files"
+        onclick="openFlyPanel('panel-la-file', this, 'Open Files')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railLAFilter" title="Filter & Search"
+        onclick="openFlyPanel('panel-la-filter', this, 'Filter & Search')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railLASummary" title="Error Summary"
+        onclick="openFlyPanel('panel-la-summary', this, 'Error Summary')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+    </svg>
+</button>
+{% endblock %}
+
+{% block fly_panel %}
+{# FILE PANEL #}
+<div id="panel-la-file" class="panel-section">
+    <div class="panel-heading">Open Log File(s)</div>
+    <div class="la-local-badge" style="font-size:10px;background:#e8f0fb;color:#0f6cbd;padding:4px 8px;border-radius:3px;margin-bottom:8px;font-weight:600">
+        ⚡ Parsed entirely in browser — no upload
+    </div>
+    <div class="la-drop-zone" id="dropZone"
+         onclick="document.getElementById('fileInput').click()"
+         ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)"
+         style="border:2px dashed #c8c6c4;border-radius:4px;padding:16px;text-align:center;cursor:pointer;background:#f9f9f9;transition:border-color 0.15s">
+        <div class="la-drop-icon" style="font-size:24px;margin-bottom:4px">📋</div>
+        <div class="la-drop-label" style="font-size:12px;font-weight:600;color:#242424">Click or drag log file(s) here</div>
+        <div class="la-drop-hint" style="font-size:11px;color:#616161;margin-top:3px">MethodServer-*.log or any Windchill log4j file</div>
+    </div>
+    <input type="file" id="fileInput" multiple hidden onchange="handleFileSelect(this.files)">
+
+    <div class="la-meta-box" id="fileMetaBox" style="display:none;margin-top:10px">
+        <div class="la-meta-row" style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px">
+            <span class="la-meta-label" style="color:#616161;font-weight:600">File(s)</span>
+            <span class="la-meta-val" id="metaFiles" style="text-align:right;word-break:break-word;color:#242424">—</span>
+        </div>
+        <div class="la-meta-row" style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px">
+            <span class="la-meta-label" style="color:#616161;font-weight:600">Total size</span>
+            <span class="la-meta-val" id="metaSize" style="color:#242424">—</span>
+        </div>
+        <div class="la-meta-row" style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px">
+            <span class="la-meta-label" style="color:#616161;font-weight:600">Log entries</span>
+            <span class="la-meta-val" id="metaEntries" style="color:#242424">—</span>
+        </div>
+        <div class="la-meta-row" style="display:flex;justify-content:space-between;font-size:11px">
+            <span class="la-meta-label" style="color:#616161;font-weight:600">Time range</span>
+            <span class="la-meta-val" id="metaRange" style="color:#242424">—</span>
+        </div>
+    </div>
+
+    <div style="border-top:1px solid #e1dfdd;margin:12px 0 8px"></div>
+    <button class="panel-btn" onclick="clearWorkspace()">Clear</button>
+</div>
+
+{# FILTER PANEL #}
+<div id="panel-la-filter" class="panel-section">
+    <div class="panel-heading">Filter Log Entries</div>
+
+    <label class="panel-label">⏱ Timestamp From</label>
+    <input type="text" id="fTs1" class="panel-input" placeholder="2026-06-25 10:58:00" oninput="applyFilters()">
+
+    <label class="panel-label">⏱ Timestamp To</label>
+    <input type="text" id="fTs2" class="panel-input" placeholder="2026-06-25 11:30:00" oninput="applyFilters()">
+
+    <label class="panel-label">🚦 Level</label>
+    <div class="la-level-pills" id="levelPills" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">
+        <button class="la-level-pill active" data-level="ERROR" onclick="toggleLevel(this)" style="padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;border:1px solid currentColor;cursor:pointer;background:#fde8e8;color:#c4314b">ERROR</button>
+        <button class="la-level-pill active" data-level="WARN"  onclick="toggleLevel(this)" style="padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;border:1px solid currentColor;cursor:pointer;background:#fff8e1;color:#8b6914">WARN</button>
+        <button class="la-level-pill active" data-level="INFO"  onclick="toggleLevel(this)" style="padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;border:1px solid currentColor;cursor:pointer;background:#f0f6ff;color:#0f6cbd">INFO</button>
+        <button class="la-level-pill active" data-level="DEBUG" onclick="toggleLevel(this)" style="padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;border:1px solid currentColor;cursor:pointer;background:#f3f2f1;color:#424242">DEBUG</button>
+        <button class="la-level-pill active" data-level="FATAL" onclick="toggleLevel(this)" style="padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;border:1px solid currentColor;cursor:pointer;background:#f3e5f5;color:#7b1fa2">FATAL</button>
+    </div>
+
+    <label class="panel-label">🧵 Thread contains</label>
+    <input type="text" id="fThread" class="panel-input" placeholder="e.g. exec-103" oninput="applyFilters()">
+
+    <label class="panel-label">📦 Logger / Class</label>
+    <input type="text" id="fLogger" class="panel-input" placeholder="e.g. wt.servlet" oninput="applyFilters()">
+
+    <label class="panel-label">👤 User / Session ID</label>
+    <input type="text" id="fUser" class="panel-input" placeholder="e.g. A546072" oninput="applyFilters()">
+
+    <label class="panel-label">🔎 Message contains</label>
+    <input type="text" id="fMsg" class="panel-input" placeholder="e.g. Exception, NullPointer" oninput="applyFilters()">
+
+    <div class="panel-btn-row" style="margin-top:10px">
+        <button class="panel-btn accent" onclick="applyFilters()">Apply</button>
+        <button class="panel-btn" onclick="clearFilters()">Clear</button>
+    </div>
+    <div class="la-filter-result" id="filterResult" style="font-size:11px;color:#616161;margin-top:6px"></div>
+
+    <div style="border-top:1px solid #e1dfdd;margin:12px 0 8px"></div>
+    <div class="panel-heading">Jump to Timestamp</div>
+    <input type="text" id="jumpTs" class="panel-input" placeholder="2026-06-25 10:58:56" style="margin-bottom:6px">
+    <button class="panel-btn accent" onclick="jumpToTimestamp()">⏩ Jump</button>
+    <div class="la-filter-result" id="jumpResult" style="font-size:11px;color:#616161;margin-top:6px"></div>
+</div>
+
+{# SUMMARY PANEL #}
+<div id="panel-la-summary" class="panel-section">
+    <div class="panel-heading">Error Summary</div>
+    <div class="la-kpi-grid" id="kpiGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px">
+        <div class="la-kpi-box la-kpi-fatal" style="background:#f3e5f5;border:1px solid #ce93d8;border-radius:3px;padding:8px;text-align:center">
+            <strong id="kpiFatal" style="font-size:20px;font-weight:700;color:#7b1fa2;display:block">—</strong>
+            <small style="font-size:10px;color:#616161;text-transform:uppercase;font-weight:600">FATAL</small>
+        </div>
+        <div class="la-kpi-box la-kpi-error" style="background:#fde8e8;border:1px solid #f4b8b8;border-radius:3px;padding:8px;text-align:center">
+            <strong id="kpiError" style="font-size:20px;font-weight:700;color:#c4314b;display:block">—</strong>
+            <small style="font-size:10px;color:#616161;text-transform:uppercase;font-weight:600">ERROR</small>
+        </div>
+        <div class="la-kpi-box la-kpi-warn" style="background:#fff8e1;border:1px solid #f9d55a;border-radius:3px;padding:8px;text-align:center">
+            <strong id="kpiWarn" style="font-size:20px;font-weight:700;color:#8b6914;display:block">—</strong>
+            <small style="font-size:10px;color:#616161;text-transform:uppercase;font-weight:600">WARN</small>
+        </div>
+        <div class="la-kpi-box la-kpi-info" style="background:#f0f6ff;border:1px solid #c7dfff;border-radius:3px;padding:8px;text-align:center">
+            <strong id="kpiInfo" style="font-size:20px;font-weight:700;color:#0f6cbd;display:block">—</strong>
+            <small style="font-size:10px;color:#616161;text-transform:uppercase;font-weight:600">INFO</small>
+        </div>
+    </div>
+    <button class="panel-btn" id="btnMoreDetails" onclick="showSummaryPopup()" style="display:none;margin-top:10px">
+        📋 Top Patterns &amp; Loggers →
+    </button>
+    <div style="border-top:1px solid #e1dfdd;margin:12px 0 8px"></div>
+    <div class="panel-heading">Quick Filter</div>
+    <button class="panel-btn accent" style="margin-bottom:5px" onclick="quickFilter('errors_warns')">ERRORs + WARNs + FATALs</button>
+    <button class="panel-btn" onclick="clearFilters()">Show All</button>
+</div>
+{% endblock %}
+
+{% block module_status %}{% endblock %}
+
+{% block toolbar_left %}
+<input type="text" id="searchInput" class="toolbar-search-input"
+       placeholder="Search log entries…" oninput="quickSearch(this.value)" style="display:none">
+<button class="secondary-btn hidden" id="btnSummary" onclick="downloadSummary()">📄 Summary</button>
+{% endblock %}
+
+{% block toolbar_right %}
+<span id="rowCountBadge" class="gz-count-badge" style="display:none"></span>
+<div class="gz-view-toggle hidden" id="viewToggleGroup">
+    <button class="gz-view-btn active" id="btnViewTable" onclick="setView('table')">Table</button>
+    <button class="gz-view-btn"        id="btnViewRaw"   onclick="setView('raw')">Raw</button>
+</div>
+<a href="/gz-reader/" class="tbar-summary-btn" title="Switch to GZ Reader" style="text-decoration:none">🗜 GZ Reader</a>
+{% endblock %}
+
+{% block content %}
+<div class="la-layout">
+    <div class="la-error-banner hidden" id="errorBanner"></div>
+    <div class="la-reading-overlay" id="readingOverlay" style="display:none">
+        <div class="la-reading-card">
+            <div class="la-reading-icon">📋</div>
+            <div class="la-reading-title">Parsing log file…</div>
+            <div class="la-reading-name" id="readingFileName"></div>
+            <div class="la-reading-stats">
+                <span>Read: <strong id="readingBytes">0 MB</strong></span>
+                <span>Lines: <strong id="readingLines">0</strong></span>
+                <span>Entries: <strong id="readingEntries">0</strong></span>
+                <span>Errors: <strong id="readingErrors">0</strong></span>
+            </div>
+            <div class="la-reading-bar-bg"><div class="la-reading-bar-fill"></div></div>
+            <div class="la-reading-note">Parsed entirely in your browser — no upload needed.</div>
+        </div>
+    </div>
+    <div class="la-empty-state" id="emptyState">
+        <div class="la-empty-icon">📋</div>
+        <div class="la-empty-title">No Log Loaded</div>
+        <div class="la-empty-sub">
+            Drop a Windchill <strong>MethodServer log4j</strong> file into the sidebar.<br>
+            Multiple files can be loaded together and merged by timestamp.
+        </div>
+    </div>
+    <div class="la-virt-wrapper hidden" id="tableView"></div>
+    <div class="la-raw-wrapper hidden" id="rawView">
+        <pre class="la-raw-pre" id="rawPre"></pre>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script src="{{ url_for('log_analyzer.static', filename='log_analyzer.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('railLAFile');
+    if (btn) openFlyPanel('panel-la-file', btn, 'Open Files');
+});
+
+async function loadModuleHelpData() {
+    const idx = document.getElementById("helpModalIndexPane");
+    const cont = document.getElementById("helpModalContentPane");
+    if (!idx || !cont) return;
+    idx.innerHTML = "<div style='font-size:12px;color:#94a3b8;padding:12px;'>Loading…</div>";
+    try {
+        const r = await fetch("/api/help/log-analyzer");
+        const data = await r.json();
+        document.getElementById("helpModuleTitle").innerText = data.module_title;
+        idx.innerHTML = "";
+        data.topics.forEach(topic => {
+            const btn = document.createElement("button");
+            btn.className = "help-index-item";
+            btn.innerText = topic.title;
+            btn.onclick = () => {
+                document.querySelectorAll(".help-index-item").forEach(b => b.classList.remove("active-help-topic"));
+                btn.classList.add("active-help-topic");
+                cont.innerHTML = topic.content;
+            };
+            idx.appendChild(btn);
+        });
+        if (data.topics.length > 0) idx.firstChild.click();
+    } catch(err) {
+        idx.innerHTML = "<div style='color:#ef4444;padding:12px;font-size:12px;'>Failed to load help.</div>";
+    }
+}
+</script>
+{% endblock %}

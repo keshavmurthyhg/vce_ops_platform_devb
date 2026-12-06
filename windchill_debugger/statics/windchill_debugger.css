@@ -1,0 +1,240 @@
+.wcd-layout {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 24px 16px 48px;
+}
+
+.wcd-intro h2 {
+    margin: 0 0 4px;
+}
+
+.wcd-intro p {
+    color: var(--text-secondary, #605e5c);
+    margin: 0 0 20px;
+}
+
+.wcd-input-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border: 1px solid var(--border-color, #e1dfdd);
+    border-radius: 8px;
+    padding: 16px;
+    background: var(--surface-color, #fff);
+}
+
+.wcd-input-panel label {
+    font-weight: 600;
+    font-size: 13px;
+    margin-top: 10px;
+}
+
+.wcd-input-panel label:first-child {
+    margin-top: 0;
+}
+
+.wcd-textarea,
+.wcd-version-select {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid var(--border-color, #e1dfdd);
+    border-radius: 4px;
+    padding: 8px;
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.wcd-file-input {
+    width: 100%;
+}
+
+.wcd-input-panel .primary-btn {
+    margin-top: 14px;
+    align-self: flex-start;
+}
+
+.wcd-status-panel {
+    display: none;
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.wcd-status-panel.wcd-status-info {
+    background: #e8f0fe;
+    color: #1a4fa0;
+}
+
+.wcd-status-panel.wcd-status-warn {
+    background: #fff8e1;
+    color: #8b6914;
+}
+
+.wcd-status-panel.wcd-status-error {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.wcd-results {
+    margin-top: 20px;
+}
+
+.wcd-result-card {
+    border: 1px solid var(--border-color, #e1dfdd);
+    border-left: 4px solid #9e9e9e;
+    border-radius: 8px;
+    padding: 16px 20px;
+    background: var(--surface-color, #fff);
+}
+
+.wcd-result-card.wcd-confidence-high   { border-left-color: #16a34a; }
+.wcd-result-card.wcd-confidence-medium { border-left-color: #d97706; }
+.wcd-result-card.wcd-confidence-low    { border-left-color: #dc2626; }
+.wcd-result-card.wcd-confidence-none   { border-left-color: #9e9e9e; }
+
+.wcd-result-header {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.wcd-confidence-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    background: #f3f2f1;
+    color: #323130;
+}
+
+.wcd-tag {
+    font-size: 11px;
+    color: var(--text-secondary, #605e5c);
+}
+
+.wcd-result-card h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+}
+
+.wcd-section-label {
+    margin: 20px 0 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-color, #e1dfdd);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary, #605e5c);
+}
+
+.wcd-section-label:first-of-type {
+    padding-top: 0;
+    border-top: none;
+}
+
+.wcd-explanation,
+.wcd-likely-cause {
+    margin: 0 0 8px;
+    line-height: 1.55;
+}
+
+.wcd-likely-cause {
+    font-weight: 600;
+}
+
+.wcd-signals {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: var(--text-secondary, #605e5c);
+}
+
+.wcd-context-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.wcd-context-item {
+    border: 1px solid var(--border-color, #e1dfdd);
+    border-radius: 6px;
+    padding: 10px 14px;
+    background: rgba(0, 0, 0, 0.02);
+}
+
+.wcd-context-item h5 {
+    margin: 0 0 2px;
+    font-size: 13px;
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    flex-wrap: wrap;
+}
+
+.wcd-context-breadcrumb {
+    margin: 0 0 8px;
+    font-size: 11px;
+    color: var(--text-secondary, #605e5c);
+}
+
+.wcd-context-excerpt p {
+    margin: 0 0 8px;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.wcd-context-excerpt p:last-child {
+    margin-bottom: 0;
+}
+
+.wcd-steps,
+.wcd-sources {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.wcd-steps li,
+.wcd-sources li {
+    margin-bottom: 8px;
+    font-size: 13px;
+}
+
+.wcd-ref-title {
+    display: block;
+    font-weight: 600;
+}
+
+.wcd-ref-versions {
+    display: block;
+    font-size: 12px;
+}
+
+.wcd-ref-versions a {
+    margin-right: 8px;
+}
+
+.wcd-source-meta {
+    display: block;
+    font-size: 11px;
+    color: var(--text-secondary, #605e5c);
+}
+
+.wcd-no-sources {
+    font-size: 13px;
+    color: var(--text-secondary, #605e5c);
+    font-style: italic;
+}
+
+.wcd-investigation-note {
+    margin-top: 20px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    background: #e8f0fe;
+    color: #1a4fa0;
+    font-size: 12px;
+    line-height: 1.5;
+}

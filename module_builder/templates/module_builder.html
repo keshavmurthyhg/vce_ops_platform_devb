@@ -1,0 +1,123 @@
+{% extends "main.html" %}
+{% block page_title %}Module Builder — Ops Platform{% endblock %}
+{% block module_name %}Module Builder{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('module_builder.static', filename='module_builder.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="mb-page">
+  <p class="mb-intro">
+    Scaffold a new ops-platform module — pick basic info, files, and the UI pieces it needs, then
+    review the generated files and the exact edits to <code>app.py</code> /
+    <code>common/home_tiles.py</code> before anything is written.
+  </p>
+
+  <div class="mb-tabs">
+    <button class="mb-tab active" data-tab="basic">1. Basic Info</button>
+    <button class="mb-tab" data-tab="files">2. Files &amp; Backend</button>
+    <button class="mb-tab" data-tab="review">3. Build, Review &amp; Generate</button>
+  </div>
+
+  <!-- ── Tab 1: Basic Info ────────────────────────────────────────── -->
+  <div class="mb-tab-panel active" id="tab-basic">
+    <div class="mb-form-grid">
+      <div class="mb-field">
+        <label>Title</label>
+        <input type="text" id="mbTitle" class="panel-input" placeholder="e.g. Vendor Ticket Tracker">
+      </div>
+      <div class="mb-field">
+        <label>Module id (slug)</label>
+        <input type="text" id="mbId" class="panel-input" placeholder="auto-generated from title">
+        <div class="mb-hint" id="mbIdHint"></div>
+      </div>
+      <div class="mb-field mb-field-wide">
+        <label>Description</label>
+        <input type="text" id="mbDescription" class="panel-input" placeholder="One line describing what this module does">
+      </div>
+      <div class="mb-field">
+        <label>Category</label>
+        <select id="mbCategory" class="panel-select"></select>
+      </div>
+      <div class="mb-field">
+        <label>Standalone port</label>
+        <input type="number" id="mbPort" class="panel-input">
+      </div>
+      <div class="mb-field mb-field-wide">
+        <label>Accent color</label>
+        <div id="mbColorPresets" class="mb-swatch-row"></div>
+      </div>
+      <div class="mb-field mb-field-wide">
+        <label>Icon</label>
+        <div id="mbIconGrid" class="mb-icon-grid"></div>
+      </div>
+      <div class="mb-field">
+        <label class="mb-checkbox-label"><input type="checkbox" id="mbQuickLaunch"> Quick Launch</label>
+      </div>
+      <div class="mb-field">
+        <label class="mb-checkbox-label"><input type="checkbox" id="mbFeatured"> Featured</label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Tab 2: Files & Backend ───────────────────────────────────── -->
+  <div class="mb-tab-panel" id="tab-files">
+    <div class="mb-form-grid">
+      <div class="mb-field">
+        <label class="mb-checkbox-label"><input type="checkbox" id="mbGenService" checked> Service module (module/&lt;id&gt;_service.py)</label>
+      </div>
+      <div class="mb-field">
+        <label class="mb-checkbox-label"><input type="checkbox" id="mbGenHelp" checked> Help ("?" flyout topics + /api/help/&lt;id&gt;)</label>
+      </div>
+      <div class="mb-field">
+        <label class="mb-checkbox-label"><input type="checkbox" id="mbGenStandalone" checked> Standalone app.py runner</label>
+      </div>
+    </div>
+    <div class="mb-subsection">
+      <div class="mb-subheading">Link to existing module(s)</div>
+      <div id="mbLinkedModules" class="mb-checklist"></div>
+    </div>
+  </div>
+
+  <!-- ── Tab 3: UI Components — live visual canvas ────────────────── -->
+  <!-- ── Tab 4: Review & Generate ─────────────────────────────────── -->
+  <div class="mb-tab-panel" id="tab-review">
+    <div class="mb-review-console">
+      <div class="mb-console-heading">Page builder</div>
+      <p class="mb-console-intro">Add blocks, select one to edit it, then drag it or use the position fields for precise placement. The preview below is rendered through the platform's real page shell.</p>
+      <div class="mb-canvas-shell">
+        <div class="mb-canvas-col mb-canvas-col-palette">
+          <div class="mb-panel-heading">Blocks</div>
+          <div id="mbPaletteReview" class="mb-palette"></div>
+        </div>
+        <div class="mb-canvas-col mb-canvas-col-main">
+          <div class="mb-panel-heading">Layout workspace</div>
+          <div id="mbCanvasReview" class="mb-canvas"></div>
+        </div>
+        <div class="mb-canvas-col mb-canvas-col-inspector">
+          <div class="mb-panel-heading">Settings &amp; placement</div>
+          <div id="mbInspectorReview" class="mb-inspector"></div>
+        </div>
+      </div>
+      <div class="mb-console-preview-heading">Exact page preview</div>
+      <p class="mb-generated-preview-note">Rendered with <code>common/templates/main.html</code>, including the normal application shell, toolbar and rail.</p>
+      <iframe id="mbExactPagePreview" class="mb-exact-page-preview" title="Generated module page preview"></iframe>
+    </div>
+    <button class="primary-btn" id="mbPreviewBtn" type="button">Generate Preview</button>
+    <div id="mbPreviewResult"></div>
+  </div>
+
+  <div class="mb-wizard-nav">
+    <button class="secondary-btn" id="mbPrevBtn" type="button">Back</button>
+    <button class="secondary-btn" id="mbNextBtn" type="button">Next</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script src="{{ url_for('module_builder.static', filename='formula-engine.js') }}"></script>
+<script src="{{ url_for('module_builder.static', filename='block-renderer.js') }}"></script>
+<script src="{{ url_for('module_builder.static', filename='builder-canvas.js') }}"></script>
+<script src="{{ url_for('module_builder.static', filename='module_builder.js') }}"></script>
+{% endblock %}

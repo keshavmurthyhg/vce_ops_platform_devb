@@ -1,0 +1,715 @@
+{% extends "main.html" %}
+{% block page_title %}Windchill Automation Test Automation{% endblock %}
+{% block module_name %}Windchill automation{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('windchill_automation.static', filename='windchill_automation.css') }}">
+{% endblock %}
+
+{% block toolbar_left %}
+<div class="wc-toolbar-target" title="Windchill automation target">
+    <select id="toolbarEnvSelect" class="wc-toolbar-env-select" aria-label="Windchill environment"
+            onchange="setEnvironment(this.value)">
+        <option value="TEST">TEST</option>
+        <option value="QA">QA</option>
+        <option value="DEVA">DEVA</option>
+    </select>
+    <span>port</span><strong id="toolbarPortBadge">9223</strong>
+</div>
+<button class="mod-btn accent" type="button" onclick="launchEdge()" title="Launch Edge for the selected Windchill environment">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14" aria-hidden="true">
+        <path d="M7 4h9v9"/><path d="M16 4 8.5 11.5"/><path d="M13 10v6H4V7h6"/>
+    </svg>
+    Launch Edge
+</button>
+<button class="mod-btn" type="button" onclick="testConnection()" title="Test the selected Windchill environment connection">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14" aria-hidden="true">
+        <path d="M6.5 7.5 3.8 10.2a3 3 0 0 0 4.2 4.2l2.7-2.7"/>
+        <path d="m13.5 12.5 2.7-2.7A3 3 0 0 0 12 5.6L9.3 8.3"/>
+        <path d="m7.5 12.5 5-5"/>
+    </svg>
+    Test Connection
+</button>
+{% endblock %}
+
+{% block toolbar_right %}
+<div class="wc-toolbar-workflow-label" title="Current automation stage">
+    <strong>Change Notice workflow</strong>
+    <span>Next: resolve Release Conflicts</span>
+</div>
+<button class="mod-btn" type="button" onclick="openDcnHistory()" title="Open the DCN history board">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" width="14" height="14" aria-hidden="true">
+        <path d="M3 4h14v13H3z"/><path d="M6 2v4M14 2v4M3 8h14"/><path d="M6 11h3M6 14h6"/>
+    </svg>
+    DCN History
+</button>
+{% endblock %}
+
+{# ── Rail icons ── #}
+{% block rail_icons %}
+<button class="rail-btn" id="railDashboard" title="Dashboard"
+        onclick="openFlyPanel('panel-dashboard', this, 'Dashboard')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+        <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railConnect" title="Connection"
+        onclick="openFlyPanel('panel-connect', this, 'Connection')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <path d="M5 12h14M12 5l7 7-7 7"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railSearch" title="Search"
+        onclick="openFlyPanel('panel-search', this, 'Search')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <circle cx="10" cy="10" r="7"/><line x1="21" y1="21" x2="15" y2="15"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railCN" title="Change Notice"
+        onclick="openFlyPanel('panel-cn', this, 'Change Notice')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railScenarios" title="Test Scenarios"
+        onclick="openFlyPanel('panel-scenarios', this, 'Test Scenarios')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railHelp" title="Help"
+        onclick="openFlyPanel('panel-help', this, 'Help')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 3-3 3"/>
+        <circle cx="12" cy="17" r="0.5" fill="currentColor"/>
+    </svg>
+</button>
+{% endblock %}
+
+{# ── Settings TOC entries (common rail Settings icon → shared modal) ──
+   No Dashboard/tile-visibility section exists here (unlike windchill_monitoring
+   / operations_center), so there's nothing safe to expose to read-only
+   accounts — stays fully admin-only. ── #}
+{% block module_settings_toc_items %}
+{% if current_user and current_user.role == 'admin' %}
+<button class="panel-btn" onclick="openSettingsModal('wc-environments','module'); closeFlyPanel();">🌐 Environments</button>
+{% endif %}
+{% endblock %}
+
+{# ── Fly panels ── #}
+{% block fly_panel %}
+
+{# — 0. Dashboard panel — #}
+<div id="panel-dashboard" class="panel-section">
+    <div class="panel-heading">Navigate</div>
+    <button class="panel-btn" onclick="openFlyPanel('panel-connect', null, 'Connection')">Connection</button>
+    <button class="panel-btn" onclick="openFlyPanel('panel-search', null, 'Search')">Search</button>
+    <button class="panel-btn" onclick="openFlyPanel('panel-cn', null, 'Change Notice')">Change Notice</button>
+    <button class="panel-btn" onclick="jumpToScenario('dcn')">Scenario 1 — Create DCN from Excel</button>
+    <button class="panel-btn" onclick="jumpToScenario('validate')">Scenario 2 — Validate Part Existence</button>
+    <button class="panel-btn" onclick="jumpToScenario('whereused')">Scenario 3 — Bulk Where-Used Report</button>
+    {# Add future test scenarios here as additional panel-btn rows that call jumpToScenario('<key>') #}
+    <div class="panel-heading">Actions</div>
+    <button class="panel-btn" onclick="refreshDashboardData()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+            <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+        Refresh Data
+    </button>
+</div>
+
+{# — 1. Connection panel — #}
+<div id="panel-connect" class="panel-section">
+    <div class="panel-heading">Connection</div>
+
+    {# Environment selector #}
+    <label class="wc-label">Environment</label>
+    <select id="envSelect" class="wc-input wc-select" onchange="setEnvironment(this.value)"
+            style="margin-bottom:8px">
+        <option value="TEST">TEST — testvcewindchill.got.volvo.net</option>
+        <option value="QA">QA — qavcewindchill.got.volvo.net</option>
+        <option value="DEVA">DEVA — devavcewindchill.got.volvo.net</option>
+        <option value="PROD">PROD — vcewindchill.got.volvo.net</option>
+    </select>
+
+    <div class="wc-env-badge" id="envBadge">
+        <span class="env-dot env-dot-test" id="envDot"></span>
+        <span id="envLabel">TEST environment</span>
+    </div>
+
+    <div class="wc-status-badge" id="connBadge" style="margin-top:6px">
+        <span class="dot dot-grey" id="connDot"></span>
+        <span id="connLabel">Not connected</span>
+    </div>
+
+    <button class="panel-btn accent" style="margin-top:8px" onclick="launchEdge()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+            <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+        </svg>
+        Launch Edge
+    </button>
+
+    <button class="panel-btn" style="margin-top:4px" onclick="testConnection()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+            <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        Test Connection
+    </button>
+
+    <div class="panel-note" style="margin-top:8px">
+        Select environment, then Launch Edge.<br>
+        Log in once, then click <strong>Test Connection</strong>.
+    </div>
+
+    <div class="panel-heading" style="margin-top:12px">Switch Module</div>
+    <a href="/windchill-monitoring" class="panel-btn" style="margin-top:4px">
+        Windchill Monitoring
+    </a>
+</div>
+
+{# — 2. Search panel — #}
+<div id="panel-search" class="panel-section">
+    <div class="panel-heading">Search Configuration</div>
+
+    <label class="wc-label">Product</label>
+    <div style="display:flex;gap:4px;margin-bottom:8px">
+        <select id="productInput" class="wc-input wc-select wc-product-select" style="flex:1">
+            <option value="">Load products…</option>
+        </select>
+        <button class="panel-btn" style="padding:0 8px" onclick="loadProducts()" title="Load products list">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+                <polyline points="23 4 23 10 17 10"/>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+            </svg>
+        </button>
+    </div>
+    <div id="productSuggestions" class="wc-suggestions"></div>
+
+    <label class="wc-label">Part Types</label>
+    <div class="wc-check-group" id="partTypeGroup">
+        <label><input type="checkbox" value="wt.part.WTPart" checked> Part (WTPart)</label>
+        <label><input type="checkbox" value="wt.doc.WTDocument"> Document (WTDocument)</label>
+        <label><input type="checkbox" value="wt.change2.WTChangeOrder2"> Change Order</label>
+        <label><input type="checkbox" value="wt.change2.WTChangeRequest2"> Change Request</label>
+    </div>
+
+    <label class="wc-label" style="margin-top:8px">Lifecycle State</label>
+    <div class="wc-check-group" id="stateGroup">
+        <label><input type="checkbox" value="INWORK"> In Work</label>
+        <label><input type="checkbox" value="RELEASED" checked> Released</label>
+        <label><input type="checkbox" value="UNDERREVIEW"> Under Review</label>
+        <label><input type="checkbox" value="REWORK"> Rework</label>
+        <label><input type="checkbox" value="OBSOLETE"> Obsolete</label>
+    </div>
+
+    <label class="wc-label" style="margin-top:8px">Keyword (optional)</label>
+    <input id="keywordInput" class="wc-input" type="text" placeholder="Part number or name fragment">
+
+    <button class="panel-btn accent" style="margin-top:10px;width:100%" onclick="runSearch()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+            <circle cx="10" cy="10" r="7"/><line x1="21" y1="21" x2="15" y2="15"/>
+        </svg>
+        Search Parts
+    </button>
+</div>
+
+{# — 3. Change Notice panel — #}
+<div id="panel-cn" class="panel-section">
+    <div class="panel-heading">Change Notice</div>
+
+    <label class="wc-label">CN Name</label>
+    <input id="cnName" class="wc-input" type="text"
+           placeholder="e.g. TEST-REPRO-2026-001">
+
+    <label class="wc-label" style="margin-top:8px">Description</label>
+    <textarea id="cnDesc" class="wc-input" rows="4"
+              placeholder="Describe the issue being reproduced in TEST..."></textarea>
+
+    <div class="wc-check-group" style="margin-top:8px">
+        <label>
+            <input type="checkbox" id="includeWhereUsed" checked>
+            Run Where Used before creating CN
+        </label>
+    </div>
+
+    <button class="panel-btn accent" id="btnCreateCN"
+            style="margin-top:10px;width:100%" onclick="createCN()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/>
+            <line x1="8" y1="12" x2="16" y2="12"/>
+        </svg>
+        Create CN + Add Selected
+    </button>
+
+    <div id="cnResult" class="wc-cn-result" style="display:none"></div>
+</div>
+
+{# — 4. Test Scenarios panel — #}
+<div id="panel-scenarios" class="panel-section">
+    <div class="panel-heading">Test Scenarios</div>
+    <div class="panel-note" style="margin-bottom:8px">
+        Run end-to-end test workflows using part numbers from an Excel file.
+    </div>
+
+    {# ── Scenario 1: Create DCN from Excel ── #}
+    <div class="scenario-block" id="sb-dcn">
+        <div class="scenario-header" onclick="toggleScenario('dcn')">
+            <span class="scenario-num">1</span>
+            <span class="scenario-title">Create DCN from Excel</span>
+            <span class="scenario-chevron" id="chev-dcn">▾</span>
+        </div>
+        <div class="scenario-body" id="sbody-dcn">
+            <div class="scenario-desc">
+                Paste part numbers or upload an Excel file. The tool searches
+                for each part in Windchill and creates a DCN with them
+                as Resulting Objects using one shared change summary.
+            </div>
+
+            <label class="wc-label">Part Numbers</label>
+            <textarea id="dcnPartNumbers" class="wc-input" rows="4"
+                      placeholder="One per line, or separated by commas/spaces"></textarea>
+
+            <label class="wc-label">Excel / CSV File</label>
+            <input type="file" id="excelFile1" accept=".xlsx,.xls,.xlsm,.csv"
+                   class="wc-file-input" onchange="parseExcelForScenario(1)">
+
+            <label class="wc-label" style="margin-top:6px">Column hint (optional)</label>
+            <input id="excelCol1" class="wc-input" type="text"
+                   placeholder="Leave blank to auto-detect">
+
+            <button class="panel-btn" style="margin-top:4px;width:100%"
+                    onclick="parseExcelForScenario(1)">
+                Parse Part Numbers
+            </button>
+
+            <div id="excelPreview1" class="excel-preview" style="display:none">
+                <div class="excel-preview-label">Extracted part numbers:</div>
+                <div id="excelPartList1" class="excel-part-list"></div>
+                <div id="excelStats1" class="excel-stats"></div>
+            </div>
+
+            <label class="wc-label" style="margin-top:8px">Product</label>
+            <select id="dcnProduct" class="wc-input wc-select wc-product-select">
+                <option value="">Load products…</option>
+            </select>
+
+            <div class="panel-note" style="margin-top:8px">
+                DCN name and description are generated automatically from the workbook and part list.
+                CMP-Soil mandatory defaults and one user per required participant role are assigned automatically.
+            </div>
+
+            <button class="panel-btn accent" style="margin-top:8px;width:100%"
+                    onclick="runScenarioDCNFromExcel()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11">
+                    <polygon points="5 3 19 12 5 21 5 3"/>
+                </svg>
+                Run: Create DCN
+            </button>
+            <div id="dcnScenarioResult" class="scenario-result" style="display:none"></div>
+        </div>
+    </div>
+
+    {# ── Scenario 2: Validate Part Existence ── #}
+    <div class="scenario-block" id="sb-validate">
+        <div class="scenario-header" onclick="toggleScenario('validate')">
+            <span class="scenario-num">2</span>
+            <span class="scenario-title">Validate Part Existence</span>
+            <span class="scenario-chevron" id="chev-validate">▾</span>
+        </div>
+        <div class="scenario-body" id="sbody-validate">
+            <div class="scenario-desc">
+                Check which part numbers from an Excel file actually exist
+                in the selected Windchill environment. No changes are made.
+            </div>
+
+            <label class="wc-label">Excel / CSV File</label>
+            <input type="file" id="excelFile2" accept=".xlsx,.xls,.xlsm,.csv"
+                   class="wc-file-input" onchange="parseExcelForScenario(2)">
+
+            <label class="wc-label" style="margin-top:6px">Column hint (optional)</label>
+            <input id="excelCol2" class="wc-input" type="text"
+                   placeholder="Leave blank to auto-detect">
+
+            <button class="panel-btn" style="margin-top:4px;width:100%"
+                    onclick="parseExcelForScenario(2)">
+                Parse Part Numbers
+            </button>
+
+            <div id="excelPreview2" class="excel-preview" style="display:none">
+                <div class="excel-preview-label">Extracted part numbers:</div>
+                <div id="excelPartList2" class="excel-part-list"></div>
+                <div id="excelStats2" class="excel-stats"></div>
+            </div>
+
+            <label class="wc-label" style="margin-top:8px">Product</label>
+            <select id="validateProduct" class="wc-input wc-select wc-product-select">
+                <option value="">Load products…</option>
+            </select>
+
+            <button class="panel-btn accent" style="margin-top:8px;width:100%"
+                    onclick="runScenarioValidateParts()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11">
+                    <polygon points="5 3 19 12 5 21 5 3"/>
+                </svg>
+                Run: Validate Parts
+            </button>
+            <div id="validateScenarioResult" class="scenario-result" style="display:none"></div>
+        </div>
+    </div>
+
+    {# ── Scenario 3: Bulk Where-Used ── #}
+    <div class="scenario-block" id="sb-whereused">
+        <div class="scenario-header" onclick="toggleScenario('whereused')">
+            <span class="scenario-num">3</span>
+            <span class="scenario-title">Bulk Where-Used Report</span>
+            <span class="scenario-chevron" id="chev-whereused">▾</span>
+        </div>
+        <div class="scenario-body" id="sbody-whereused">
+            <div class="scenario-desc">
+                Run Where-Used for every part number in an Excel file and
+                display a consolidated usage report.
+            </div>
+
+            <label class="wc-label">Excel / CSV File</label>
+            <input type="file" id="excelFile3" accept=".xlsx,.xls,.xlsm,.csv"
+                   class="wc-file-input" onchange="parseExcelForScenario(3)">
+
+            <label class="wc-label" style="margin-top:6px">Column hint (optional)</label>
+            <input id="excelCol3" class="wc-input" type="text"
+                   placeholder="Leave blank to auto-detect">
+
+            <button class="panel-btn" style="margin-top:4px;width:100%"
+                    onclick="parseExcelForScenario(3)">
+                Parse Part Numbers
+            </button>
+
+            <div id="excelPreview3" class="excel-preview" style="display:none">
+                <div class="excel-preview-label">Extracted part numbers:</div>
+                <div id="excelPartList3" class="excel-part-list"></div>
+                <div id="excelStats3" class="excel-stats"></div>
+            </div>
+
+            <label class="wc-label" style="margin-top:8px">Product</label>
+            <select id="whereusedProduct" class="wc-input wc-select wc-product-select">
+                <option value="">Load products…</option>
+            </select>
+
+            <button class="panel-btn accent" style="margin-top:8px;width:100%"
+                    onclick="runScenarioBulkWhereUsed()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11">
+                    <polygon points="5 3 19 12 5 21 5 3"/>
+                </svg>
+                Run: Bulk Where-Used
+            </button>
+            <div id="whereusedScenarioResult" class="scenario-result" style="display:none"></div>
+        </div>
+    </div>
+</div>
+
+{# — 5. Help panel — #}
+<div id="panel-help" class="panel-section">
+    <div class="panel-heading">How to Use</div>
+    <div class="wm-steps-note">
+        <strong>Step 1 — Connect</strong><br>
+        Pick TEST, QA or DEVA from the environment dropdown,<br>
+        click <em>Launch Edge</em>.<br>
+        Log in, then click <em>Test Connection</em>.<br><br>
+        <strong>Step 2 — Search</strong><br>
+        Enter product name, choose part types and<br>
+        lifecycle states. Click <em>Search Parts</em>.<br><br>
+        <strong>Step 3 — Select + Where Used</strong><br>
+        Tick the parts you want to include.<br>
+        Click <em>Where Used</em> to see impact.<br><br>
+        <strong>Step 4 — Create CN</strong><br>
+        Fill in CN Name and Description, then click<br>
+        <em>Create CN + Add Selected</em>.<br><br>
+        <strong>Test Scenarios</strong><br>
+        Use the grid icon to run end-to-end scenarios,<br>
+        each driven by an uploaded Excel/CSV of part numbers:<br>
+        • <em>Create DCN from Excel</em> — parses part numbers,<br>
+        &nbsp;&nbsp;then creates a DCN with them as Resulting Objects<br>
+        • <em>Validate Part Existence</em> — checks which part<br>
+        &nbsp;&nbsp;numbers actually exist in the target environment<br>
+        • <em>Bulk Where-Used Report</em> — runs Where-Used for<br>
+        &nbsp;&nbsp;every part number and shows a consolidated report<br><br>
+        <strong>Environments</strong><br>
+        Admins can register additional Windchill<br>
+        environments (Settings → 🌐 Environments) beyond<br>
+        the default TEST/PROD — they then appear in the<br>
+        Connect panel's environment dropdown.<br><br>
+        <strong>Activity Log</strong><br>
+        Every action is recorded at the bottom of the page —<br>
+        check it first if a step doesn't do what you expect.<br><br>
+        <em>For the full help index with troubleshooting tips,<br>
+        use the <strong>?</strong> icon in the top-right toolbar.</em>
+    </div>
+</div>
+
+{% endblock %}
+
+{# ── Settings modal extensions: Environments tab ── #}
+{% block extra_settings_nav %}
+<button class="settings-nav-item" data-scope="module" onclick="showSettingsSection('wc-environments',this)">🌐 Environments</button>
+{% endblock %}
+
+{% block extra_settings_sections %}
+<div class="settings-section" id="settings-wc-environments">
+    <h3>Environments (Windchill Automation)</h3>
+    <span class="settings-hint">
+        Register additional Windchill environments for the Connect panel's
+        environment dropdown. Click <strong>Load Default Environments</strong>
+        to add the standard Volvo Windchill environment list in one step.
+    </span>
+
+    <div class="settings-group">
+        <button class="panel-btn accent" onclick="seedDefaultEnvironments()">
+            ⬇ Load Default Environments
+        </button>
+    </div>
+
+    <div class="settings-group">
+        <label class="settings-label">Registered Environments</label>
+        <div id="envRegistryList" class="env-registry-list"></div>
+    </div>
+
+    <div class="settings-group">
+        <label class="settings-label">Add Custom Environment</label>
+        <input type="text" class="settings-input" id="newEnvName"
+               placeholder="Environment name (e.g. DevD)">
+        <input type="text" class="settings-input" id="newEnvUrl" style="margin-top:6px"
+               placeholder="Base URL (e.g. https://devdvcewindchill.got.volvo.net/Windchill)">
+        <button class="panel-btn" style="margin-top:6px" onclick="addCustomEnvironment()">
+            + Add Environment
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{# ── Main content ── #}
+{% block content %}
+<div class="wc-workspace">
+
+    {# ── Workflow stage ── #}
+    <div class="wc-steps-bar wc-workflow-stage-bar">
+        <div class="wc-target-badge" title="Windchill automation target">
+            OPS Platform <span>|</span> <strong id="targetEnvBadge">TEST</strong>
+            <span>|</span> port <strong id="targetPortBadge">9223</strong>
+        </div>
+        <div class="wc-current-workflow"><strong>Change Notice workflow</strong><span>Create and verify DCN / DCT</span></div>
+        <div class="wc-next-workflow"><strong>Next stage</strong><span>Automatically complete DCT/DCN tasks by resolving Release Conflicts</span></div>
+    </div>
+
+    {# ── Step 1: Connect ── #}
+    <section class="wc-pipeline-card" aria-labelledby="pipelineTitle">
+        <div class="wc-pipeline-head">
+            <div class="wc-pipeline-heading">
+                <div class="wc-card-title" id="pipelineTitle">DCN automation pipeline</div>
+                <div class="wc-card-desc" id="pipelineSummary">Ready — load an Excel file to begin.</div>
+            </div>
+            <div class="wc-method-picker" role="group" aria-label="DCN creation method">
+                <button type="button" class="active" data-dcn-method="method1" onclick="selectDcnMethod('method1')">Method 1</button>
+                <button type="button" data-dcn-method="method2" onclick="selectDcnMethod('method2')">Method 2</button>
+                <button type="button" data-dcn-method="method3" onclick="selectDcnMethod('method3')">Method 3</button>
+                <small id="dcnMethodHint">DCT object entry</small>
+            </div>
+            <div class="wc-main-dropzone" id="mainExcelDropzone" tabindex="0" role="button"
+                 onclick="document.getElementById('mainExcelFile').click()"
+                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('mainExcelFile').click();}">
+                <input type="file" id="mainExcelFile" accept=".xlsx,.xls,.xlsm,.csv" hidden>
+                <span class="wc-drop-icon">⇩</span>
+                <div><strong>Drop Change Summary Excel here</strong><small>or click to browse · starts automatically</small></div>
+            </div>
+            <div class="wc-live-indicator" id="pipelineLive"><span></span> Idle</div>
+        </div>
+        <div class="wc-pipeline" id="dcnPipeline">
+            <div class="wc-pipe-step" data-stage="excel"><span class="wc-pipe-dot">1</span><strong>Excel</strong><small>Read part numbers</small></div>
+            <div class="wc-pipe-link"></div>
+            <div class="wc-pipe-step" data-stage="environment"><span class="wc-pipe-dot">2</span><strong id="pipelineEnvLabel">TEST</strong><small>Test connection</small></div>
+            <div class="wc-pipe-link"></div>
+            <div class="wc-pipe-step" data-stage="lookup"><span class="wc-pipe-dot">3</span><strong>Lookup</strong><small>Exact WTPart details</small></div>
+            <div class="wc-pipe-link"></div>
+            <div class="wc-pipe-step" data-stage="route"><span class="wc-pipe-dot">4</span><strong>Route</strong><small>Lifecycle routing</small></div>
+            <div class="wc-pipe-link"></div>
+            <div class="wc-pipe-step" data-stage="approve"><span class="wc-pipe-dot">5</span><strong>Approve</strong><small>Validate DCN/DCT values</small></div>
+            <div class="wc-pipe-link"></div>
+            <div class="wc-pipe-step" data-stage="compose"><span class="wc-pipe-dot">6</span><strong>Generate</strong><small>Create DCN and DCT</small></div>
+            <div class="wc-pipe-link"></div>
+            <div class="wc-pipe-step" data-stage="review"><span class="wc-pipe-dot">7</span><strong>Finish</strong><small>Share DCN number</small></div>
+        </div>
+        <div class="wc-pipeline-message" id="pipelineMessage" role="status"><strong>Next action:</strong> Drop the Change Summary workbook above.</div>
+        <div class="wc-stage-cards" id="pipelineStageCards">
+            {% for key, title in [('excel','Excel / part list'),('environment','Test connection'),('lookup','Part lookup'),('route','Lifecycle routing'),('approve','Validation & approval'),('compose','DCN / DCT generation'),('review','Auto finish & DCN number')] %}
+            <article class="wc-stage-card" data-stage-card="{{ key }}">
+                <div class="wc-stage-card-head"><strong>{{ title }}</strong><span>Waiting</span></div>
+                <div class="wc-stage-card-body">No information collected yet.</div>
+            </article>
+            {% endfor %}
+        </div>
+        <div class="wc-approval-modal" id="dcnApprovalModal" hidden>
+            <div class="wc-approval-dialog" role="dialog" aria-modal="true" aria-labelledby="dcnApprovalTitle">
+                <div class="wc-approval-header">
+                    <h3 id="dcnApprovalTitle">Approve DCN / DCT generation</h3>
+                    {% if current_user and current_user.role == 'admin' %}
+                    <aside class="wc-admin-verification" aria-label="Admin verification mode" title="Prepare and verify the DCT in Edge, then stop before submitting the Change Notice.">
+                        <span class="wc-admin-verification-badge">Admin only</span>
+                        <label for="dcnApprovalHoldBeforeSubmit">
+                            <input type="checkbox" id="dcnApprovalHoldBeforeSubmit">
+                            <span>Verification mode</span>
+                        </label>
+                    </aside>
+                    {% endif %}
+                    <div class="wc-approval-actions"><a class="wc-btn" id="downloadDcnReportButton" href="#" download hidden>Download Excel report</a><button class="wc-btn" id="cancelDcnButton" onclick="cancelDcnGeneration()">Cancel workflow</button><button class="wc-btn primary" id="approveDcnButton" onclick="approveDcnGeneration()">Generate report and create DCN/DCT</button></div>
+                </div>
+                <div id="dcnApprovalSummary"></div>
+            </div>
+        </div>
+        <div class="wc-approval-modal" id="method3CriteriaModal" hidden>
+            <div class="wc-approval-dialog" role="dialog" aria-modal="true" aria-labelledby="method3CriteriaTitle">
+                <div class="wc-approval-header">
+                    <h3 id="method3CriteriaTitle">Method 3 — Random lifecycle-based Part selection</h3>
+                    <div class="wc-approval-actions"><button class="wc-btn" type="button" onclick="closeMethod3Criteria()">Cancel</button><button type="button" class="wc-btn primary" onclick="runMethod3()">Collect and select Parts</button></div>
+                </div>
+                <div class="wc-method3-config" id="method3Config">
+                    <label><span>Product</span><select id="method3Product" class="wc-product-select"><option value="">Select a product…</option></select></label>
+                    <label><span>Lifecycle state</span><select id="method3State"><option value="">Loading refinements…</option></select></label>
+                    <label><span>Part category</span><select id="method3Category"><option value="">Loading categories…</option></select></label>
+                    <label><span>Number of objects</span><input id="method3Count" type="number" min="1" max="200" value="100"></label>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="wc-approval-modal" id="dcnHistoryModal" hidden>
+        <div class="wc-approval-dialog wc-history-dialog" role="dialog" aria-modal="true" aria-labelledby="dcnHistoryTitle">
+            <div class="wc-approval-header"><div><h3 id="dcnHistoryTitle">DCN history board</h3><small>Recorded in data/history/windchill_created_dcns.xlsx</small></div><div class="wc-approval-actions"><button class="wc-btn" onclick="loadDcnHistory(true)">Refresh</button><button class="wc-btn" onclick="closeDcnHistory()">Close</button></div></div>
+            <div id="dcnHistoryList" class="wc-dcn-list"></div>
+        </div>
+    </div>
+
+    {# ── Step 2: Search ── #}
+    <div class="wc-step-content" id="step2" style="display:none">
+        <div class="wc-card">
+            <div class="wc-card-title">Search for Parts / Documents</div>
+            <p class="wc-card-desc">
+                Use the <strong>Search panel</strong> (magnifying-glass icon in the left rail)
+                to configure your search. Select the product, part types, and lifecycle states
+                that match the issue you want to reproduce.
+            </p>
+            <button class="wc-btn primary" onclick="openFlyPanel('panel-search', null, 'Search')">
+                Open Search Panel
+            </button>
+        </div>
+    </div>
+
+    {# ── Step 3: Results ── #}
+    <div class="wc-step-content" id="step3" style="display:none">
+        <div class="wc-card">
+            <div class="wc-card-title">
+                Search Results
+                <span id="resultsCount" class="wc-badge"></span>
+            </div>
+
+            <div id="resultsEmpty" class="wc-empty-state">
+                Run a search first to see results here.
+            </div>
+
+            <div id="resultsTableWrap" style="display:none">
+                <div class="wc-toolbar">
+                    <button class="wc-btn" onclick="selectAll(true)">Select All</button>
+                    <button class="wc-btn" onclick="selectAll(false)">Clear</button>
+                    <button class="wc-btn accent" id="btnWhereUsed"
+                            onclick="runWhereUsed()" style="margin-left:auto">
+                        Find Where Used
+                    </button>
+                </div>
+                <div class="wc-table-scroll">
+                    <table class="wc-table" id="resultsTable">
+                        <thead>
+                            <tr>
+                                <th style="width:32px">
+                                    <input type="checkbox" id="selectAllCb" onchange="selectAll(this.checked)">
+                                </th>
+                                <th>Number</th>
+                                <th>Name</th>
+                                <th>State</th>
+                                <th>Type</th>
+                                <th>Version</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultsTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        {# Where Used section #}
+        <div class="wc-card" id="whereUsedCard" style="display:none;margin-top:12px">
+            <div class="wc-card-title">Where Used Results</div>
+            <div id="whereUsedContent"></div>
+        </div>
+    </div>
+
+    {# ── Step 4: Create CN ── #}
+    <div class="wc-step-content" id="step4" style="display:none">
+        <div class="wc-card">
+            <div class="wc-card-title">Create Change Notice</div>
+            <p class="wc-card-desc">
+                Use the <strong>Change Notice panel</strong> (pencil icon in the left rail)
+                to fill in the CN details and create it with the selected parts as
+                Resulting Objects.
+            </p>
+            <div id="selectedSummary" class="wc-selected-summary"></div>
+            <button class="wc-btn primary" onclick="openFlyPanel('panel-cn', null, 'Change Notice')">
+                Open CN Panel
+            </button>
+        </div>
+    </div>
+
+    {# ── Progress log (always visible) ── #}
+    <div class="wc-log-panel" id="logPanel" style="display:none">
+        <div class="wc-log-header">
+            <span>Activity Log</span>
+            <span id="logStatus" class="wc-log-status"></span>
+            <button class="wc-log-clear" onclick="clearLog()">Clear</button>
+        </div>
+        <div class="wc-log-body" id="logBody"></div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script src="{{ url_for('windchill_automation.static', filename='windchill_automation.js') }}"></script>
+<script>
+/* ── Connect Help (?) button to Windchill Automation help topics ── */
+async function loadModuleHelpData() {
+    const ip = document.getElementById('helpModalIndexPane');
+    const cp = document.getElementById('helpModalContentPane');
+    const mt = document.getElementById('helpModuleTitle');
+    if (!ip || !cp) return;
+    ip.innerHTML = "<div style='padding:14px;font-size:12px;color:#888'>Loading help…</div>";
+    try {
+        const r = await fetch('/api/help/windchill-automation');
+        const d = await r.json();
+        if (mt) mt.textContent = d.module_title || 'Windchill Automation Help';
+        ip.innerHTML = '';
+        (d.topics || []).forEach(t => {
+            const b = document.createElement('button');
+            b.className = 'help-index-item';
+            b.textContent = t.title;
+            b.onclick = () => {
+                document.querySelectorAll('.help-index-item').forEach(x => x.classList.remove('active-help-topic'));
+                b.classList.add('active-help-topic');
+                cp.innerHTML = t.content || '';
+            };
+            ip.appendChild(b);
+        });
+        if (d.topics && d.topics.length) ip.firstChild.click();
+    } catch (e) {
+        ip.innerHTML = "<div style='padding:14px;font-size:12px;color:#c00'>Failed to load help.</div>";
+    }
+}
+</script>
+{% endblock %}

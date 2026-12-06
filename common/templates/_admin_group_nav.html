@@ -1,0 +1,32 @@
+{#
+  Shared toolbar for every Admin Preferences category and module page.
+
+  Callers provide admin_group and, on a module page, admin_view. Keeping the
+  group membership here prevents an older tile template from hiding modules
+  that were added to its category later.
+#}
+<nav class="admin-feature-nav" aria-label="{{ admin_group_label|default('Admin preferences') }} controls">
+    <a class="admin-feature-nav__button" href="{{ url_for('admin.admin_preferences_page') }}">&larr; Admin Preferences</a>
+    {% if admin_group == 'access-security' %}
+    <a class="admin-feature-nav__button{% if admin_view|default('') == 'accounts' %} active{% endif %}" href="{{ url_for('admin.admin_users_page') }}"{% if admin_view|default('') == 'accounts' %} aria-current="page"{% endif %}>Accounts</a>
+    <a class="admin-feature-nav__button{% if admin_view|default('') == 'role_defaults' %} active{% endif %}" href="{{ url_for('admin.admin_role_defaults_page') }}"{% if admin_view|default('') == 'role_defaults' %} aria-current="page"{% endif %}>Role Defaults / ACL</a>
+    {% elif admin_group == 'automation-communication' %}
+    <a class="admin-feature-nav__button{% if admin_view|default('') == 'automations' %} active{% endif %}" href="{{ url_for('admin.admin_automations_page') }}"{% if admin_view|default('') == 'automations' %} aria-current="page"{% endif %}>Automations</a>
+    <a class="admin-feature-nav__button{% if admin_view|default('') == 'tracker_timings' %} active{% endif %}" href="{{ url_for('admin.admin_tracker_timings_page') }}"{% if admin_view|default('') == 'tracker_timings' %} aria-current="page"{% endif %}>Tracker Delays</a>
+    <a class="admin-feature-nav__button{% if admin_view|default('') == 'monitoring_entities' %} active{% endif %}" href="{{ url_for('admin.admin_monitoring_entities_page') }}"{% if admin_view|default('') == 'monitoring_entities' %} aria-current="page"{% endif %}>Monitoring Names</a>
+    <a class="admin-feature-nav__button{% if admin_view|default('') == 'credentials' %} active{% endif %}" href="{{ url_for('admin.admin_credentials_page') }}"{% if admin_view|default('') == 'credentials' %} aria-current="page"{% endif %}>Credentials</a>
+    <a class="admin-feature-nav__button{% if admin_view|default('') == 'brand_studio' %} active{% endif %}" href="{{ url_for('admin.admin_brand_studio_page') }}"{% if admin_view|default('') == 'brand_studio' %} aria-current="page"{% endif %}>Brand Studio</a>
+    <a class="admin-feature-nav__button{% if admin_view|default('') == 'cross_link_preview' %} active{% endif %}" href="{{ url_for('admin.admin_cross_link_preview_page') }}"{% if admin_view|default('') == 'cross_link_preview' %} aria-current="page"{% endif %}>Cross-link Preview</a>
+    <a class="admin-feature-nav__button{% if admin_view|default('') == 'notification_controls' %} active{% endif %}" href="/notification-controls"{% if admin_view|default('') == 'notification_controls' %} aria-current="page"{% endif %}>Alert Emails &amp; Digests</a>
+    {% elif admin_group == 'platform-health' %}
+    <a class="admin-feature-nav__button{% if admin_view|default('') == 'processes' %} active{% endif %}" href="{{ url_for('admin.admin_processes_page') }}"{% if admin_view|default('') == 'processes' %} aria-current="page"{% endif %}>Process Monitor</a>
+    <a class="admin-feature-nav__button{% if admin_view|default('') == 'logs' %} active{% endif %}" href="{{ url_for('admin.admin_logs_page') }}"{% if admin_view|default('') == 'logs' %} aria-current="page"{% endif %}>Platform Logs</a>
+    <a class="admin-feature-nav__button{% if admin_view|default('') == 'site_status' %} active{% endif %}" href="{{ url_for('admin.admin_site_status_page') }}"{% if admin_view|default('') == 'site_status' %} aria-current="page"{% endif %}>Site Status</a>
+    <a class="admin-feature-nav__button{% if admin_view|default('') == 'host_id' %} active{% endif %}" href="{{ url_for('admin.admin_host_id_page') }}"{% if admin_view|default('') == 'host_id' %} aria-current="page"{% endif %}>Host ID</a>
+    {% elif admin_group == 'environment-releases' %}
+    <a class="admin-feature-nav__button{% if admin_view|default('') == 'environment_variables' %} active{% endif %}" href="{{ url_for('admin.admin_environment_variables_page') }}"{% if admin_view|default('') == 'environment_variables' %} aria-current="page"{% endif %}>Environment Variables</a>
+    <a class="admin-feature-nav__button{% if admin_view|default('') == 'directories' %} active{% endif %}" href="{{ url_for('admin.admin_directories_page') }}"{% if admin_view|default('') == 'directories' %} aria-current="page"{% endif %}>Directories</a>
+    <a class="admin-feature-nav__button{% if admin_view|default('') == 'data_rehost' %} active{% endif %}" href="/env-data-sync"{% if admin_view|default('') == 'data_rehost' %} aria-current="page"{% endif %}>Data Rehost</a>
+    <a class="admin-feature-nav__button{% if admin_view|default('') == 'release_manager' %} active{% endif %}" href="/release-manager"{% if admin_view|default('') == 'release_manager' %} aria-current="page"{% endif %}>Release Manager</a>
+    {% endif %}
+</nav>

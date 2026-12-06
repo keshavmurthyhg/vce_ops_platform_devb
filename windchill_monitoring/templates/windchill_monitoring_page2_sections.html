@@ -1,0 +1,29 @@
+<div id="changeReportSection" class="operations-section" style="display:none;flex-direction:column;">
+    <div class="wm-table-card">
+        <div class="ops-section-title-row"><span class="section-title">Failed ESI Transaction</span><div class="ops-section-kpi-bar" id="changeReportKpiBar"></div><button class="ops-section-back-btn" onclick="showSection('dashboard')">Dashboard</button></div>
+        <div class="table-wrapper" style="flex:1;"><table class="ops-table" id="changeReportTable">
+            <thead><tr><th>DCN Number</th><th>Part Number</th><th>Name</th><th>State</th><th>Description</th><th>Distribution Target</th><th>Status</th><th>Start Date</th><th>Reason for Failure</th></tr></thead>
+            <tbody id="changeReportBody"></tbody>
+        </table></div>
+    </div>
+</div>
+
+<div id="distributionTargetSection" class="operations-section" style="display:none;flex-direction:column;">
+    <div class="wm-table-card">
+        <div class="ops-section-title-row"><span class="section-title">Pending ESI Transaction</span><div class="ops-section-kpi-bar" id="distTargetKpiBar"></div><button class="ops-section-back-btn" onclick="showSection('dashboard')">Dashboard</button></div>
+        <div class="table-wrapper" style="flex:1;"><table class="ops-table" id="distributionTargetTable">
+            <thead><tr><th>DCN Number</th><th>Part Number</th><th>Name</th><th>State</th><th>Description</th><th>Action Taken</th><th>Distribution Target</th><th>Status</th><th>Start Date</th><th>Reason</th></tr></thead>
+            <tbody id="distributionTargetBody"></tbody>
+        </table></div>
+    </div>
+</div>
+
+<div id="onrDocSection" class="operations-section" style="display:none;flex-direction:column;">
+    <div class="wm-table-card">
+        <div class="ops-section-title-row"><span class="section-title">OnR Master Document history</span><div class="ops-section-kpi-bar" id="onrDocKpiBar"></div><button class="ops-section-back-btn" onclick="showSection('dashboard')">Dashboard</button></div>
+        <div class="table-wrapper" style="flex:1;"><table class="ops-table" id="onrDocTable">
+            <thead><tr><th>Version</th><th>State</th><th>File Name</th><th>Size</th><th>Comments</th><th>Modified By</th><th>Last Modified</th><th>Missed Workdays</th></tr></thead>
+            <tbody id="onrDocBody"></tbody>
+        </table></div>
+    </div>
+</div>

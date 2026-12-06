@@ -1,0 +1,51 @@
+{% extends "main.html" %}
+{% block page_title %}Notification Controls — OPS Platform{% endblock %}
+{% block module_name %}Alert Emails &amp; Digests{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('notification_controls.static', filename='notifications.css', v='20261118-plain-delete-icon-v2') }}">{% endblock %}
+{% block toolbar_left %}
+{% set admin_group = 'automation-communication' %}
+{% set admin_group_label = 'Automation and communication' %}
+{% set admin_view = 'notification_controls' %}
+{% include '_admin_group_nav.html' %}
+{% endblock %}
+{% block content %}
+<section class="nc-page">
+  <header class="nc-heading"><div><h1>Alert emails &amp; digests</h1><p>Manage alert criteria, schedules, and recipients across every configured module and tracker.</p></div><p class="msg" id="notification-msg" role="status" aria-live="polite"></p></header>
+  <nav class="nc-tabs" role="tablist" aria-label="Alert email settings">
+    <button class="nc-tab active" type="button" role="tab" data-tab="command" aria-selected="true">Command Center</button>
+    <button class="nc-tab" type="button" role="tab" data-tab="windchill" aria-selected="false">Windchill Monitoring</button>
+    <button class="nc-tab" type="button" role="tab" data-tab="operations" aria-selected="false">Operations &amp; Digests</button>
+    <button class="nc-tab" type="button" role="tab" data-tab="health" aria-selected="false">OPS Health Email</button>
+    <button class="nc-tab" type="button" role="tab" data-tab="recipients" aria-selected="false">Email IDs &amp; Manual Send</button>
+    <button class="nc-tab" type="button" role="tab" data-tab="delivery" aria-selected="false">Delivery Monitor</button>
+  </nav>
+  <section class="nc-panel active" data-panel="alerts" role="tabpanel">
+    <div class="section-heading"><div><h2 id="alert-settings-title">Command Center alerts</h2><p id="alert-settings-help">Automatic alerts run when their source refreshes. Scheduled times use server local time.</p></div><button class="btn-primary" id="alerts-save" type="button">Save settings</button></div>
+    <div id="alert-cards" class="alert-cards"></div>
+  </section>
+  <section class="nc-panel" data-panel="recipients" role="tabpanel" hidden>
+    <div class="section-heading"><div><h2>Email IDs &amp; manual notifications</h2><p>Register recipients, select their notifications, or use the send icon to run one now.</p></div></div>
+    <form id="notification-add-form" class="notification-add"><label for="notification-email">Member email</label><input id="notification-email" type="email" placeholder="name@company.com" required maxlength="254" autocomplete="off"><button class="btn-secondary" type="submit">Add member</button><button class="btn-primary notification-save" id="notifications-save" type="button">Save changes</button></form>
+    <div class="notification-table-wrap"><table class="automation-grid" id="notification-grid"><thead></thead><tbody></tbody></table></div>
+  </section>
+  <section class="nc-panel health-email-panel" data-panel="health" role="tabpanel" hidden>
+    <div class="section-heading"><div><h2>PROD automation health summary</h2><p>Collect completed tracker runs and send one consolidated email per reporting window.</p></div><div class="health-heading-actions"><button class="btn-secondary" id="health-send-now" type="button">Send Combined Summary Now</button><button class="btn-primary" id="health-save" type="button">Save controls</button></div></div>
+    <article class="alert-card report-card">
+      <div class="alert-card-top"><div><span class="alert-module">PROD OPS Platform</span><h3>Combined automation health email</h3><p>Failure-only mode suppresses healthy windows. If a failure occurs, the email includes every automation from the window for context.</p></div><label class="alert-toggle"><input id="health-enabled" type="checkbox"><span id="health-enabled-state">Enabled</span></label></div>
+      <div class="alert-controls">
+        <label class="health-checkbox-control"><input id="health-failures-only" type="checkbox"><span>Send only when failed</span><small>Suppress all-success windows</small></label>
+        <label>Summary cadence<input id="health-interval" type="number" min="1" max="168"><small>hours (6 recommended)</small></label>
+        <label>Recipient<input id="health-recipient" type="email"><small>one admin email address</small></label>
+        <label class="health-checkbox-control"><input id="health-include-disabled" type="checkbox"><span>Include disabled automations</span><small>show intentional skips and switches</small></label>
+      </div>
+      <span class="alert-mode scheduled">consolidated</span>
+    </article>
+  </section>
+  <section class="nc-panel" data-panel="delivery" role="tabpanel" hidden>
+    <div class="section-heading"><div><h2>Email delivery pipeline</h2><p>Outlook submission status by recipient. “Submitted” means accepted by the local Outlook Outbox; mailbox delivery is confirmed later by Exchange.</p></div><button class="btn-secondary" id="delivery-refresh" type="button">Refresh</button></div>
+    <div class="delivery-kpis" id="delivery-kpis"></div>
+    <div class="notification-table-wrap"><table class="automation-grid delivery-grid"><thead><tr><th>Status</th><th>Type / subject</th><th>Recipient</th><th>Updated</th><th>Failure reason and fix</th></tr></thead><tbody id="delivery-body"></tbody></table></div>
+  </section>
+  <button id="notifications-close" type="button" hidden></button><button id="notifications-cancel" type="button" hidden></button>
+</section>{% endblock %}
+{% block page_js %}<script src="{{ url_for('notification_controls.static', filename='notifications.js', v='20261118-health-actions-delete-icon') }}"></script>{% endblock %}

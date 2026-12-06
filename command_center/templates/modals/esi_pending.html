@@ -1,0 +1,5 @@
+{% from "modals/_tracker_modal.html" import tracker_modal %}
+{{ tracker_modal("esiPendingModal", "wm_pending_esi_transactions", "ESI-P", "Pending ESI Transaction", [
+    ("id", "DCN / Part"), ("title", "Name / Description"), ("owner", "Distribution Target"),
+    ("status", "State"), ("created_by", "Pending Reason"), ("created", "Started")
+]) }}

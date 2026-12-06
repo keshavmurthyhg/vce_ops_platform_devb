@@ -1,0 +1,363 @@
+{% extends "main.html" %}
+{% block page_title %}Release Manager — Ops Platform{% endblock %}
+{% block module_name %}Release Manager{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('release_manager.static', filename='release_manager.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="rm-wrap">
+
+    {% if not (current_user and current_user.role == 'admin') %}
+    <div class="rm-admin-gate">
+        Release Manager is an admin-only tool. Sign in as an admin to use it.
+    </div>
+    {% else %}
+
+    <div class="rm-tabs">
+        <button class="rm-tab active" data-tab="self" onclick="RM.showTab('self')">Self Promotion</button>
+        <button class="rm-tab" data-tab="promote" onclick="RM.showTab('promote')">Promote</button>
+        <button class="rm-tab" data-tab="wizard" onclick="RM.showTab('wizard')">Release Wizard</button>
+        <button class="rm-tab" data-tab="history" onclick="RM.showTab('history')">Version History</button>
+        <button class="rm-tab" data-tab="settings" onclick="RM.showTab('settings')">Settings</button>
+    </div>
+
+    <div id="rmMessage" class="rm-message hidden"></div>
+
+    <!-- ── Promote tab ── -->
+    <div class="rm-panel hidden" id="rmPanelPromote">
+        <div class="rm-toolbar">
+            <div class="rm-env-picker">
+                <label>Source</label>
+                <select id="rmSource"></select>
+            </div>
+            <div class="rm-env-picker rm-baseline-picker">
+                <label>Source release</label>
+                <select id="rmSourceRelease"><option value="">Select finalized release</option></select>
+            </div>
+            <div class="rm-arrow">→</div>
+            <div class="rm-env-picker">
+                <label>Target</label>
+                <select id="rmTarget"></select>
+            </div>
+            <button class="rm-btn rm-btn-primary" onclick="RM.loadDiff()">Compare</button>
+            <button class="rm-btn" onclick="RM.downloadDiff()" id="rmDownloadBtn" disabled>⬇ Download (.xlsx)</button>
+            <button class="rm-btn" onclick="RM.downloadDetailedDiff()" id="rmDownloadDetailedBtn" disabled>⬇ Download Code Changes (.xlsx)</button>
+            <div class="rm-filters" id="rmFilters">
+                <button class="rm-chip active" data-status="all" onclick="RM.setFilter('all')">All</button>
+                <button class="rm-chip" data-status="added" onclick="RM.setFilter('added')">Added</button>
+                <button class="rm-chip" data-status="modified" onclick="RM.setFilter('modified')">Modified</button>
+                <button class="rm-chip" data-status="removed" onclick="RM.setFilter('removed')">Removed</button>
+            </div>
+        </div>
+
+        <div class="rm-review-tools">
+            <span class="rm-hint" id="rmBaselineHint">Choose a finalized source release to promote.</span>
+            <button class="rm-btn hidden" type="button" id="rmExcludeDataBtn" onclick="RM.excludeDataHistory()">
+                Exclude data/history files
+            </button>
+        </div>
+
+        <div class="rm-table-wrap">
+            <table class="rm-table">
+                <thead>
+                    <tr>
+                        <th class="rm-th-check"><input type="checkbox" id="rmSelectAll" onclick="RM.toggleSelectAll(this.checked)"></th>
+                        <th>Path</th>
+                        <th>Module</th>
+                        <th>Status</th>
+                        <th>Modified</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="rmTableBody">
+                    <tr><td colspan="6" class="rm-empty">Pick a source/target and click Compare.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="rm-actionbar">
+            <span class="rm-selected-count" id="rmSelectedCount">0 selected</span>
+            <button class="rm-btn rm-btn-primary" onclick="RM.deploy()" id="rmDeployBtn" disabled>Deploy Selected</button>
+        </div>
+        <div class="rm-finalize-progress hidden" id="rmDeployProgress">
+            <ul class="rm-job-log" id="rmDeployProgressLog"></ul>
+        </div>
+    </div>
+
+    <!-- Self Promotion tab -->
+    <div class="rm-panel" id="rmPanelSelf">
+        <div class="rm-wizard-section">
+            <h4>1. Review DEVA changes</h4>
+            <p class="rm-hint" id="rmSelfBaselineHint">Load changes made after DEVA's current finalized alpha release.</p>
+            <div class="rm-toolbar">
+                <div class="rm-env-picker">
+                    <label>Source release</label>
+                    <select id="rmSelfSourceRelease"><option value="__full__">Full scan</option></select>
+                </div>
+                <button class="rm-btn rm-btn-primary" type="button" onclick="RM.loadSelfDiff()">Load DEVA changes</button>
+                <button class="rm-btn hidden" type="button" id="rmSelfExcludeDataBtn" onclick="RM.excludeSelfDataHistory()">Exclude data/history files</button>
+                <button class="rm-btn hidden" type="button" id="rmSelfExcludeReleaseManagerBtn" onclick="RM.excludeSelfReleaseManager()">Exclude Release Manager</button>
+                <div class="rm-filters" id="rmSelfFilters">
+                    <button class="rm-chip active" data-status="all" onclick="RM.setSelfFilter('all')">All</button>
+                    <button class="rm-chip" data-status="added" onclick="RM.setSelfFilter('added')">Added</button>
+                    <button class="rm-chip" data-status="modified" onclick="RM.setSelfFilter('modified')">Modified</button>
+                    <button class="rm-chip" data-status="removed" onclick="RM.setSelfFilter('removed')">Removed</button>
+                </div>
+            </div>
+            <div class="rm-table-wrap"><table class="rm-table">
+                <thead><tr>
+                    <th class="rm-th-check"><input type="checkbox" id="rmSelfSelectAll" onclick="RM.toggleSelfSelectAll(this.checked)"></th>
+                    <th>Path</th><th>Module</th><th>Status</th><th>Modified</th>
+                </tr></thead>
+                <tbody id="rmSelfTableBody"><tr><td colspan="5" class="rm-empty">Load DEVA changes to begin.</td></tr></tbody>
+            </table></div>
+            <div class="rm-actionbar"><span class="rm-selected-count" id="rmSelfSelectedCount">0 selected</span></div>
+            <div id="rmSelfReviewStatus" class="rm-git-status" role="status" aria-live="polite"></div>
+        </div>
+
+        <div class="rm-wizard-section">
+            <h4>2. Choose the next DEVA version</h4>
+            <div class="rm-version-type">
+                <label class="rm-radio-option"><input type="radio" name="rmSelfKind" value="continue" checked onchange="RM.updateSelfVersion()"> Continue current alpha (.2, .3, ...)</label>
+                <label class="rm-radio-option"><input type="radio" name="rmSelfKind" value="bug-fix" onchange="RM.updateSelfVersion()"> New bug-fix version (next patch alpha.1)</label>
+                <label class="rm-radio-option"><input type="radio" name="rmSelfKind" value="feature" onchange="RM.updateSelfVersion()"> New feature version (next minor alpha.1)</label>
+            </div>
+            <p class="rm-hint" id="rmSelfVersionHint">Load changes to calculate the next version.</p>
+            <div class="rm-form-row"><label>Release notes</label>
+                <button class="rm-link-btn" type="button" onclick="RM.regenerateSelfNotes()">↻ Auto-generate from selection</button>
+                <textarea id="rmSelfNotes" rows="5" placeholder="What changed and why…"></textarea>
+            </div>
+        </div>
+
+        <div class="rm-wizard-section">
+            <h4>3. Commit selected changes</h4>
+            <p class="rm-hint">Commits only the selected files. Other staged or uncommitted work remains outside this release.</p>
+            <div class="rm-toolbar">
+                <div class="rm-env-picker"><label>Commit and branch prefix</label>
+                    <select id="rmGitPrefix" onchange="RM.updateGitBranchPreview()">
+                        <option value="bug-fix">bug-fix</option><option value="feature">feature</option>
+                    </select>
+                </div>
+                <span class="rm-git-branch" id="rmGitCommitPreview">Select changes and a version.</span>
+                <button class="rm-btn rm-btn-primary" id="rmGitCommitBtn" type="button" onclick="RM.commitSelectedChanges()" disabled>Commit selected files</button>
+            </div>
+            <div id="rmGitCommitStatus" class="rm-git-status" role="status" aria-live="polite">Waiting for selected files.</div>
+        </div>
+
+        <div class="rm-wizard-section">
+            <h4>4. Finalize DEVA self promotion</h4>
+            <label class="rm-checkbox-option"><input type="checkbox" id="rmSelfSignoff"> I have manually verified the selected DEVA changes</label>
+            <div class="rm-wizard-actions">
+                <button class="rm-btn rm-btn-primary" id="rmSelfFinalizeBtn" onclick="RM.finalizeSelfPromotion()" disabled>Finalize Self Promotion</button>
+            </div>
+            <div id="rmSelfFinalizeStatus" class="rm-git-status" role="status" aria-live="polite"></div>
+        </div>
+
+        <div class="rm-wizard-section">
+            <h4>5. Push the finalized release branch</h4>
+            <p class="rm-hint">Creates the release branch from committed HEAD and pushes it to origin. Unselected work remains local.</p>
+            <div id="rmGitStatus" class="rm-git-status">Load Git status to begin.</div>
+            <div class="rm-toolbar">
+                <button class="rm-btn" id="rmGitRefreshBtn" type="button" onclick="RM.loadGitStatus()">Refresh Git status</button>
+                <span class="rm-git-branch" id="rmGitBranchPreview"></span>
+                <button class="rm-btn rm-btn-primary" id="rmGitPushBtn" type="button" onclick="RM.pushReleaseBranch()" disabled>Push committed release</button>
+            </div>
+            <div class="rm-restart-prompt hidden" id="rmSelfRestartPrompt"></div>
+        </div>
+    </div>
+
+    <!-- ── Release Wizard tab ── -->
+    <div class="rm-panel hidden" id="rmPanelWizard">
+        <div id="rmLockStatus" class="rm-lock-status"></div>
+
+        <div class="rm-wizard-section">
+            <h4>1. Deployed Files</h4>
+            <ul id="rmDeployedList" class="rm-deployed-list"><li class="rm-empty">Nothing deployed yet — deploy from the Promote tab first.</li></ul>
+        </div>
+
+        <div class="rm-wizard-section">
+            <h4>2. Promotion Checks</h4>
+            <p class="rm-hint">Confirms static validation, explicit exclusions, preserved target-specific configuration,
+                and that every selected change reached the target. These checks run again before the version is frozen.</p>
+            <ul id="rmValidationList" class="rm-validation-list"></ul>
+        </div>
+
+        <div class="rm-wizard-section">
+            <h4>3. Manual Sign-off</h4>
+            <p class="rm-hint">Automated checks only cover syntax/template balance — they cannot exercise a running
+                app. Manually verify functionality on the target before finalizing.</p>
+            <div id="rmSignoffMessage" class="rm-message rm-section-message hidden" role="alert"></div>
+            <label class="rm-checkbox-option">
+                <input type="checkbox" id="rmManualSignoff" onchange="RM.clearWizardMessage('signoff')"> I have manually verified functionality on the target environment
+            </label>
+        </div>
+
+        <div class="rm-wizard-section">
+            <h4>4. Finalize Release</h4>
+            <div id="rmFinalizeMessage" class="rm-message rm-section-message hidden" role="alert"></div>
+            <div class="rm-version-type">
+                <label class="rm-radio-option">
+                    <input type="radio" name="rmVersionType" value="promoted" checked onchange="RM.onVersionTypeChange()"> Promoted source version (automatic)
+                </label>
+                <label class="rm-radio-option">
+                    <input type="radio" name="rmVersionType" value="feature" onchange="RM.onVersionTypeChange()"> New feature <span id="rmFeatureVersionLabel"></span>
+                </label>
+                <label class="rm-radio-option">
+                    <input type="radio" name="rmVersionType" value="bugfix" onchange="RM.onVersionTypeChange()"> Bug fix <span id="rmBugfixVersionLabel"></span>
+                </label>
+            </div>
+            <p class="rm-hint rm-version-promotion" id="rmPromotionVersionHint">The promoted target version will appear here.</p>
+            <div class="rm-form-row" id="rmPromotionTargetVersionRow">
+                <label>Target version</label>
+                <select id="rmPromotionTargetVersion" onchange="RM.onPromotionTargetVersionChange()"></select>
+                <span class="rm-hint">The calculated next target candidate is selected by default.</span>
+            </div>
+            <span class="rm-hint" id="rmCurrentVersionHint"></span>
+            <div class="rm-form-row">
+                <label>Release notes</label>
+                <button class="rm-link-btn" type="button" onclick="RM.regenerateNotes()">↻ Auto-generate from compare</button>
+                <textarea id="rmReleaseNotes" rows="8" placeholder="What changed and why…"></textarea>
+            </div>
+            <div class="rm-finalize-progress hidden" id="rmFinalizeProgress">
+                <ul class="rm-progress-steps" id="rmProgressSteps">
+                    <li class="rm-step" data-step="version"><span class="rm-step-icon"></span><span class="rm-step-label">Bumping version</span></li>
+                    <li class="rm-step" data-step="snapshot"><span class="rm-step-icon"></span><span class="rm-step-label">Taking immutable code snapshot</span></li>
+                    <li class="rm-step" data-step="history"><span class="rm-step-icon"></span><span class="rm-step-label">Recording release history</span></li>
+                </ul>
+            </div>
+            <div class="rm-wizard-actions">
+                <button class="rm-btn" onclick="RM.cancelDeploy()" id="rmCancelDeployBtn">Cancel Deploy</button>
+                <button class="rm-btn rm-btn-primary" onclick="RM.finalize()" id="rmFinalizeBtn">Finalize Release</button>
+            </div>
+            <div class="rm-restart-prompt hidden" id="rmRestartPrompt"></div>
+        </div>
+
+        <div class="rm-wizard-section">
+            <h4>5. Push the finalized release branch</h4>
+            <p class="rm-hint">Pushes the finalized source commit to the target environment's origin. This step can be retried without redeploying.</p>
+            <div id="rmPromotedGitStatus" class="rm-git-status" role="status" aria-live="polite">Finalize a release to enable Git push.</div>
+            <div class="rm-toolbar">
+                <span class="rm-git-branch" id="rmPromotedBranchPreview"></span>
+                <button class="rm-btn rm-btn-primary" id="rmPromotedGitPushBtn" type="button" onclick="RM.pushPromotedReleaseBranch()" disabled>Push finalized release</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Version History tab ── -->
+    <div class="rm-panel hidden" id="rmPanelHistory">
+        <div class="rm-toolbar">
+            <div class="rm-env-picker">
+                <label>Environment</label>
+                <select id="rmHistoryEnv" onchange="RM.loadHistory()"></select>
+            </div>
+        </div>
+        <table class="rm-table">
+            <thead>
+                <tr><th>Version</th><th>Date</th><th>By</th><th>Action</th><th>Modules Changed</th><th>Notes</th><th></th></tr>
+            </thead>
+            <tbody id="rmHistoryBody">
+                <tr><td colspan="7" class="rm-empty">Pick an environment.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ── Settings tab ── -->
+    <div class="rm-panel hidden" id="rmPanelSettings">
+        <h4>Environment Paths</h4>
+        <p class="rm-hint">Filesystem root for each deployment — used by Promote/Deploy/Rollback (and Data Rehost)
+            to know where to read/write. DEV is always this app's own running location.</p>
+        <div id="rmEnvPathsForm"></div>
+        <button class="rm-btn rm-btn-primary" onclick="RM.saveEnvPaths()">Save Environment Paths</button>
+
+        <h4 style="margin-top:24px;">Ignore Patterns</h4>
+        <p class="rm-hint">Lines that are expected to differ between environments (ports, banners, per-environment
+            config) and should never show as a promotable change. Check lines directly in a file's compare view to
+            add them here, or add one manually below. Any run of digits in the line is automatically generalized, so
+            one rule covers every environment's numeric variant.</p>
+        <table class="rm-table">
+            <thead>
+                <tr><th>Path</th><th>Line</th><th>Added by</th><th>Added</th><th></th></tr>
+            </thead>
+            <tbody id="rmIgnorePatternsBody">
+                <tr><td colspan="5" class="rm-empty">Loading…</td></tr>
+            </tbody>
+        </table>
+        <div class="rm-form-row">
+            <label>Path</label>
+            <input type="text" id="rmIgnorePatternPath" placeholder="e.g. windchill_monitoring/module/edge_manager.py">
+        </div>
+        <div class="rm-form-row">
+            <label>Line text</label>
+            <input type="text" id="rmIgnorePatternLine" placeholder="e.g. DEBUG_PORT = 9223">
+        </div>
+        <button class="rm-btn rm-btn-primary" onclick="RM.addIgnorePatternManual()">Add Ignore Rule</button>
+    </div>
+
+    {% endif %}
+</div>
+
+<!-- Content diff modal -->
+<div class="rm-modal-backdrop hidden" id="rmDiffModal" onclick="RM.closeFileDiff()">
+    <div class="rm-modal rm-modal-wide" onclick="event.stopPropagation()">
+        <div class="rm-modal-header-row">
+            <h3 id="rmDiffModalTitle">File Diff</h3>
+            <button class="rm-modal-x" onclick="RM.closeFileDiff()" title="Close" aria-label="Close">&times;</button>
+        </div>
+        <div class="rm-content-diff-scroll" id="rmContentDiffScroll">
+            <div class="rm-content-diff" id="rmContentDiff"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm modal (deploy / rollback) -->
+<div class="rm-modal-backdrop hidden" id="rmConfirmModal" onclick="RM.closeConfirm()">
+    <div class="rm-modal" onclick="event.stopPropagation()">
+        <div class="rm-modal-header-row">
+            <h3 id="rmConfirmTitle">Confirm</h3>
+            <button class="rm-modal-x" onclick="RM.closeConfirm()" title="Close" aria-label="Close">&times;</button>
+        </div>
+        <p id="rmConfirmSummary"></p>
+        <p>Type <span id="rmConfirmPrompt">the target environment name</span> (<strong id="rmConfirmTargetName"></strong>) to confirm:</p>
+        <input type="text" id="rmConfirmInput" class="rm-confirm-input" autocomplete="off">
+        <div class="rm-modal-actions">
+            <button class="rm-btn" onclick="RM.closeConfirm()">Cancel</button>
+            <button class="rm-btn rm-btn-danger" id="rmConfirmActionBtn" disabled>Confirm</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script src="{{ url_for('release_manager.static', filename='release_manager.js', v='20261115-restart-status-2') }}"></script>
+<script>
+async function loadModuleHelpData() {
+    const ip = document.getElementById('helpModalIndexPane');
+    const cp = document.getElementById('helpModalContentPane');
+    const mt = document.getElementById('helpModuleTitle');
+    if (!ip || !cp) return;
+    ip.innerHTML = "<div style='padding:14px;font-size:12px;color:#888'>Loading help…</div>";
+    try {
+        const r = await fetch('/api/help/release_manager');
+        const d = await r.json();
+        if (mt) mt.textContent = d.module_title || 'Release Manager Help';
+        ip.innerHTML = '';
+        (d.topics || []).forEach(t => {
+            const b = document.createElement('button');
+            b.className = 'help-index-item';
+            b.textContent = t.title;
+            b.onclick = () => {
+                document.querySelectorAll('.help-index-item').forEach(x => x.classList.remove('active-help-topic'));
+                b.classList.add('active-help-topic');
+                cp.innerHTML = t.content || '';
+            };
+            ip.appendChild(b);
+        });
+        if (d.topics && d.topics.length) ip.firstChild.click();
+    } catch (e) {
+        ip.innerHTML = "<div style='padding:14px;font-size:12px;color:#ef4444'>Help failed to load.</div>";
+    }
+}
+</script>
+{% endblock %}

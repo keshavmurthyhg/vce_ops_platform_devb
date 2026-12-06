@@ -1,0 +1,34 @@
+<nav class="admin-feature-nav" aria-label="Admin features">
+    <a class="admin-feature-nav__button{% if active_admin_feature == 'overview' %} active{% endif %}"
+       href="{{ url_for('admin.admin_preferences_page') }}"
+       {% if active_admin_feature == 'overview' %}aria-current="page"{% endif %}>Overview</a>
+    <a class="admin-feature-nav__button{% if active_admin_feature == 'accounts' %} active{% endif %}"
+       href="{{ url_for('admin.admin_users_page') }}"
+       {% if active_admin_feature == 'accounts' %}aria-current="page"{% endif %}>Accounts</a>
+    <a class="admin-feature-nav__button{% if active_admin_feature == 'role_defaults' %} active{% endif %}"
+       href="{{ url_for('admin.admin_role_defaults_page') }}"
+       {% if active_admin_feature == 'role_defaults' %}aria-current="page"{% endif %}>Role Defaults / ACL</a>
+    <a class="admin-feature-nav__button{% if active_admin_feature == 'processes' %} active{% endif %}"
+       href="{{ url_for('admin.admin_processes_page') }}"
+       {% if active_admin_feature == 'processes' %}aria-current="page"{% endif %}>Process Monitor</a>
+    <a class="admin-feature-nav__button{% if active_admin_feature == 'logs' %} active{% endif %}"
+       href="{{ url_for('admin.admin_logs_page') }}"
+       {% if active_admin_feature == 'logs' %}aria-current="page"{% endif %}>Platform Logs</a>
+    <a class="admin-feature-nav__button{% if active_admin_feature == 'site_status' %} active{% endif %}"
+       href="{{ url_for('admin.admin_site_status_page') }}"
+       {% if active_admin_feature == 'site_status' %}aria-current="page"{% endif %}>Site Status</a>
+    <a class="admin-feature-nav__button{% if active_admin_feature == 'host_id' %} active{% endif %}"
+       href="{{ url_for('admin.admin_host_id_page') }}"
+       {% if active_admin_feature == 'host_id' %}aria-current="page"{% endif %}>Host ID</a>
+    <a class="admin-feature-nav__button{% if active_admin_feature == 'automations' %} active{% endif %}"
+       href="{{ url_for('admin.admin_automations_page') }}"
+       {% if active_admin_feature == 'automations' %}aria-current="page"{% endif %}>Automations</a>
+    <a class="admin-feature-nav__button{% if active_admin_feature == 'tracker_timings' %} active{% endif %}"
+       href="{{ url_for('admin.admin_tracker_timings_page') }}"
+       {% if active_admin_feature == 'tracker_timings' %}aria-current="page"{% endif %}>Tracker Delays</a>
+    <a class="admin-feature-nav__button{% if active_admin_feature == 'monitoring_entities' %} active{% endif %}"
+       href="{{ url_for('admin.admin_monitoring_entities_page') }}">Monitoring Names</a>
+    <a class="admin-feature-nav__button{% if active_admin_feature == 'credentials' %} active{% endif %}"
+       href="{{ url_for('admin.admin_credentials_page') }}"
+       {% if active_admin_feature == 'credentials' %}aria-current="page"{% endif %}>Credentials</a>
+</nav>

@@ -1,0 +1,277 @@
+/* ==========================================================================
+   OPS PLATFORM — WINDCHILL (WC UI) THEME  (common_wc.css)
+   Chrome styled after PTC Windchill's own web client (navy top bar, green
+   brand accent, white content). Loaded unconditionally (like design-system
+   .css and common_snow.css) — every rule here is gated behind
+   [data-theme="wc"], so it's inert for Light/Dark/Snow and needs no JS to
+   swap stylesheets. See common_snow.css's header for the "why a separate
+   file per theme" rationale — this file follows the same pattern.
+
+   ── The one FUNCTIONAL (not just visual) difference ─────────────────────
+   Windchill's own tray panels (Browse/Search/Navigator on the left) float
+   ON TOP of the content grid — opening one never reflows or shrinks the
+   table beneath it. Every other theme here keeps .fly-panel as a normal
+   flex child of .body-row, so it pushes .main-area aside when it opens.
+   For "wc", .fly-panel is taken out of flow (position:absolute) so
+   .main-area's flex:1 always fills the space right of the icon rail,
+   whether the panel is open or not — the panel slides in on top of it
+   instead, with a dim click-to-close scrim behind it. See the FLY PANEL —
+   OVERLAY BEHAVIOR section below.
+   ========================================================================== */
+
+[data-theme="wc"] body { background: #eef1f4; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   TOP BAR
+══════════════════════════════════════════════════════════════════════ */
+[data-theme="wc"] .top-bar { background: #29344a; border-bottom: 1px solid #1c2433; }
+[data-theme="wc"] .waffle-btn { color: #dbe2ee; }
+[data-theme="wc"] .waffle-btn:hover,
+[data-theme="wc"] .waffle-btn.active { background: rgba(255,255,255,0.12); }
+[data-theme="wc"] .brand-name { color: #ffffff; }
+[data-theme="wc"] .brand-logo { filter: drop-shadow(0 0 2px rgba(255,255,255,0.42)); }
+[data-theme="wc"] .brand-client-badge { background: #5c9a3c; border-color: rgba(255,255,255,.28); }
+[data-theme="wc"] .brand-name:hover { color: #d8e8cf; }
+[data-theme="wc"] .brand-divider { color: rgba(255,255,255,0.4); }
+[data-theme="wc"] .module-label { color: #cfd6e2; }
+[data-theme="wc"] .top-icon-btn { color: #dbe2ee; }
+[data-theme="wc"] .top-icon-btn:hover { background: rgba(255,255,255,0.12); }
+[data-theme="wc"] .avatar-chip { background: #5c9a3c; }
+
+/* Windchill's top bar centers a plain white search field, not a pill —
+   keep the default .global-search-bar layout, just recolor it. */
+[data-theme="wc"] .module-title-pill { display: none; }
+[data-theme="wc"] .global-search-bar {
+    background: #ffffff;
+    border: 1px solid #1c2433;
+    border-radius: 3px;
+    /* Base .global-search-bar has `transition: background 0.2s` for the
+       Light/Dark focus-glow effect. data-theme is applied by JS just after
+       DOMContentLoaded, so without this the bar starts on the base rule's
+       translucent-on-dark background and visibly fades to opaque white —
+       a flash that reads as "the search bar isn't there" on first paint. */
+    transition: none;
+}
+[data-theme="wc"] .global-search-input { color: #242424; }
+[data-theme="wc"] .global-search-input::placeholder { color: #8a8f98; }
+[data-theme="wc"] .search-icon { color: #5c9a3c; }
+[data-theme="wc"] .top-search-wrapper { display: none; } /* Snow-only control, unused here */
+
+/* ══════════════════════════════════════════════════════════════════════
+   ICON RAIL — light, like Windchill's Navigator strip
+══════════════════════════════════════════════════════════════════════ */
+/* z-index above .fly-panel (150) and .fly-panel-scrim (140) — the panel's
+   resting position (left:48px, i.e. right after the rail) never overlaps
+   the rail, but its open/close slide animates through translateX values
+   that sweep the panel's left edge across the rail's screen region. Since
+   .icon-rail's base z-index (100, common.css) is lower than the panel's,
+   the panel used to paint over the rail icons for the last stretch of
+   every open/close transition. */
+[data-theme="wc"] .icon-rail { background: #ffffff; border-right: 1px solid #d4d9e0; z-index: 160; }
+[data-theme="wc"] .rail-btn { color: #4a5568; }
+[data-theme="wc"] .rail-btn:hover { background: #eef3e9; color: #4a7c2c; }
+[data-theme="wc"] .rail-btn-clear { color: #b42318; }
+[data-theme="wc"] .rail-btn-clear:hover { background: #fde7e9; color: #a4262c; }
+/* Not !important — a user-chosen custom Accent Color (applyAccentColor()
+   in common.js) uses !important on this same selector and should win. */
+[data-theme="wc"] .rail-btn.rail-active { background: #e5f1dc; color: #4a7c2c; }
+[data-theme="wc"] .rail-btn.rail-active::before { background: #5c9a3c; }
+[data-theme="wc"] .rail-sep { background: #d4d9e0; }
+[data-theme="wc"] .rail-btn[title]:hover::after { background: #29344a; }
+
+/* Rotated "Navigator" label at the foot of the rail — purely identifies
+   what the rail is, like Windchill's own collapsed-nav tab. Sits below
+   the icon buttons since .icon-rail is a column flex container and this
+   is the last child. */
+[data-theme="wc"] .rail-navigator-label {
+    display: block;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #9aa4b2;
+    padding: 10px 0 14px;
+    flex-shrink: 0;
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   FLY PANEL — OVERLAY BEHAVIOR (the key difference for this theme)
+   Taken out of .body-row's flex flow so .main-area never resizes when
+   the panel opens; it slides in above the content instead.
+══════════════════════════════════════════════════════════════════════ */
+[data-theme="wc"] .fly-panel {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 48px; /* icon-rail width */
+    width: 260px;
+    min-width: 260px;
+    /* -100% only shifts the panel by its OWN width, landing its right
+       edge exactly on the rail's boundary (x:48px) — since the panel
+       (260px) is wider than the rail (48px), its trailing content still
+       overlaps and paints over the rail icons underneath. Shift by the
+       rail's width too so the whole box clears past x:0. */
+    transform: translateX(calc(-100% - 48px));
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    background: #ffffff;
+    border-right: 1px solid #d4d9e0;
+    box-shadow: 3px 0 16px rgba(20, 26, 38, 0.28);
+    z-index: 150;
+}
+[data-theme="wc"] .fly-panel.open { transform: translateX(0); }
+
+/* Dim scrim behind the floating tray, in front of .main-area, so the
+   overlay reads as a flyout (click outside or Esc closes it) rather than
+   a panel the user could mistake for permanent chrome. Base .fly-panel
+   -scrim rule in common.css keeps this invisible/inert for every other
+   theme; only "wc" ever adds the .open class (see common.js).
+   pointer-events:none — this is a visual dim only. It used to sit in
+   front of .main-area and swallow every click there, so links, category
+   headers, and edit cells under it were unclickable until the tray was
+   closed first. Outside-click-to-close is now handled by a document
+   listener (see common.js) that runs alongside the click instead of
+   intercepting it, so content under the tray stays interactive. */
+[data-theme="wc"] .fly-panel-scrim.open {
+    display: block;
+    position: absolute;
+    top: 0; right: 0; bottom: 0;
+    left: 48px;
+    background: rgba(15, 20, 30, 0.22);
+    z-index: 140;
+    pointer-events: none;
+}
+
+[data-theme="wc"] .fly-panel-header { border-bottom: 1px solid #d4d9e0; background: #f5f7f9; }
+[data-theme="wc"] .fly-panel-title { color: #29344a; }
+[data-theme="wc"] .fly-panel-close { color: #6b7280; }
+[data-theme="wc"] .fly-panel-close:hover { background: #e5e9ee; color: #29344a; }
+[data-theme="wc"] .fly-panel-footer { border-top: 1px solid #d4d9e0; }
+
+/* Horizontal in-tray action toolbar — Windchill's own Browse/Search
+   panels put a row of view/action icons above the tree, rather than
+   only exposing actions through the vertical rail. Generic (refresh /
+   search-filter / download) so it needs no per-module template work;
+   see refreshActiveFlyPanel()/toggleFlyPanelSearch()/filterActiveFlyPanel()
+   in common.js. */
+[data-theme="wc"] .fly-panel-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 10px;
+    border-bottom: 1px solid #e1e6ec;
+    background: #fbfcfd;
+    flex-shrink: 0;
+}
+[data-theme="wc"] .fly-toolbar-icon-btn {
+    width: 26px;
+    height: 26px;
+    border: none;
+    background: transparent;
+    color: #5c6773;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.15s, color 0.15s;
+}
+[data-theme="wc"] .fly-toolbar-icon-btn:hover { background: #eef3e9; color: #4a7c2c; }
+@keyframes wc-toolbar-spin { to { transform: rotate(360deg); } }
+[data-theme="wc"] .fly-toolbar-icon-btn.spinning svg { animation: wc-toolbar-spin 0.5s linear; }
+
+[data-theme="wc"] .fly-toolbar-search-wrapper {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    border-radius: 4px;
+    transition: background 0.15s;
+}
+[data-theme="wc"] .fly-toolbar-search-wrapper.expanded { background: #eef1f4; }
+[data-theme="wc"] .fly-toolbar-search-input {
+    width: 0;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    font-size: 12px;
+    color: #29344a;
+    outline: none;
+    transition: width 0.18s ease, padding 0.18s ease;
+}
+[data-theme="wc"] .fly-toolbar-search-wrapper.expanded .fly-toolbar-search-input {
+    width: 100%;
+    padding: 0 6px 0 0;
+}
+[data-theme="wc"] .fly-toolbar-search-input::placeholder { color: #9aa4b2; }
+
+/* Drag-to-resize handle on the tray's trailing edge — wired in
+   common.js (_initFlyPanelResize); width is clamped and persisted so it
+   survives reloads, matching real Windchill's resizable tray. */
+[data-theme="wc"] .fly-panel-resize-handle {
+    display: block;
+    position: absolute;
+    top: 0;
+    right: -3px;
+    width: 6px;
+    height: 100%;
+    cursor: ew-resize;
+    z-index: 5;
+}
+[data-theme="wc"] .fly-panel-resize-handle:hover,
+[data-theme="wc"] .fly-panel-resize-handle.resizing {
+    background: rgba(92, 154, 60, 0.35);
+}
+
+[data-theme="wc"] .panel-heading { color: #4a5568; }
+[data-theme="wc"] .panel-input:focus, [data-theme="wc"] .panel-select:focus {
+    border-color: #5c9a3c; box-shadow: 0 0 0 1px #5c9a3c;
+}
+/* .panel-btn.accent is also covered by applyAccentColor()'s !important
+   injection once a custom accent is chosen — this is just the default. */
+[data-theme="wc"] .panel-btn.accent { background: #5c9a3c; border-color: #5c9a3c; }
+[data-theme="wc"] .panel-btn.accent:hover { background: #4a7c2c; border-color: #4a7c2c; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   PAGE CONTENT — Windchill-style dense tables
+   Content stays light (like Light theme) by design — only the shell
+   chrome and the fly-panel's overlay behavior change under "wc". This
+   just gives plain <table> markup the grey-header / striped-row / tight-
+   border look from the reference screenshots; module-specific table CSS
+   (which sets its own colors) still wins since these rules carry no
+   !important.
+══════════════════════════════════════════════════════════════════════ */
+[data-theme="wc"] .page-scroll { background: #eef1f4; }
+[data-theme="wc"] .sub-toolbar { border-bottom: 1px solid #d4d9e0; }
+
+/* :not(#ganttTable) on every rule in this block — Gantt fully themes its own
+   table (dark-navy header with white text, colored category bars — see
+   gantt.css) and this generic "plain table" styling was silently repainting
+   it: the sticky/day-column <th> cells to light-gray-with-dark-text (still
+   readable so it slipped by unnoticed) and the category-row <td> hover/
+   even-row background to near-white (which DID break — white header text
+   over near-white is invisible, and it also broke any white-on-dark control
+   placed in the header, like the Collapse/Expand All button). Excluding the
+   whole block, not just the two that visibly broke, so nothing else in
+   Gantt's table silently drifts from its intended theme again. */
+[data-theme="wc"] .page-scroll table:not(#ganttTable) {
+    border-collapse: collapse;
+    background: #ffffff;
+}
+[data-theme="wc"] .page-scroll table:not(#ganttTable) th {
+    background: #eef1f4;
+    color: #3c4655;
+    font-weight: 600;
+    text-align: left;
+    border-bottom: 1px solid #c9d0d9;
+    border-right: 1px solid #e1e6ec;
+    padding: 6px 10px;
+}
+[data-theme="wc"] .page-scroll table:not(#ganttTable) td {
+    border-bottom: 1px solid #e9ecf0;
+    border-right: 1px solid #eef1f4;
+    padding: 5px 10px;
+}
+[data-theme="wc"] .page-scroll table:not(#ganttTable) tr:nth-child(even) td { background: #f7f9fa; }
+[data-theme="wc"] .page-scroll table:not(#ganttTable) tr:hover td { background: #eaf3e3; }

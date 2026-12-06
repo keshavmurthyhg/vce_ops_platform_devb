@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 1500" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#37474f"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="920" height="1500" fill="#f7f7f5"/>
+  <text x="460" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#1f1f1f">Every Request — access_control.py's before_request Gate</text>
+  <text x="460" y="54" text-anchor="middle" font-size="11.5" fill="#616161">Runs on literally every route once (register_access_control), before the module's own view function</text>
+
+  <!-- 1 -->
+  <rect x="330" y="76" width="260" height="50" rx="8" fill="#e3f2fd" stroke="#8ab4d8"/>
+  <text x="460" y="106" text-anchor="middle" font-size="13" fill="#242424">Browser sends request</text>
+  <line x1="460" y1="126" x2="460" y2="156" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- 2 diamond: public endpoint -->
+  <polygon points="460,158 610,208 460,258 310,208" fill="#fff8e1" stroke="#c9a227"/>
+  <text x="460" y="204" text-anchor="middle" font-size="12">Public endpoint?</text>
+  <text x="460" y="220" text-anchor="middle" font-size="10" fill="#616161">login / logout / signup / *.static</text>
+  <line x1="610" y1="208" x2="740" y2="208" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="660" y="200" font-size="11" fill="#1e8449">yes</text>
+  <rect x="740" y="183" width="150" height="50" rx="8" fill="#e8f5e9" stroke="#8fc79a"/>
+  <text x="815" y="213" text-anchor="middle" font-size="12" fill="#1e8449">Served — no gate</text>
+
+  <line x1="460" y1="258" x2="460" y2="288" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="472" y="278" font-size="11" fill="#9a1f36">no</text>
+
+  <!-- 3 diamond: site status -->
+  <polygon points="460,290 630,344 460,398 290,344" fill="#fff8e1" stroke="#c9a227"/>
+  <text x="460" y="338" text-anchor="middle" font-size="12">Site offline / maintenance</text>
+  <text x="460" y="354" text-anchor="middle" font-size="10" fill="#616161">AND caller is not an admin?</text>
+  <line x1="630" y1="344" x2="760" y2="344" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="676" y="336" font-size="11" fill="#9a1f36">yes</text>
+  <rect x="760" y="319" width="150" height="50" rx="8" fill="#fde8e8" stroke="#d98aa5"/>
+  <text x="835" y="341" text-anchor="middle" font-size="11.5" fill="#9a1f36">site_down.html</text>
+  <text x="835" y="357" text-anchor="middle" font-size="11.5" fill="#9a1f36">or 503 JSON</text>
+
+  <line x1="460" y1="398" x2="460" y2="428" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="472" y="418" font-size="11" fill="#1e8449">no</text>
+
+  <!-- 4 diamond: logged in -->
+  <polygon points="460,430 600,480 460,530 320,480" fill="#fff8e1" stroke="#c9a227"/>
+  <text x="460" y="484" text-anchor="middle" font-size="12">Logged in?</text>
+  <line x1="600" y1="480" x2="740" y2="480" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="656" y="472" font-size="11" fill="#9a1f36">no</text>
+  <rect x="740" y="455" width="150" height="50" rx="8" fill="#fde8e8" stroke="#d98aa5"/>
+  <text x="815" y="477" text-anchor="middle" font-size="11.5" fill="#9a1f36">Redirect /login</text>
+  <text x="815" y="493" text-anchor="middle" font-size="11.5" fill="#9a1f36">(or 401 JSON for /api/*)</text>
+
+  <line x1="460" y1="530" x2="460" y2="560" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="472" y="550" font-size="11" fill="#1e8449">yes</text>
+
+  <!-- 5 diamond: role admin -->
+  <polygon points="460,562 600,612 460,662 320,612" fill="#fff8e1" stroke="#c9a227"/>
+  <text x="460" y="616" text-anchor="middle" font-size="12">Role == admin?</text>
+  <line x1="600" y1="612" x2="740" y2="612" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="656" y="604" font-size="11" fill="#1e8449">yes</text>
+  <rect x="740" y="587" width="150" height="50" rx="8" fill="#e8f5e9" stroke="#8fc79a"/>
+  <text x="815" y="609" text-anchor="middle" font-size="11.5" fill="#1e8449">Full access —</text>
+  <text x="815" y="625" text-anchor="middle" font-size="11.5" fill="#1e8449">no further checks</text>
+
+  <line x1="460" y1="662" x2="460" y2="692" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="472" y="682" font-size="11" fill="#9a1f36">no (viewer)</text>
+
+  <!-- 6 diamond: admin-only blueprint -->
+  <polygon points="460,694 660,752 460,810 260,752" fill="#fff8e1" stroke="#c9a227"/>
+  <text x="460" y="748" text-anchor="middle" font-size="12">admin blueprint, or</text>
+  <text x="460" y="764" text-anchor="middle" font-size="11">download-package /</text>
+  <text x="460" y="778" text-anchor="middle" font-size="11">download-desktop?</text>
+  <line x1="660" y1="752" x2="790" y2="752" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="700" y="744" font-size="11" fill="#9a1f36">yes</text>
+  <rect x="790" y="727" width="120" height="50" rx="8" fill="#fde8e8" stroke="#d98aa5"/>
+  <text x="850" y="757" text-anchor="middle" font-size="11.5" fill="#9a1f36">403 always</text>
+
+  <line x1="460" y1="810" x2="460" y2="840" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="472" y="830" font-size="11" fill="#1e8449">no</text>
+
+  <!-- 7 diamond: module in ALL_MODULE_IDS -->
+  <polygon points="460,842 660,896 460,950 260,896" fill="#fff8e1" stroke="#c9a227"/>
+  <text x="460" y="892" text-anchor="middle" font-size="12">Is this blueprint a real</text>
+  <text x="460" y="908" text-anchor="middle" font-size="12">module (has an ACL entry)?</text>
+  <line x1="660" y1="896" x2="790" y2="896" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="700" y="888" font-size="11" fill="#9a1f36">no</text>
+  <rect x="790" y="861" width="130" height="70" rx="8" fill="#fff3e0" stroke="#e0b054"/>
+  <text x="855" y="883" text-anchor="middle" font-size="10.5" fill="#8a5a00">Ungated route (e.g.</text>
+  <text x="855" y="897" text-anchor="middle" font-size="10.5" fill="#8a5a00">help API) — GET always</text>
+  <text x="855" y="911" text-anchor="middle" font-size="10.5" fill="#8a5a00">ok, writes need explicit</text>
+  <text x="855" y="925" text-anchor="middle" font-size="10.5" fill="#8a5a00">self-scoped allow-list</text>
+
+  <line x1="460" y1="950" x2="460" y2="980" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="472" y="970" font-size="11" fill="#1e8449">yes</text>
+
+  <!-- 8 diamond: module_allowed -->
+  <polygon points="460,982 660,1036 460,1090 260,1036" fill="#fff8e1" stroke="#c9a227"/>
+  <text x="460" y="1032" text-anchor="middle" font-size="12">module_allowed(user,</text>
+  <text x="460" y="1048" text-anchor="middle" font-size="12">module_id)? (any capability</text>
+  <text x="460" y="1064" text-anchor="middle" font-size="11">granted at all?)</text>
+  <line x1="660" y1="1036" x2="790" y2="1036" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="700" y="1028" font-size="11" fill="#9a1f36">no</text>
+  <rect x="790" y="1011" width="130" height="50" rx="8" fill="#fde8e8" stroke="#d98aa5"/>
+  <text x="855" y="1033" text-anchor="middle" font-size="11" fill="#9a1f36">403 JSON / redirect</text>
+  <text x="855" y="1049" text-anchor="middle" font-size="11" fill="#9a1f36">home — module invisible</text>
+
+  <line x1="460" y1="1090" x2="460" y2="1120" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="472" y="1110" font-size="11" fill="#1e8449">yes</text>
+
+  <!-- 9 diamond: has required capability -->
+  <polygon points="460,1122 660,1176 460,1230 260,1176" fill="#fff8e1" stroke="#c9a227"/>
+  <text x="460" y="1172" text-anchor="middle" font-size="12">module_has_capability(user,</text>
+  <text x="460" y="1188" text-anchor="middle" font-size="11">module_id, required_capability</text>
+  <text x="460" y="1202" text-anchor="middle" font-size="11">(endpoint, method))?</text>
+  <line x1="660" y1="1176" x2="790" y2="1176" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="700" y="1168" font-size="11" fill="#9a1f36">no</text>
+  <rect x="790" y="1151" width="130" height="50" rx="8" fill="#fde8e8" stroke="#d98aa5"/>
+  <text x="855" y="1173" text-anchor="middle" font-size="10.5" fill="#9a1f36">403 "doesn't have</text>
+  <text x="855" y="1189" text-anchor="middle" font-size="10.5" fill="#9a1f36">permission" JSON</text>
+
+  <line x1="460" y1="1230" x2="460" y2="1260" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="472" y="1250" font-size="11" fill="#1e8449">yes</text>
+
+  <rect x="330" y="1262" width="260" height="54" rx="8" fill="#e8f5e9" stroke="#8fc79a"/>
+  <text x="460" y="1284" text-anchor="middle" font-size="12" fill="#1e8449">Request reaches the</text>
+  <text x="460" y="1300" text-anchor="middle" font-size="12" fill="#1e8449">module's own view function</text>
+
+  <text x="60" y="1360" font-size="11.5" fill="#616161" width="800">
+    Note: required_capability() is defined per-route in common/module_capabilities.py.
+  </text>
+  <text x="60" y="1380" font-size="11.5" fill="#616161">Routes not individually classified there default to requiring full_control for anything beyond a GET.</text>
+  <text x="60" y="1400" font-size="11.5" fill="#616161">A viewer's Full Control grant on any one module auto-expires 60 minutes after being checked (admin console).</text>
+</svg>

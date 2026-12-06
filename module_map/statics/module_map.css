@@ -1,0 +1,229 @@
+/* Module Map — themed entirely off design-system.css tokens (matches all 5
+   app themes with no per-theme overrides), same convention as event_viewer.
+   Module selection lives in the icon-rail's fly-panel (see main.html's
+   rail_icons/fly_panel blocks) so the page content is full-width; diagram
+   and files are tabs sharing one area instead of stacking (avoids the
+   page needing its own scrollbar on top of each panel's own scroll). */
+
+.mm-page { display: flex; flex-direction: column; gap: 10px; height: 100%; min-height: 0; }
+
+.mm-subtitle { font-size: 12px; color: var(--ds-text-muted); margin: 0; flex-shrink: 0; }
+.mm-subtitle a { color: var(--ds-accent); cursor: pointer; margin-right: 10px; }
+.mm-subtitle .mm-modules-link { font-weight: 600; }
+
+.mm-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--ds-border-medium); background: var(--ds-bg-surface);
+    color: var(--ds-text-primary); font-size: 12px; font-weight: 600;
+    padding: 6px 12px; border-radius: 6px; cursor: pointer;
+}
+.mm-btn:hover { background: var(--ds-table-row-hover); }
+.mm-btn:disabled { opacity: .5; cursor: not-allowed; }
+.mm-btn-primary { background: var(--ds-accent); color: var(--ds-accent-on); border-color: var(--ds-accent); }
+.mm-btn-danger { background: var(--ds-danger); color: #fff; border-color: var(--ds-danger); }
+
+/* ── Toolbar KPI chips (sub-toolbar, left side) ──────────────────────────
+   Same visual pattern as ops-kpi-chip used elsewhere (operations_center,
+   windchill_monitoring) — compact pill, bold value + label. */
+.mm-tb-kpis { display: flex; gap: 6px; flex-wrap: nowrap; }
+.mm-tb-kpi {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--ds-bg-surface-2); border: 1px solid var(--ds-border);
+    border-radius: 12px; padding: 3px 9px; font-size: 11px; color: var(--ds-text-muted);
+    white-space: nowrap;
+}
+.mm-tb-kpi-val { font-weight: 700; color: var(--ds-text-primary); }
+.mm-tb-kpi.success .mm-tb-kpi-val { color: var(--ds-success); }
+.mm-tb-kpi.danger  .mm-tb-kpi-val { color: var(--ds-danger); }
+.mm-tb-kpi.warning .mm-tb-kpi-val { color: var(--ds-warning); }
+.mm-scan-time { font-size: 11px; color: var(--ds-text-subtle); white-space: nowrap; }
+
+/* ── Module list (inside the rail's fly-panel, .panel-section) ──────────── */
+/* Uses --ds-input-x rather than --ds-bg-surface / --ds-text-primary: the
+   Snow theme's fly-panel only re-scopes the --ds-input, --ds-text and
+   --ds-border custom property groups for its own descendants (see
+   common_snow.css's "TOKEN SCOPING" note) — --ds-bg-surface isn't part of
+   that set, so using it here would keep a white input box while the scoped
+   text color goes white too, an invisible white-on-white search field
+   under Snow. */
+.mm-fly-search-wrap { padding: 8px 8px 4px; }
+.mm-search {
+    width: 100%; box-sizing: border-box; border: 1px solid var(--ds-input-border);
+    border-radius: 6px; padding: 6px 8px; font-size: 12px;
+    background: var(--ds-input-bg); color: var(--ds-input-text);
+}
+.mm-search::placeholder { color: var(--ds-input-placeholder); }
+.mm-module-list { overflow-y: auto; }
+.mm-module-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 8px 10px; cursor: pointer; border-radius: 4px;
+    font-size: 12px; color: var(--ds-text-primary);
+}
+.mm-module-item:hover { background: var(--ds-table-row-hover); }
+.mm-module-item.active { background: var(--ds-accent-light); color: var(--ds-accent-text); font-weight: 600; }
+.mm-module-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.mm-module-badges { display: flex; gap: 3px; flex-shrink: 0; }
+.mm-count-pill { font-size: 9.5px; font-weight: 700; padding: 1px 5px; border-radius: 999px; }
+.mm-count-pill.used    { background: var(--ds-success-bg); color: var(--ds-success); }
+.mm-count-pill.unused  { background: var(--ds-danger-bg);  color: var(--ds-danger); }
+.mm-count-pill.err     { background: var(--ds-warning-bg); color: var(--ds-warning); }
+/* Dark and Snow both carry a blanket "[data-theme=X] .fly-panel-body span
+   { color: ... !important }" safety net (see common.css / common_snow.css)
+   that stomps any span's color inside the fly-panel regardless of its own
+   class, including these count pills. Beat it on specificity rather than
+   !important-vs-!important luck: adding the .fly-panel-body ancestor to our
+   own selector makes ours the more specific of the two !important rules
+   (0,3,0 vs the blanket rule's 0,2,1), the same fix already applied to
+   .chip.added/.removed/.modified elsewhere in common.css. */
+.fly-panel-body .mm-count-pill.used    { background: var(--ds-success-bg) !important; color: var(--ds-success) !important; }
+.fly-panel-body .mm-count-pill.unused  { background: var(--ds-danger-bg)  !important; color: var(--ds-danger)  !important; }
+.fly-panel-body .mm-count-pill.err     { background: var(--ds-warning-bg) !important; color: var(--ds-warning) !important; }
+
+/* ── Selection bar (shown only while files are selected) ─────────────────*/
+.mm-card {
+    background: var(--ds-card-bg); border: 1px solid var(--ds-card-border);
+    border-radius: var(--ds-card-radius); padding: 10px 14px;
+}
+.mm-selection-bar { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.mm-selected-count { font-size: 11.5px; color: var(--ds-text-muted); }
+
+/* ── Main area: tabs + one active view filling the rest of the page ─────── */
+.mm-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.mm-empty { padding: 60px 20px; text-align: center; color: var(--ds-text-muted); font-size: 13px; }
+
+/* Card-surfaced (not transparent-on-page) so its text tokens are always
+   read against the same light-or-dark surface .mm-view uses below it —
+   under Snow the page itself goes navy but cards deliberately stay light,
+   so a transparent tab bar sitting directly on the navy page had dark-gray
+   (light-theme) tab text on a navy background, unreadably low contrast. */
+.mm-tabs {
+    display: flex; align-items: center; gap: 4px;
+    background: var(--ds-card-bg); border: 1px solid var(--ds-card-border); border-bottom: 2px solid var(--ds-border-medium);
+    border-radius: var(--ds-card-radius) var(--ds-card-radius) 0 0;
+    padding: 0 10px; flex-shrink: 0;
+}
+.mm-tab {
+    border: none; background: transparent; cursor: pointer;
+    font-size: 12.5px; font-weight: 600; color: var(--ds-text-muted);
+    padding: 8px 14px; border-bottom: 2px solid transparent; margin-bottom: -2px;
+    display: inline-flex; align-items: center; gap: 6px;
+}
+.mm-tab:hover { color: var(--ds-text-primary); }
+.mm-tab.active { color: var(--ds-accent); border-bottom-color: var(--ds-accent); }
+.mm-tab-count { background: var(--ds-danger-bg); color: var(--ds-danger); font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; }
+.mm-tabs-modname { margin-left: auto; font-size: 11px; color: var(--ds-text-subtle); padding-right: 4px; }
+
+.mm-view-wrap { flex: 1; min-height: 0; position: relative; }
+.mm-view {
+    display: none; flex-direction: column; height: 100%; min-height: 0;
+    background: var(--ds-card-bg); border: 1px solid var(--ds-card-border); border-top: none;
+    border-radius: 0 0 var(--ds-card-radius) var(--ds-card-radius); padding: 12px 14px;
+    box-sizing: border-box;
+}
+.mm-view.active { display: flex; }
+
+.mm-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; gap: 10px; flex-wrap: wrap; flex-shrink: 0; }
+.mm-card-hint { font-size: 11px; color: var(--ds-text-subtle); margin: 0; }
+
+/* ── Diagram (layered SVG) ───────────────────────────────────────────── */
+/* Centers the SVG horizontally when it's narrower than the wrap (the
+   common case); for a wider-than-viewport diagram (a module with many
+   external dependencies) auto margins collapse to 0 and overflow:auto
+   still lets the whole thing scroll normally either way. */
+.mm-diagram-wrap {
+    flex: 1; min-height: 0; overflow: auto;
+    border: 1px solid var(--ds-border-subtle); border-radius: 6px;
+    display: flex; justify-content: center; align-items: flex-start;
+}
+.mm-diagram-wrap svg { flex-shrink: 0; }
+.mm-diagram-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11px; color: var(--ds-text-muted); margin-top: 8px; flex-shrink: 0; }
+.mm-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.mm-legend-swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.mm-legend-swatch.used { background: var(--ds-success); }
+.mm-legend-swatch.unused { background: var(--ds-danger); }
+.mm-legend-swatch.syntax_error { background: var(--ds-warning); }
+.mm-legend-swatch.entry { background: var(--ds-info); }
+.mm-legend-swatch.external { background: var(--ds-border-strong); }
+
+.mm-node-rect { stroke-width: 1.2px; cursor: default; transition: opacity .12s; }
+.mm-node-rect.used         { fill: var(--ds-success-bg); stroke: var(--ds-success); }
+.mm-node-rect.unused       { fill: var(--ds-danger-bg);  stroke: var(--ds-danger); }
+.mm-node-rect.syntax_error { fill: var(--ds-warning-bg); stroke: var(--ds-warning); }
+.mm-node-rect.entry        { fill: var(--ds-info-bg);    stroke: var(--ds-info); }
+.mm-node-rect.external     { fill: var(--ds-bg-surface-2); stroke: var(--ds-border-medium); }
+.mm-node-text { font-size: 10px; fill: var(--ds-text-primary); pointer-events: none; }
+.mm-node-group:hover .mm-node-rect { stroke-width: 2px; }
+.mm-node-group.mm-dim { opacity: .3; }
+
+/* Edge = an invisible fat "hit" path (easy hover target) layered under the
+   thin visible path — see wireDiagramInteractivity in module_map.js. */
+.mm-edge-group { cursor: default; }
+.mm-edge-hit { fill: none; stroke: transparent; stroke-width: 10px; }
+.mm-edge {
+    fill: none; stroke: var(--ds-border-strong); stroke-width: 1.3px; opacity: .45;
+    transition: opacity .12s, stroke .12s, stroke-width .12s;
+    marker-end: url(#mm-arrow);
+}
+.mm-edge-group.mm-hi  .mm-edge { opacity: 1; stroke: var(--ds-accent); stroke-width: 2.2px; marker-end: url(#mm-arrow-hi); }
+.mm-edge-group.mm-dim .mm-edge { opacity: .06; }
+.mm-arrow-fill    { fill: var(--ds-border-strong); }
+.mm-arrow-fill-hi { fill: var(--ds-accent); }
+.mm-col-label { font-size: 10px; font-weight: 700; fill: var(--ds-text-subtle); text-transform: uppercase; letter-spacing: .04em; }
+
+/* ── Diagram zoom toolbar ─────────────────────────────────────────────── */
+.mm-zoom-toolbar { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.mm-zoom-btn { width: 26px; height: 26px; padding: 0; justify-content: center; font-size: 15px; line-height: 1; }
+.mm-zoom-pct { font-size: 11px; color: var(--ds-text-muted); min-width: 34px; text-align: center; }
+
+/* ── Table ────────────────────────────────────────────────────────────── */
+.mm-table-wrap { flex: 1; min-height: 0; border: 1px solid var(--ds-table-border); border-radius: var(--ds-card-radius); overflow: auto; background: var(--ds-table-row-bg); }
+.mm-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; background: var(--ds-table-row-bg); }
+.mm-table thead th {
+    position: sticky; top: 0; z-index: 1;
+    background: var(--ds-table-header-bg); color: var(--ds-table-header-color);
+    text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .03em;
+    padding: 8px 10px; border-bottom: 1px solid var(--ds-table-border);
+    box-shadow: 0 1px 0 var(--ds-table-border);
+}
+.mm-table td { padding: 7px 10px; border-bottom: 1px solid var(--ds-table-cell-border); color: var(--ds-table-text); vertical-align: top; }
+.mm-table tbody tr:nth-child(even) { background: var(--ds-table-row-alt); }
+.mm-table tbody tr:hover { background: var(--ds-table-row-hover) !important; }
+.mm-table code { font-size: 11px; }
+.mm-mono { font-family: Consolas, monospace; font-size: 11.5px; }
+
+.mm-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border-width: 1.5px; border-style: solid; }
+.mm-badge.used         { background: var(--ds-success-bg); color: var(--ds-success); border-color: var(--ds-success-border); }
+.mm-badge.unused       { background: var(--ds-danger-bg);  color: var(--ds-danger);  border-color: var(--ds-danger-border); }
+.mm-badge.syntax_error { background: var(--ds-warning-bg); color: var(--ds-warning); border-color: var(--ds-warning-border); }
+.mm-badge.entry        { background: var(--ds-info-bg);    color: var(--ds-info);    border-color: var(--ds-info-border); }
+/* Dark theme forces td { background/color !important } on the surrounding
+   cell (see common.css) — doesn't reach this span's own inherited color,
+   but its very dark status-bg tokens (e.g. --ds-danger-bg #2a1010) sit
+   close in value to that forced #1c1c1c cell background, so the pill reads
+   as barely-there. Same specificity-boost fix as the fly-panel count pills:
+   .mm-table ancestor + !important wins over any doubt, and nudges the
+   background a step brighter so it visibly separates from the row. */
+.mm-table .mm-badge.used         { background: var(--ds-success-bg) !important; color: var(--ds-success) !important; border-color: var(--ds-success) !important; }
+.mm-table .mm-badge.unused       { background: var(--ds-danger-bg)  !important; color: var(--ds-danger)  !important; border-color: var(--ds-danger) !important; }
+.mm-table .mm-badge.syntax_error { background: var(--ds-warning-bg) !important; color: var(--ds-warning) !important; border-color: var(--ds-warning) !important; }
+.mm-table .mm-badge.entry        { background: var(--ds-info-bg)    !important; color: var(--ds-info)    !important; border-color: var(--ds-info) !important; }
+
+.mm-details-list { margin: 0; padding: 0; list-style: none; max-width: 320px; }
+.mm-details-list li { font-size: 11px; color: var(--ds-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mm-details-empty { color: var(--ds-text-subtle); font-style: italic; }
+
+/* ── Move-to-unused modal ─────────────────────────────────────────────── */
+.mm-modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 2000;
+    display: flex; align-items: center; justify-content: center;
+}
+.mm-modal-backdrop.hidden { display: none; }
+.mm-modal {
+    background: var(--ds-bg-surface); border-radius: 10px; padding: 20px;
+    width: 480px; max-width: 90vw; max-height: 80vh; display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.25);
+}
+.mm-modal h3 { margin: 0; font-size: 15px; color: var(--ds-text-heading); }
+.mm-modal-list { border: 1px solid var(--ds-border); border-radius: 6px; padding: 8px 10px; overflow-y: auto; max-height: 300px; font-size: 11.5px; font-family: Consolas, monospace; color: var(--ds-text-secondary); background: var(--ds-bg-surface-2); }
+.mm-modal-list div { padding: 2px 0; }
+.mm-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }

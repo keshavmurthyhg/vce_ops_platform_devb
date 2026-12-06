@@ -1,0 +1,101 @@
+.eds-wrap { padding: 20px; max-width: 1200px; }
+
+.eds-admin-gate {
+    padding: 24px;
+    background: var(--ds-warning-bg);
+    border: 1px solid var(--ds-warning-border);
+    color: var(--ds-warning);
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.eds-toolbar {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.eds-env-picker { display: flex; flex-direction: column; gap: 4px; }
+.eds-env-picker label { font-size: 11px; color: var(--ds-text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+.eds-env-picker select {
+    padding: 6px 10px; border: 1px solid var(--ds-border-medium); border-radius: 6px;
+    background: var(--ds-bg-surface); color: var(--ds-input-text); font-size: 13px; min-width: 160px;
+}
+
+.eds-arrow { font-size: 18px; color: var(--ds-text-muted); padding-bottom: 6px; }
+
+.eds-btn {
+    padding: 7px 14px; border-radius: 6px; border: 1px solid var(--ds-border-medium);
+    background: var(--ds-bg-surface); color: var(--ds-text-primary); font-size: 13px; cursor: pointer;
+}
+.eds-btn:hover { background: var(--ds-accent-light); }
+.eds-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.eds-btn-primary { background: var(--ds-accent); color: var(--ds-accent-on); border-color: var(--ds-accent); }
+.eds-btn-primary:hover { background: var(--ds-accent-hover); }
+.eds-btn-danger { background: var(--ds-danger); color: #fff; border-color: var(--ds-danger); }
+.eds-btn-danger:hover { opacity: 0.9; }
+
+.eds-filters { display: flex; gap: 6px; margin-left: auto; }
+.eds-chip {
+    padding: 5px 12px; border-radius: 14px; border: 1px solid var(--ds-border-medium);
+    background: var(--ds-bg-surface); color: var(--ds-text-primary); font-size: 12px; cursor: pointer;
+}
+.eds-chip.active { background: var(--ds-accent); color: var(--ds-accent-on); border-color: var(--ds-accent); }
+
+.eds-message { padding: 10px 14px; border-radius: 6px; font-size: 13px; margin-bottom: 12px; }
+.eds-message.hidden { display: none; }
+.eds-message-error { background: var(--ds-danger-bg); color: var(--ds-danger); border: 1px solid var(--ds-danger-border); }
+.eds-message-success { background: var(--ds-success-bg); color: var(--ds-success); border: 1px solid var(--ds-success-border); }
+.eds-message-info { background: var(--ds-accent-light); color: var(--ds-accent-text); border: 1px solid var(--ds-accent); }
+
+/* Explicit surface background — .eds-table td has none of its own, so
+   without this the rows show through to the page's OWN background (dark/
+   navy under Dark or Snow) while text colour stays tuned for a card
+   surface — same gap as release_manager.css's .rm-table, fixed the same way. */
+.eds-table-wrap { border: 1px solid var(--ds-border); border-radius: 8px; overflow: auto; max-height: 60vh; background: var(--ds-bg-surface); }
+.eds-table { width: 100%; border-collapse: collapse; font-size: 12.5px; background: var(--ds-bg-surface); }
+.eds-table th {
+    position: sticky; top: 0; background: var(--ds-bg-surface); text-align: left;
+    padding: 8px 10px; border-bottom: 1px solid var(--ds-border); font-weight: 600; z-index: 1;
+}
+.eds-table td { padding: 6px 10px; border-bottom: 1px solid var(--ds-border-subtle); }
+.eds-th-check { width: 32px; }
+.eds-path { font-family: Consolas, monospace; word-break: break-all; }
+.eds-meta { color: var(--ds-text-muted); white-space: nowrap; }
+.eds-empty { text-align: center; color: var(--ds-text-muted); padding: 24px !important; }
+
+.eds-status { padding: 2px 8px; border-radius: 10px; font-size: 11px; text-transform: uppercase; }
+.eds-status-added { background: var(--ds-success-bg); color: var(--ds-success); }
+.eds-status-removed { background: var(--ds-danger-bg); color: var(--ds-danger); text-decoration: line-through; }
+.eds-status-modified { background: var(--ds-warning-bg); color: var(--ds-warning); }
+
+.eds-actionbar { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
+.eds-checkbox-option { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.eds-selected-count { color: var(--ds-text-muted); font-size: 13px; margin-left: auto; }
+
+.eds-modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+    display: flex; align-items: center; justify-content: center; z-index: 1000;
+}
+.eds-modal-backdrop.hidden { display: none; }
+.eds-modal {
+    background: var(--ds-bg-surface); border-radius: 10px; padding: 20px 22px;
+    width: 400px; max-width: 90vw;
+}
+.eds-modal-header-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.eds-modal-header-row h3 { margin: 0; }
+.eds-modal-x {
+    border: none; background: none; font-size: 22px; line-height: 1; cursor: pointer;
+    color: var(--ds-text-muted); padding: 2px 6px; border-radius: 4px;
+}
+.eds-modal-x:hover { background: var(--ds-accent-light); }
+.eds-modal h3 { margin: 0 0 10px; }
+.eds-modal p { font-size: 13px; margin: 6px 0; }
+.eds-confirm-input {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--ds-border-medium);
+    border-radius: 6px; font-size: 13px; margin: 6px 0 10px;
+    background: var(--ds-input-bg); color: var(--ds-input-text);
+}
+.eds-modal-actions { display: flex; justify-content: flex-end; gap: 8px; }

@@ -1,0 +1,45 @@
+/* ======================================================
+   EVENT VIEWER — floating window
+   Draggable/resizable panel hosting an iframe onto /event-viewer.
+   Themed off design-system.css tokens so it matches all 5 app themes.
+====================================================== */
+
+.evf-window {
+    position: fixed;
+    display: flex;
+    flex-direction: column;
+    background: var(--ds-modal-bg);
+    border: 1px solid var(--ds-modal-border);
+    border-radius: 10px;
+    box-shadow: var(--ds-card-shadow, 0 8px 28px rgba(0,0,0,0.28));
+    z-index: 9000;
+    overflow: hidden;
+}
+.evf-window.hidden { display: none; }
+html.embedded-frame .evf-window { display: none !important; }
+
+.evf-header {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 38px; min-height: 38px; padding: 0 6px 0 14px;
+    background: var(--ds-modal-header-bg); color: var(--ds-modal-header-text);
+    cursor: move; user-select: none; touch-action: none;
+}
+.evf-title { font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+.evf-header-actions { display: flex; align-items: center; gap: 2px; }
+.evf-icon-btn {
+    width: 26px; height: 26px; display: flex; align-items: center; justify-content: center;
+    border: none; background: transparent; color: inherit; cursor: pointer; border-radius: 5px;
+}
+.evf-icon-btn:hover { background: rgba(127,127,127,0.2); }
+
+.evf-iframe { flex: 1; width: 100%; border: none; background: var(--ds-bg-body, #fff); }
+
+.evf-resize-handle {
+    position: absolute; right: 0; bottom: 0; width: 16px; height: 16px;
+    cursor: nwse-resize; touch-action: none;
+}
+.evf-resize-handle::after {
+    content: ""; position: absolute; right: 3px; bottom: 3px; width: 8px; height: 8px;
+    border-right: 2px solid var(--ds-border-strong); border-bottom: 2px solid var(--ds-border-strong);
+    opacity: .6;
+}

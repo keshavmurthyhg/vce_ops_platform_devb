@@ -1,0 +1,5 @@
+{% from "modals/_tracker_modal.html" import tracker_modal %}
+{{ tracker_modal("windchillIntegrationModal", "windchill_integration", "INT", "Windchill Integration Failure", [
+    ("id", "Object Number"), ("title", "Integration / Error"), ("owner", "Windchill Server"),
+    ("status", "State"), ("created_by", "Metadata"), ("created", "Failure Time")
+]) }}

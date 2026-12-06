@@ -1,0 +1,5 @@
+{% from "modals/_tracker_modal.html" import tracker_modal %}
+{{ tracker_modal("onrModal", "wm_onr_cache_age", "ONR", "ONR Document Cache", [
+    ("id", "Version"), ("title", "File Name"), ("owner", "Modified By"),
+    ("status", "State"), ("created_by", "File Metadata"), ("created", "Last Modified")
+]) }}

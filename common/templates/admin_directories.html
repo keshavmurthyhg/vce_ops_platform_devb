@@ -1,0 +1,31 @@
+{% extends "main.html" %}
+{% block page_title %}Download & Backup Directories — Ops Platform{% endblock %}
+{% block module_name %}Admin Preferences / Download & Backup Directories{% endblock %}
+{% block page_css %}
+<style>
+  .directory-wrap{padding:20px 24px;max-width:1050px}.directory-panel{background:var(--ds-bg-surface);border:1px solid var(--ds-border);border-radius:8px;padding:18px 20px}
+  .directory-panel h2{font-size:15px;margin:0 0 6px}.directory-note{font-size:11.5px;color:var(--ds-text-muted);margin:0 0 18px}
+  .directory-group{margin:18px 0}.directory-group h3{font-size:12px;text-transform:uppercase;color:var(--ds-text-muted);border-bottom:1px solid var(--ds-border-subtle);padding-bottom:7px}
+  .directory-row{display:grid;grid-template-columns:minmax(230px,.7fr) minmax(360px,1.3fr);gap:12px;align-items:center;margin:10px 0}.directory-row label{font-size:12.5px;font-weight:600}.directory-row input{padding:7px 9px;border:1px solid var(--ds-border-medium);border-radius:5px;background:var(--ds-bg-surface);color:var(--ds-text-primary)}
+  .directory-actions{display:flex;gap:10px;align-items:center;margin-top:18px}.directory-actions button{padding:7px 14px;border:1px solid var(--ds-border-medium);border-radius:5px;background:var(--ds-accent);color:#fff;cursor:pointer}.directory-status{font-size:12px;color:var(--ds-text-muted)}
+  @media(max-width:720px){.directory-row{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+{% block toolbar_left %}{% set admin_group='environment-releases' %}{% set admin_group_label='Environment and releases' %}{% include '_admin_group_nav.html' %}{% endblock %}
+{% block content %}
+<main class="directory-wrap"><section class="directory-panel"><h2>Download & Backup Directories</h2>
+<p class="directory-note">These are server-side folders used by automated trackers and release backups. Relative paths are resolved from the platform root. New values apply to the next run.</p>
+<form id="directoryForm">
+  <div id="directoryFields"></div>
+  <div class="directory-actions"><button type="submit">Save directories</button><span id="directoryStatus" class="directory-status"></span></div>
+</form></section></main>
+<script>
+(function(){
+ const fields=document.getElementById('directoryFields'), status=document.getElementById('directoryStatus'); let payload;
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ async function load(){const r=await fetch('/api/admin/directories');payload=await r.json();['download','backup'].forEach(kind=>{const rows=Object.entries(payload.definitions).filter(([,d])=>d.kind===kind);fields.insertAdjacentHTML('beforeend',`<div class="directory-group"><h3>${kind} directories</h3>${rows.map(([k,d])=>`<div class="directory-row"><label for="dir-${k}">${esc(d.label)}</label><input id="dir-${k}" data-key="${k}" value="${esc(payload.directories[k])}" spellcheck="false"></div>`).join('')}</div>`)});}
+ document.getElementById('directoryForm').addEventListener('submit',async e=>{e.preventDefault();status.textContent='Saving…';const directories={};fields.querySelectorAll('input[data-key]').forEach(i=>directories[i.dataset.key]=i.value);const r=await fetch('/api/admin/directories',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({directories})});const body=await r.json();status.textContent=r.ok?'Directories saved.':(body.error||'Could not save directories.');});
+ load().catch(()=>status.textContent='Could not load directory settings.');
+})();
+</script>
+{% endblock %}

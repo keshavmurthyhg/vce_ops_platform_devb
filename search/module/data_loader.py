@@ -1,0 +1,872 @@
+import pandas as pd
+
+from common.utils.parsers import (
+    parse_mixed_date,
+    normalize_priority
+)
+
+from common.utils.user_group import (
+    build_group_mapping,
+    filter_dataframe_by_group,
+    get_available_groups
+)
+
+from search.module.wc_badge_extractor import (
+    extract_dcn_column,
+    extract_part_column,
+)
+
+# -------------------------------
+# NORMALIZE COLUMN NAMES
+# -------------------------------
+def norm(df):
+    df.columns = df.columns.astype(str).str.strip().str.lower()
+    return df
+
+
+# -------------------------------
+# SAFE COLUMN FETCH
+# -------------------------------
+def col(df, *names):
+    for n in names:
+        if n in df.columns:
+            return df[n]
+    return None
+
+
+# -------------------------------
+# AZURE
+# -------------------------------
+def build_azure(df):
+    return pd.DataFrame({
+        "Number": col(df, "id"),
+        "Description": col(df, "title"),
+        "Full Description": col(df, "description", "system info", "repro steps"),
+        "Resolution Notes": col(df, "resolution", "resolution details", "comments"),
+        "Priority": col(df, "release_windchill"),
+        "Status": col(df, "state"),
+        "Created By": col(df, "created by"),
+        "Created Date": col(df, "created date"),
+        "Assigned To": col(df, "assigned to"),
+        "Resolved Date": col(df, "resolved date"),
+        "Source": "AZURE"
+    })
+
+
+# ─────────────────────────────────────────────────
+# REFERENCE EXTRACTION HELPERS
+# ─────────────────────────────────────────────────
+import re as _re
+
+_AZURE_VPA_RE = _re.compile(
+    r"https?://dev\.azure\.com/VolvoGroup-DVP/VPA/_workitems/edit/(\d+)/?",
+    _re.IGNORECASE,
+)
+_PTC_ARTICLE_RE = _re.compile(
+    r"https?://(?:www\.)?ptc\.com[^\s<>]*?/([A-Za-z]{2,3}\d{4,})/?(?:\b|$)",
+    _re.IGNORECASE,
+)
+_AZURE_BUG_RE = _re.compile(
+    r"dev\.azure\.com/VolvoGroup-DVP/VCEWindchillPLM/_workitems/edit/(\d+)",
+    _re.IGNORECASE,
+)
+
+# Env patterns for fallback (Title suffix matching)
+_ENV_TITLE_PATTERNS = [
+    (_re.compile(r"[\s\-–]+PROD(?:UCTION)?\s*$", _re.IGNORECASE), "PROD"),
+    (_re.compile(r"[\s\-–]+QA\s*$",               _re.IGNORECASE), "QA"),
+    (_re.compile(r"[\s\-–]+TEST(?:ING)?\s*$",    _re.IGNORECASE), "TEST"),
+    (_re.compile(r"[\s\-–]+UAT\s*$",             _re.IGNORECASE), "UAT"),
+    (_re.compile(r"[\s\-–]+DEVA?\s*$",           _re.IGNORECASE), "DEV"),
+    (_re.compile(r"[\s\-–]+WC13\s*$",            _re.IGNORECASE), "WC13"),
+    # Also match mid-title like "... on PROD server" / "... in QA environment"
+    (_re.compile(r"\bPROD(?:UCTION)?(?:\s+(?:server|env(?:ironment)?|instance))?\b", _re.IGNORECASE), "PROD"),
+    (_re.compile(r"\bQA(?:\s+(?:server|env(?:ironment)?|instance))?\b",               _re.IGNORECASE), "QA"),
+    (_re.compile(r"\bTEST(?:ING)?(?:\s+(?:server|env(?:ironment)?|instance))?\b",    _re.IGNORECASE), "TEST"),
+    (_re.compile(r"\bUAT(?:\s+(?:server|env(?:ironment)?|instance))?\b",             _re.IGNORECASE), "UAT"),
+    (_re.compile(r"\bDEVA?(?:\s+(?:server|env(?:ironment)?|instance))?\b",           _re.IGNORECASE), "DEV"),
+    (_re.compile(r"\bWC13\b",                                                         _re.IGNORECASE), "WC13"),
+]
+
+# Tags patterns (column may contain "QA", "TEST", "PROD" etc.)
+_ENV_TAG_PATTERNS = [
+    (_re.compile(r"\bPROD(?:UCTION)?\b", _re.IGNORECASE), "PROD"),
+    (_re.compile(r"\bQA\b",               _re.IGNORECASE), "QA"),
+    (_re.compile(r"\bTEST(?:ING)?\b",    _re.IGNORECASE), "TEST"),
+    (_re.compile(r"\bUAT\b",             _re.IGNORECASE), "UAT"),
+    (_re.compile(r"\bDEVA?\b",           _re.IGNORECASE), "DEV"),
+    (_re.compile(r"\bWC13\b",            _re.IGNORECASE), "WC13"),
+]
+
+
+# ─────────────────────────────────────────────────
+# AOM USER STORIES LOOKUP TABLE
+# Loaded once at module level; maps story_id → env
+# ─────────────────────────────────────────────────
+_AOM_ENV_MAP = None   # dict: str(id) → env_str
+
+
+def _load_aom_map():
+    """
+    Load AOM_user_stories.csv once and build id → env mapping.
+    Priority: Tags column → Title suffix/content.
+    """
+    global _AOM_ENV_MAP
+    if _AOM_ENV_MAP is not None:
+        return _AOM_ENV_MAP
+
+    import os
+    _AOM_ENV_MAP = {}
+
+    paths = [
+        "data/AOM_user_stories.csv",
+        "data/AOM_user_stories.xlsx",
+    ]
+    df_aom = None
+    for p in paths:
+        if os.path.exists(p):
+            try:
+                if p.endswith(".csv"):
+                    df_aom = pd.read_csv(p, dtype=str)
+                else:
+                    df_aom = pd.read_excel(p, dtype=str)
+                break
+            except Exception:
+                continue
+
+    if df_aom is None:
+        return _AOM_ENV_MAP
+
+    # Normalize column names
+    df_aom.columns = df_aom.columns.str.strip().str.lower()
+
+    id_col    = next((c for c in df_aom.columns if c in ("id", "work item id", "workitemid")), None)
+    title_col = next((c for c in df_aom.columns if c in ("title", "name")), None)
+    tags_col  = next((c for c in df_aom.columns if c in ("tags", "tag")), None)
+
+    if id_col is None:
+        return _AOM_ENV_MAP
+
+    for _, row in df_aom.iterrows():
+        sid = str(row.get(id_col, "")).strip()
+        if not sid or sid in ("nan", ""):
+            continue
+
+        env = None
+
+        # Priority 1: Title suffix/content — most reliable
+        if title_col:
+            title_val = str(row.get(title_col, "")).strip()
+            if title_val and title_val.lower() not in ("nan", ""):
+                for pat, label in _ENV_TITLE_PATTERNS:
+                    if pat.search(title_val):
+                        env = label
+                        break
+
+        # Priority 2: Tags column — fallback if title gives nothing
+        if not env and tags_col:
+            tag_val = str(row.get(tags_col, "")).strip()
+            if tag_val and tag_val.lower() not in ("nan", ""):
+                for pat, label in _ENV_TAG_PATTERNS:
+                    if pat.search(tag_val):
+                        env = label
+                        break
+
+        _AOM_ENV_MAP[sid] = env or ""
+
+    return _AOM_ENV_MAP
+
+
+def _get_env_for_story(story_id):
+    """Return environment label for a VPA story ID, or empty string."""
+    aom = _load_aom_map()
+    return aom.get(str(story_id), "")
+
+
+def _env_from_context(text):
+    """Last-resort: detect env from surrounding note text if AOM has no match."""
+    for pat, label in _ENV_TITLE_PATTERNS:
+        if pat.search(text):
+            return label
+    return ""
+
+
+def _extract_azure_vpa(combined):
+    """
+    Return list of 'ID|ENV' strings from VPA Azure user story URLs.
+    Priority: AOM Title → AOM Tags → surrounding Work Notes / Additional Comments text.
+    """
+    results = []
+    seen = set()
+    for m in _AZURE_VPA_RE.finditer(combined):
+        sid = m.group(1)
+        if sid in seen:
+            continue
+        seen.add(sid)
+        env = _get_env_for_story(sid)
+        # Fallback: scan surrounding 400 chars of note text
+        if not env:
+            ctx = combined[max(0, m.start()-400): m.end()+150]
+            env = _env_from_context(ctx)
+        results.append(f"{sid}|{env}")
+    return results
+
+
+# ─────────────────────────────────────────────────
+# AOM USER STORIES SOURCE
+# ─────────────────────────────────────────────────
+def build_aom(df):
+    """Build AOM user stories as a searchable source (Source = AOM)."""
+    env_series = []
+    id_col_name = next((c for c in df.columns if c == "id"), None)
+    title_col_name = next((c for c in df.columns if c == "title"), None)
+    tags_col_name  = next((c for c in df.columns if c == "tags"), None)
+
+    n = len(df)
+    for i in range(n):
+        env = None
+        if title_col_name is not None:
+            title_val = str(df[title_col_name].iloc[i]).strip()
+            if title_val and title_val.lower() not in ("nan", ""):
+                for pat, label in _ENV_TITLE_PATTERNS:
+                    if pat.search(title_val):
+                        env = label
+                        break
+        if not env and tags_col_name is not None:
+            tag_val = str(df[tags_col_name].iloc[i]).strip()
+            if tag_val and tag_val.lower() not in ("nan", ""):
+                for pat, label in _ENV_TAG_PATTERNS:
+                    if pat.search(tag_val):
+                        env = label
+                        break
+        env_series.append(env or "")
+
+    return pd.DataFrame({
+        "Number":           col(df, "id"),
+        "Description":      col(df, "title"),
+        "Full Description": col(df, "title"),
+        "Resolution Notes": None,
+        "Environment":      env_series,
+        "Priority":         col(df, "priority", "tags"),
+        "Status":           col(df, "state"),
+        "Created By":       col(df, "created by"),
+        "Created Date":     col(df, "created date"),
+        "Assigned To":      col(df, "assigned to"),
+        "Resolved Date":    col(df, "resolved date"),
+        "Source":           "AOM"
+    })
+
+
+def _extract_ptc_articles(combined):
+    """Return list of article IDs from PTC article URLs."""
+    results = []
+    seen = set()
+    for m in _PTC_ARTICLE_RE.finditer(combined):
+        aid = m.group(1).upper()
+        if aid in seen:
+            continue
+        seen.add(aid)
+        results.append(aid)
+    return results
+
+
+def _extract_azure_bugs(resolution_text):
+    """Return list of VCEWindchillPLM bug IDs from resolution notes."""
+    results = []
+    seen = set()
+    if not resolution_text:
+        return results
+    for m in _AZURE_BUG_RE.finditer(str(resolution_text)):
+        bid = m.group(1)
+        if bid not in seen:
+            seen.add(bid)
+            results.append(bid)
+    return results
+
+
+# -------------------------------
+# SNOW
+# -------------------------------
+def build_snow(df):
+
+    resolution_col   = col(df, "close notes", "resolution notes", "resolution")
+    work_notes_col   = col(df, "work notes", "work_notes")
+    add_comments_col = col(df, "additional comments", "additional_comments", "comments")
+
+    def _safe_str(v):
+        return "" if (v is None or (isinstance(v, float) and v != v)) else str(v)
+
+    def _combined_notes(row_idx):
+        parts = []
+        if work_notes_col is not None:
+            parts.append(_safe_str(work_notes_col.iloc[row_idx]))
+        if add_comments_col is not None:
+            parts.append(_safe_str(add_comments_col.iloc[row_idx]))
+        if resolution_col is not None:
+            parts.append(_safe_str(resolution_col.iloc[row_idx]))
+        return "\n".join(p for p in parts if p)
+
+    n = len(df)
+
+    azure_bug_list, vpa_list, ptc_list = [], [], []
+    dcn_list, part_list = [], []
+
+    for i in range(n):
+        res_text  = _safe_str(resolution_col.iloc[i]) if resolution_col is not None else ""
+        combined  = _combined_notes(i)
+
+        azure_bug_list.append(", ".join(_extract_azure_bugs(res_text)))
+        vpa_list.append(", ".join(_extract_azure_vpa(combined)))
+        ptc_list.append(", ".join(_extract_ptc_articles(combined)))
+        dcn_list.append(extract_dcn_column(combined))
+        part_list.append(extract_part_column(combined))
+
+    import pandas as _pd
+
+    return _pd.DataFrame({
+        "Number":           col(df, "number"),
+        "Description":      col(df, "short description", "description"),
+        "Full Description": col(df, "description", "detailed description"),
+        "Resolution Notes": resolution_col,
+        "Work Notes":       work_notes_col,
+        "Additional Comments": add_comments_col,
+        "Vendor Ticket":    col(df, "u_vendor_reference", "vendor ticket",
+                                "vendor_ticket", "vendor reference",
+                                "u_vendor_ticket"),
+        "Azure Bug":        azure_bug_list,
+        "Azure User Story": vpa_list,
+        "PTC Articles":     ptc_list,
+        "DCN Numbers":      dcn_list,
+        "Part Numbers":     part_list,
+        "Priority":         col(df, "priority"),
+        "Status":           col(df, "incident state"),
+        "Created By":       col(df, "opened by", "created by"),
+        "Created Date":     col(df, "created", "date"),
+        "Assigned To":      col(df, "assigned to"),
+        "Resolved Date":    col(df, "resolved"),
+        "Source":           "SNOW"
+    })
+
+
+# -------------------------------
+# PTC
+# -------------------------------
+def build_ptc(df):
+    return pd.DataFrame({
+        "Number": col(df, "case number"),
+        "Description": col(df, "subject"),
+        "Full Description": col(df, "description", "problem description"),
+        "Resolution Notes": col(df, "resolution", "resolution notes", "solution"),
+        "Priority": col(df, "severity"),
+        "Status": col(df, "status"),
+        "Created By": col(df, "case contact"),
+        "Created Date": col(df, "created date"),
+        "Assigned To": col(df, "case assignee"),
+        "Resolved Date": col(df, "resolved date"),
+        "Source": "PTC"
+    })
+
+
+# -------------------------------
+# LOAD DATA
+# -------------------------------
+def _build_data_from_sources():
+
+    # Reset AOM cache on each data reload so new AOM file is picked up
+    global _AOM_ENV_MAP
+    _AOM_ENV_MAP = None
+
+    import os, logging as _log
+    _dl_log = _log.getLogger("search")
+
+    # Load each source independently — a missing/corrupt file only drops that source
+    azure = pd.DataFrame()
+    snow  = pd.DataFrame()
+    ptc   = pd.DataFrame()
+
+    try:
+        azure = pd.read_csv("data/Azure.csv")
+        _dl_log.info(f"Loaded Azure.csv — {len(azure)} rows")
+    except Exception as e:
+        _dl_log.warning(f"Azure.csv unavailable, skipping: {e}")
+
+    try:
+        snow = pd.read_excel("data/Snow.xlsx", engine="openpyxl")
+        _dl_log.info(f"Loaded Snow.xlsx — {len(snow)} rows")
+    except Exception as e:
+        _dl_log.warning(f"Snow.xlsx unavailable, skipping: {e}")
+
+    try:
+        ptc = pd.read_csv("data/Ptc.csv", index_col=False, engine="python")
+        ptc = ptc.reset_index(drop=True)
+        _dl_log.info(f"Loaded Ptc.csv — {len(ptc)} rows")
+    except Exception as e:
+        _dl_log.warning(f"Ptc.csv unavailable, skipping: {e}")
+
+    if azure.empty and snow.empty and ptc.empty:
+        _dl_log.error("All data sources failed to load — returning empty dataset")
+        return pd.DataFrame(), {}
+
+    # Load AOM user stories (optional — skip if file missing)
+    aom_frames = []
+    for aom_path in ("data/AOM_user_stories.csv", "data/AOM_user_stories.xlsx"):
+        if os.path.exists(aom_path):
+            try:
+                aom_raw = (pd.read_csv(aom_path, dtype=str) if aom_path.endswith(".csv")
+                           else pd.read_excel(aom_path, dtype=str))
+                aom_raw = norm(aom_raw)
+                aom_frames.append(build_aom(aom_raw))
+                _dl_log.info(f"Loaded {aom_path} — {len(aom_raw)} rows")
+            except Exception as e:
+                _dl_log.warning(f"AOM load skipped ({aom_path}): {e}")
+            break
+
+    azure = norm(azure)
+    snow  = norm(snow)
+    ptc   = norm(ptc)
+
+    frames = (
+        ([build_azure(azure)] if not azure.empty else []) +
+        ([build_snow(snow)]   if not snow.empty  else []) +
+        ([build_ptc(ptc)]     if not ptc.empty   else []) +
+        aom_frames
+    )
+    if not frames:
+        return pd.DataFrame(), {}
+
+    df = pd.concat(frames, ignore_index=True)
+
+    df = df.reset_index(drop=True)
+
+    # ---------- DATE NORMALIZATION ----------
+    for col_name in ["Created Date", "Resolved Date"]:
+        if col_name in df.columns:
+            df[col_name] = df[col_name].apply(parse_mixed_date)
+
+    # ---------- PRIORITY NORMALIZATION ----------
+
+    if "Priority" in df.columns:
+
+        df["Priority"] = df["Priority"].apply(
+            normalize_priority
+        )
+
+    df = df.fillna("")
+
+    from datetime import datetime
+    info = datetime.now().strftime("%d-%b-%Y %H:%M")
+
+    return df, info
+
+
+# -------------------------------
+# UNIFIED SEARCH INDEX
+# -------------------------------
+# The search screen calls load_data from several endpoints.  Keep the expensive
+# CSV/XLSX parsing and cross-reference extraction out of those request paths by
+# materialising one workbook and caching the loaded DataFrame in memory.
+from pathlib import Path as _Path
+from threading import RLock as _RLock
+
+_UNIFIED_INDEX_PATH = _Path("data/history/unified_search_cross_links.xlsx")
+_SOURCE_PATHS = (
+    _Path("data/Azure.csv"),
+    _Path("data/Snow.xlsx"),
+    _Path("data/Ptc.csv"),
+    _Path("data/AOM_user_stories.csv"),
+    _Path("data/AOM_user_stories.xlsx"),
+)
+_INDEX_LOCK = _RLock()
+_INDEX_CACHE = {"mtime": None, "df": None, "info": None}
+
+
+def _source_link(source, number):
+    """Return the direct URL for a top-level record in the unified index."""
+    from common.utils.links import get_url
+
+    source = str(source or "").upper()
+    number = str(number or "").strip()
+    if not number:
+        return ""
+    if source == "SNOW":
+        return get_url("incident", number) or ""
+    if source == "AZURE":
+        return get_url("azure bug", number) or ""
+    if source == "AOM":
+        return get_url("azure_vpa", number) or ""
+    if source == "PTC":
+        return get_url("ptc case", number) or ""
+    return ""
+
+
+def _links_for_list(raw, link_type, strip_environment=False):
+    from common.utils.links import get_url
+
+    links = []
+    for item in str(raw or "").split(","):
+        value = item.strip()
+        if strip_environment:
+            value = value.split("|", 1)[0].strip()
+        if value:
+            url = get_url(link_type, value)
+            if url:
+                links.append(url)
+    return ", ".join(links)
+
+
+def _split_references(raw, strip_environment=False, strip_ptc_prefix=False):
+    """Return stable, normalized identifiers from a comma-separated cell."""
+    values = []
+    for item in str(raw or "").split(","):
+        value = item.strip()
+        if strip_environment:
+            value = value.split("|", 1)[0].strip()
+        if strip_ptc_prefix and value.upper().startswith("C"):
+            value = value[1:]
+        if value and value.lower() != "nan" and value not in values:
+            values.append(value)
+    return values
+
+
+def _merge_references(*groups):
+    values = []
+    for group in groups:
+        for value in group:
+            if value and value not in values:
+                values.append(value)
+    return ", ".join(values)
+
+
+def _materialize_reverse_cross_links(df):
+    """Put incident relationships onto every source row before writing history.
+
+    SNOW is the relationship authority.  This turns its forward references into
+    reverse references on AZURE, PTC and AOM rows so Search never needs a
+    request per displayed row.
+    """
+    enriched = df.copy()
+    if "Incidents" not in enriched.columns:
+        enriched["Incidents"] = ""
+    snow_rows = enriched[enriched["Source"].astype(str).str.upper() == "SNOW"]
+    relationship_columns = (
+        "Vendor Ticket", "Azure Bug", "Azure User Story", "PTC Articles",
+        "DCN Numbers", "Part Numbers",
+    )
+    indexes = {}
+    for row_index, row in enriched.iterrows():
+        source = str(row.get("Source", "")).upper()
+        number = str(row.get("Number", "")).strip()
+        if source == "PTC" and number.upper().startswith("C"):
+            number = number[1:]
+        indexes.setdefault((source, number), []).append(row_index)
+
+    links_by_target = {}
+    for _, incident in snow_rows.iterrows():
+        incident_number = str(incident.get("Number", "")).strip().upper()
+        if not incident_number:
+            continue
+        targets = []
+        targets.extend(("AZURE", value, "Azure Bug") for value in
+                       _split_references(incident.get("Azure Bug", "")))
+        targets.extend(("AOM", value, "Azure User Story") for value in
+                       _split_references(incident.get("Azure User Story", ""), strip_environment=True))
+        targets.extend(("PTC", value, "PTC Articles") for value in
+                       _split_references(incident.get("Vendor Ticket", ""), strip_ptc_prefix=True))
+        for source, number, _incident_column in targets:
+            link = links_by_target.setdefault((source, number), {
+                "incidents": [],
+                **{column: [] for column in relationship_columns},
+            })
+            if incident_number not in link["incidents"]:
+                link["incidents"].append(incident_number)
+            for column in relationship_columns:
+                strip_environment = column == "Azure User Story"
+                values = _split_references(
+                    incident.get(column, ""), strip_environment=False,
+                    strip_ptc_prefix=column == "Vendor Ticket",
+                )
+                link[column] = list(dict.fromkeys(link[column] + values))
+
+    for target, link in links_by_target.items():
+        target_source, target_number = target
+        for row_index in indexes.get(target, []):
+            enriched.at[row_index, "Incidents"] = _merge_references(
+                _split_references(enriched.at[row_index, "Incidents"]),
+                link["incidents"],
+            )
+            for column in relationship_columns:
+                values = link[column]
+                # A top-level record must not repeat its own number as a
+                # relationship.  Keep sibling records, but remove self.
+                if target_source == "PTC" and column == "Vendor Ticket":
+                    values = [value for value in values
+                              if value.lstrip("Cc") != target_number]
+                elif target_source == "AZURE" and column == "Azure Bug":
+                    values = [value for value in values if value != target_number]
+                elif target_source == "AOM" and column == "Azure User Story":
+                    values = [value for value in values
+                              if value.split("|", 1)[0].strip() != target_number]
+                enriched.at[row_index, column] = _merge_references(
+                    _split_references(enriched.at[row_index, column]), values,
+                )
+    return enriched
+
+
+def _write_unified_index(df, refreshed_at):
+    """Write the precomputed search index with native links and filterable rows."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.utils import get_column_letter
+
+    _UNIFIED_INDEX_PATH.parent.mkdir(parents=True, exist_ok=True)
+    export_df = _materialize_reverse_cross_links(df)
+    export_df["Record Link"] = [
+        _source_link(src, num)
+        for src, num in zip(export_df["Source"], export_df["Number"])
+    ]
+    export_df["Azure Bug Links"] = export_df.get("Azure Bug", "").apply(
+        lambda value: _links_for_list(value, "azure bug")
+    )
+    export_df["User Story Links"] = export_df.get("Azure User Story", "").apply(
+        lambda value: _links_for_list(value, "azure_vpa", strip_environment=True)
+    )
+    export_df["PTC Article Links"] = export_df.get("PTC Articles", "").apply(
+        lambda value: _links_for_list(value, "ptc_article")
+    )
+
+    wb = Workbook()
+    wb.remove(wb.active)
+
+    header_fill = PatternFill("solid", fgColor="233B50")
+    header_font = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
+    body_font = Font(name="Calibri", size=10, color="202124")
+    link_font = Font(name="Calibri", size=10, color="0563C1", underline="single")
+    thin = Side(style="thin", color="D9E2E8")
+
+    link_columns = {"Record Link", "Azure Bug Links", "User Story Links", "PTC Article Links"}
+
+    widths = {
+        "Number": 18, "Description": 48, "Full Description": 55,
+        "Resolution Notes": 55, "Work Notes": 45, "Additional Comments": 45,
+        "Vendor Ticket": 18, "Azure Bug": 18, "Azure User Story": 24,
+        "PTC Articles": 22, "Incidents": 20, "DCN Numbers": 20, "Part Numbers": 20,
+        "Environment": 14, "Priority": 12, "Status": 16, "Created By": 25,
+        "Created Date": 18, "Assigned To": 25, "Resolved Date": 18,
+        "Source": 12, "Record Link": 48, "Azure Bug Links": 48,
+        "User Story Links": 48, "PTC Article Links": 48,
+    }
+    for source in ("AZURE", "SNOW", "PTC", "AOM"):
+        source_df = export_df[export_df["Source"].astype(str).str.upper() == source]
+        ws = wb.create_sheet(source)
+        ws.sheet_view.showGridLines = False
+        ws.freeze_panes = "A2"
+        ws.auto_filter.ref = f"A1:{get_column_letter(len(export_df.columns))}{len(source_df) + 1}"
+        for col_idx, name in enumerate(export_df.columns, 1):
+            cell = ws.cell(1, col_idx, name)
+            cell.fill = header_fill
+            cell.font = header_font
+            cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+            cell.border = Border(bottom=thin)
+            ws.column_dimensions[get_column_letter(col_idx)].width = widths.get(name, 18)
+        for row_idx, row in enumerate(source_df.itertuples(index=False, name=None), 2):
+            for col_idx, value in enumerate(row, 1):
+                cell = ws.cell(row_idx, col_idx, "" if value is None else value)
+                cell.font = body_font
+                cell.alignment = Alignment(vertical="top", wrap_text=False)
+                column_name = export_df.columns[col_idx - 1]
+                if column_name in link_columns and value:
+                    cell.hyperlink = str(value).split(",", 1)[0].strip()
+                    cell.font = link_font
+        ws.row_dimensions[1].height = 30
+
+    # A normalized link sheet keeps every reference independently clickable,
+    # including records that contain several Azure or PTC references.
+    cross = wb.create_sheet("Cross Links")
+    cross.sheet_view.showGridLines = False
+    cross.freeze_panes = "A2"
+    cross_headers = [
+        "Parent Source", "Parent Number", "Link Type", "Reference",
+        "Environment", "URL",
+    ]
+    for col_idx, name in enumerate(cross_headers, 1):
+        cell = cross.cell(1, col_idx, name)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal="center", vertical="center")
+        cell.border = Border(bottom=thin)
+
+    cross_rows = []
+    for _, record in export_df.iterrows():
+        parent_source = record.get("Source", "")
+        parent_number = record.get("Number", "")
+        record_url = record.get("Record Link", "")
+        if record_url:
+            cross_rows.append((parent_source, parent_number, "Record", parent_number, record.get("Environment", ""), record_url))
+        for raw, link_type, url_type in (
+            (record.get("Vendor Ticket", ""), "Vendor Ticket", "ptc case"),
+            (record.get("Azure Bug", ""), "Azure Bug", "azure bug"),
+            (record.get("Azure User Story", ""), "Azure User Story", "azure_vpa"),
+            (record.get("PTC Articles", ""), "PTC Article", "ptc_article"),
+            (record.get("Incidents", ""), "Incident", "incident"),
+        ):
+            for entry in str(raw or "").split(","):
+                entry = entry.strip()
+                if not entry:
+                    continue
+                reference, _, environment = entry.partition("|")
+                url = _links_for_list(reference, url_type)
+                if url:
+                    cross_rows.append((parent_source, parent_number, link_type, reference, environment, url))
+
+    for row_idx, values in enumerate(cross_rows, 2):
+        for col_idx, value in enumerate(values, 1):
+            cell = cross.cell(row_idx, col_idx, value)
+            cell.font = body_font
+            cell.alignment = Alignment(vertical="top")
+        cross.cell(row_idx, 6).hyperlink = values[5]
+        cross.cell(row_idx, 6).font = link_font
+    cross.auto_filter.ref = f"A1:F{len(cross_rows) + 1}"
+    for column, width in zip("ABCDEF", (14, 18, 20, 18, 14, 58)):
+        cross.column_dimensions[column].width = width
+    cross.row_dimensions[1].height = 24
+
+    meta = wb.create_sheet("Metadata")
+    meta.sheet_view.showGridLines = False
+    metadata_rows = [
+        ("Unified search cross-link index", ""),
+        ("Refreshed", refreshed_at),
+        ("Records", len(export_df)),
+        ("Purpose", "Four source-specific datasets with precomputed forward and reverse cross-links for fast search loading."),
+        ("Refresh rule", "The search module rebuilds this workbook when a source file is newer."),
+    ]
+    for r_idx, values in enumerate(metadata_rows, 1):
+        for c_idx, value in enumerate(values, 1):
+            meta.cell(r_idx, c_idx, value)
+    meta["A1"].font = Font(name="Calibri", size=14, bold=True, color="233B50")
+    for row in meta.iter_rows(min_row=2, max_row=len(metadata_rows), min_col=1, max_col=2):
+        row[0].font = Font(name="Calibri", size=10, bold=True, color="233B50")
+        row[1].font = body_font
+    meta.column_dimensions["A"].width = 22
+    meta.column_dimensions["B"].width = 90
+
+    wb.calculation.fullCalcOnLoad = True
+    wb.calculation.forceFullCalc = True
+    wb.calculation.calcMode = "auto"
+    wb.calculation.iterate = True
+    wb.calculation.iterateCount = 100
+    wb.calculation.iterateDelta = 0.001
+    wb.save(_UNIFIED_INDEX_PATH)
+
+
+def _index_is_stale():
+    if not _UNIFIED_INDEX_PATH.exists():
+        return True
+    try:
+        from openpyxl import load_workbook
+
+        workbook = load_workbook(_UNIFIED_INDEX_PATH, read_only=True)
+        sheet_names = set(workbook.sheetnames)
+        if not {"AZURE", "SNOW", "PTC", "AOM", "Cross Links", "Metadata"}.issubset(sheet_names):
+            workbook.close()
+            return True
+        # Schema migration guard: the dedicated Incidents column replaced the
+        # earlier overloading of Azure/User Story/PTC Article columns.
+        for source in ("AZURE", "SNOW", "PTC", "AOM"):
+            headers = {cell.value for cell in next(workbook[source].iter_rows(max_row=1))}
+            if "Incidents" not in headers:
+                workbook.close()
+                return True
+        workbook.close()
+    except Exception:
+        return True
+    index_mtime = _UNIFIED_INDEX_PATH.stat().st_mtime
+    return any(path.exists() and path.stat().st_mtime > index_mtime for path in _SOURCE_PATHS)
+
+
+def rebuild_unified_index():
+    """Rebuild and return the unified workbook-backed dataset."""
+    df, info = _build_data_from_sources()
+    _write_unified_index(df, info)
+    return df, info
+
+
+def load_data():
+    """Load the unified index directly, rebuilding only when source data changed."""
+    with _INDEX_LOCK:
+        if _index_is_stale():
+            rebuild_unified_index()
+
+        mtime = _UNIFIED_INDEX_PATH.stat().st_mtime
+        if _INDEX_CACHE["df"] is not None and _INDEX_CACHE["mtime"] == mtime:
+            return _INDEX_CACHE["df"].copy(), _INDEX_CACHE["info"]
+
+        source_frames = pd.read_excel(
+            _UNIFIED_INDEX_PATH,
+            sheet_name=["AZURE", "SNOW", "PTC", "AOM"],
+            engine="openpyxl",
+        )
+        df = pd.concat(source_frames.values(), ignore_index=True)
+        df = df.fillna("")
+        # Link-only columns are useful in Excel but are not part of the search UI contract.
+        df = df.drop(columns=[
+            "Record Link", "Azure Bug Links", "User Story Links", "PTC Article Links"
+        ], errors="ignore")
+        info = pd.read_excel(
+            _UNIFIED_INDEX_PATH, sheet_name="Metadata", header=None, engine="openpyxl"
+        ).iloc[1, 1]
+        _INDEX_CACHE.update({"mtime": mtime, "df": df, "info": info})
+        return df.copy(), info
+
+
+# -------------------------------
+# LOAD GROUP FILTERS
+# -------------------------------
+def load_group_filters():
+
+    df, _ = load_data()
+
+    mapping_df = build_group_mapping(df)
+
+    groups = get_available_groups(
+        mapping_df
+    )
+
+    return groups
+
+
+def load_group_users():
+
+    import pandas as pd
+
+    from pathlib import Path
+
+    # Try user_group_mapping.csv first, fall back to group_mapping.csv
+    csv_path = Path("data") / "user_group_mapping.csv"
+
+    if not csv_path.exists():
+        csv_path = Path("data") / "group_mapping.csv"
+
+    if not csv_path.exists():
+        return []
+
+    df = pd.read_csv(csv_path)
+
+    users = set()
+
+    if "Name" in df.columns:
+
+        df["Name"] = (
+            df["Name"]
+            .fillna("")
+            .astype(str)
+            .str.strip()
+        )
+
+        users.update(
+            df["Name"]
+            .tolist()
+        )
+
+    return sorted(
+        x for x in users if x
+    )

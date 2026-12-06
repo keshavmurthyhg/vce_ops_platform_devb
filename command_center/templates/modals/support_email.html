@@ -1,0 +1,5 @@
+{% from "modals/_tracker_modal.html" import tracker_modal %}
+{{ tracker_modal("supportEmailModal", "support_email", "Email", "Support Email", [
+    ("id", "Referenced Record"), ("title", "Issue Description"), ("owner", "Owner"),
+    ("status", "Categories"), ("created_by", "Last Communication By"), ("created", "Last Communication")
+]) }}

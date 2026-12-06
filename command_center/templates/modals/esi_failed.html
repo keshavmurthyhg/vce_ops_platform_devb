@@ -1,0 +1,5 @@
+{% from "modals/_tracker_modal.html" import tracker_modal %}
+{{ tracker_modal("esiFailedModal", "wm_failed_esi_transactions", "ESI-F", "Failed ESI Transaction", [
+    ("id", "DCN"), ("title", "Name / Description"), ("owner", "Distribution Target"),
+    ("status", "State"), ("created_by", "Failure Reason"), ("created", "Started")
+]) }}

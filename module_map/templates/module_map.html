@@ -1,0 +1,79 @@
+{% extends "main.html" %}
+{% block page_title %}Module Map — Ops Platform{% endblock %}
+{% block module_name %}Module Map{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('module_map.static', filename='module_map.css') }}">
+{% endblock %}
+
+{% block rail_icons %}
+<button class="rail-btn" id="mmRailModules" title="Modules"
+        onclick="openFlyPanel('panel-modules', this, 'Modules')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+        <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+    </svg>
+</button>
+{% endblock %}
+
+{% block fly_panel %}
+<div id="panel-modules" class="panel-section">
+    <div class="mm-fly-search-wrap">
+        <input type="text" class="mm-search" id="mmModuleSearch"
+               placeholder="Filter modules…" oninput="ModuleMap.filterModuleList(this.value)">
+    </div>
+    <div class="mm-module-list" id="mmModuleList"></div>
+</div>
+{% endblock %}
+
+{% block toolbar_left %}
+<div class="mm-tb-kpis" id="mmToolbarKpis"></div>
+{% endblock %}
+
+{% block toolbar_right %}
+<span class="mm-scan-time" id="mmScanTime"></span>
+<button class="mm-btn" id="mmRescanBtn" onclick="ModuleMap.rescan()">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14">
+        <path d="M16 4v4h-4M4 16v-4h4"/>
+        <path d="M4.6 9a5.5 5.5 0 0 1 9.4-3.2L16 8M15.4 11a5.5 5.5 0 0 1-9.4 3.2L4 12"/>
+    </svg>
+    Rescan
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="mm-page">
+
+    <p class="mm-subtitle">
+        Static import-graph scan of every module folder — which .py files are actually
+        reachable from app.py, and which are dead weight.
+        <a href="#" onclick="toggleHelpDropdown(event); return false;">How does this work?</a>
+        <a href="#" class="mm-modules-link" onclick="document.getElementById('mmRailModules').click(); return false;">Browse modules</a>
+    </p>
+
+    <div id="mmSelectionBarWrap"></div>
+
+    <!-- Diagram + table for the selected module, switched via tabs -->
+    <div class="mm-main" id="mmMain">
+        <div class="mm-empty" id="mmEmptyState">Loading module map…</div>
+    </div>
+
+</div>
+
+<!-- Move-to-unused confirmation -->
+<div class="mm-modal-backdrop hidden" id="mmMoveModalBackdrop">
+    <div class="mm-modal">
+        <h3>Move to unused/</h3>
+        <p id="mmMoveModalText"></p>
+        <div class="mm-modal-list" id="mmMoveModalList"></div>
+        <div class="mm-modal-actions">
+            <button class="mm-btn" onclick="ModuleMap.closeMoveModal()">Cancel</button>
+            <button class="mm-btn mm-btn-danger" onclick="ModuleMap.confirmMove()">Move Files</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script src="{{ url_for('module_map.static', filename='module_map.js') }}"></script>
+{% endblock %}

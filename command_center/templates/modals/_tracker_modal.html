@@ -1,0 +1,30 @@
+{% macro tracker_modal(modal_id, tracker_key, badge, title, fields) %}
+<div id="{{ modal_id }}" class="cc-preview-overlay cc-tracker-modal" data-tracker="{{ tracker_key }}"
+     onclick="if(event.target===this) closeTrackerModal(this)">
+    <div class="cc-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="{{ modal_id }}Title">
+        <div class="cc-preview-header">
+            <div class="cc-preview-header-left">
+                <span class="cc-preview-source">{{ badge }}</span>
+                <span id="{{ modal_id }}Title" class="cc-preview-number" data-modal-title>{{ title }}</span>
+                <span class="cc-preview-record" data-modal-record></span>
+                <a class="cc-preview-open" data-modal-link href="#" target="_blank" rel="noopener noreferrer" hidden>Open &#8599;</a>
+            </div>
+            <div class="cc-preview-header-actions">
+                <button class="cc-preview-export" type="button" data-preview-export="html" title="Save interactive preview to HTML">HTML</button>
+                <button class="cc-preview-export" type="button" data-preview-export="docx" title="Save preview to Word">Word</button>
+                <button class="cc-preview-export" type="button" data-preview-export="pdf" title="Save preview to PDF">PDF</button>
+                <button class="cc-preview-export" type="button" data-preview-export="xlsx" title="Save focused preview to Excel">Excel</button>
+                <button class="cc-preview-close" type="button" onclick="closeTrackerModal(this.closest('.cc-tracker-modal'))" aria-label="Close details">&#10005;</button>
+            </div>
+        </div>
+        <div class="cc-preview-body">
+            <div class="cc-preview-title" data-modal-heading>{{ title }}</div>
+            <div class="cc-preview-fields cc-preview-fields-wm">
+                {% for key, label in fields %}
+                <div><span>{{ label }}</span><strong data-field="{{ key }}">&mdash;</strong></div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endmacro %}

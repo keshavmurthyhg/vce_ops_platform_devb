@@ -1,0 +1,5 @@
+{% from "modals/_tracker_modal.html" import tracker_modal %}
+{{ tracker_modal("workerNodeModal", "wm_worker_nodes", "Node", "Worker Node", [
+    ("id", "Worker Number"), ("title", "Statistics"), ("owner", "Worker Type"),
+    ("status", "State"), ("priority", "Priority"), ("created_by", "Total"), ("created", "Captured")
+]) }}

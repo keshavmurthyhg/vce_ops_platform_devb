@@ -1,0 +1,161 @@
+/* Event Viewer module — themed entirely off design-system.css tokens so it
+   matches all 5 app themes (light/dark/snow/wc) with no per-theme overrides. */
+
+.ev-page { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+html.embedded-frame .ev-page { padding: 12px; }
+
+/* ── Back button — only relevant when this page is opened standalone (full
+   page nav, e.g. the home tile or a bookmark); the floating window's own
+   close (✕) button replaces it when embedded, so hide it there. ───────── */
+.ev-back-btn {
+    display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
+    border: 1px solid var(--ds-border-medium); background: var(--ds-bg-surface);
+    color: var(--ds-text-primary); font-size: 12px; font-weight: 600;
+    padding: 6px 12px; border-radius: 6px; cursor: pointer;
+}
+.ev-back-btn:hover { background: var(--ds-table-row-hover); }
+html.embedded-frame .ev-back-btn { display: none !important; }
+
+/* ── Event log view ─────────────────────────────────────────────────── */
+.ev-view { display: none; flex-direction: column; gap: 12px; }
+.ev-view.active { display: flex; }
+
+/* ── Filter bar ────────────────────────────────────────────────────────── */
+.ev-filterbar {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;
+    background: var(--ds-card-bg); border: 1px solid var(--ds-card-border);
+    border-radius: var(--ds-card-radius); padding: 12px 14px;
+}
+.ev-filter-group { display: flex; flex-direction: column; gap: 4px; min-width: 140px; }
+.ev-filter-grow { flex: 1; min-width: 200px; }
+.ev-filter-checkbox { justify-content: center; }
+.ev-filter-label {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .04em; color: var(--ds-text-subtle);
+}
+.ev-input, .ev-select {
+    border: 1px solid var(--ds-border-medium); background: var(--ds-bg-surface);
+    color: var(--ds-text-primary); font-size: 12px; padding: 6px 8px;
+    border-radius: 6px; min-height: 30px;
+}
+.ev-checkbox-label { font-size: 12px; color: var(--ds-text-primary); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+
+/* ── Module picker (chips + searchable dropdown) ──────────────────────── */
+.ev-modpicker-wrap { min-width: 260px; }
+.ev-modpicker { position: relative; }
+.ev-modpicker-chips {
+    display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px;
+}
+.ev-chip-all {
+    font-size: 11px; font-weight: 600; color: var(--ds-text-muted);
+    padding: 3px 8px; border-radius: 999px; background: var(--ds-bg-inset);
+}
+.ev-chip-all.active { color: var(--ds-accent-text); background: var(--ds-accent-light); }
+.ev-chip {
+    display: inline-flex; align-items: center; font-size: 11px; font-weight: 600;
+    color: var(--ds-accent-text); background: var(--ds-accent-light);
+    padding: 3px 4px 3px 8px; border-radius: 999px;
+}
+.ev-chip-remove {
+    border: none; background: transparent; cursor: pointer; font-size: 10px;
+    color: inherit; padding: 0 4px; opacity: .7;
+}
+.ev-chip-remove:hover { opacity: 1; }
+.ev-modpicker-input {
+    border: 1px solid var(--ds-border-medium); background: var(--ds-bg-surface);
+    color: var(--ds-text-primary); font-size: 12px; padding: 6px 8px;
+    border-radius: 6px; width: 100%; min-height: 30px;
+}
+.ev-modpicker-list {
+    position: absolute; top: 100%; left: 0; right: 0; z-index: 20;
+    max-height: 240px; overflow-y: auto; margin-top: 4px;
+    background: var(--ds-modal-bg); border: 1px solid var(--ds-border-medium);
+    border-radius: 8px; box-shadow: var(--ds-card-shadow); padding: 4px;
+}
+.ev-modpicker-item { font-size: 12px; padding: 7px 10px; border-radius: 5px; cursor: pointer; color: var(--ds-text-primary); }
+.ev-modpicker-item:hover { background: var(--ds-table-row-hover); }
+.ev-modpicker-item.selected { background: var(--ds-accent-light); color: var(--ds-accent-text); font-weight: 600; }
+.ev-modpicker-empty { font-size: 12px; padding: 10px; color: var(--ds-text-muted); }
+
+/* ── Level chips ───────────────────────────────────────────────────────── */
+.ev-level-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.ev-lvl-chip {
+    border: 1px solid var(--ds-border-medium); background: var(--ds-bg-surface);
+    color: var(--ds-text-muted); font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .03em;
+    padding: 5px 10px; border-radius: 999px; cursor: pointer;
+}
+.ev-lvl-chip.active { background: var(--ds-accent); color: var(--ds-accent-on); border-color: var(--ds-accent); }
+
+/* ── Toolbar (result count + actions) ─────────────────────────────────── */
+.ev-toolbar { display: flex; justify-content: space-between; align-items: center; }
+.ev-result-count { font-size: 12px; color: var(--ds-text-muted); }
+.ev-toolbar-actions { display: flex; gap: 8px; }
+.ev-btn {
+    border: 1px solid var(--ds-border-medium); background: var(--ds-bg-surface);
+    color: var(--ds-text-primary); font-size: 12px; font-weight: 600;
+    padding: 6px 14px; border-radius: 6px; cursor: pointer;
+}
+.ev-btn:hover { background: var(--ds-table-row-hover); }
+
+/* ── Results table ─────────────────────────────────────────────────────── */
+.ev-table-wrap {
+    border: 1px solid var(--ds-table-border); border-radius: var(--ds-card-radius);
+    overflow: auto; max-height: 62vh; background: var(--ds-table-row-bg);
+}
+.ev-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; background: var(--ds-table-row-bg); }
+.ev-table thead th {
+    position: sticky; top: 0; z-index: 1;
+    background: var(--ds-table-header-bg); color: var(--ds-table-header-color);
+    text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: .04em;
+    padding: 8px 10px; border-bottom: 1px solid var(--ds-table-border);
+    box-shadow: 0 1px 0 var(--ds-table-border);
+}
+.ev-table td {
+    padding: 7px 10px; border-bottom: 1px solid var(--ds-table-cell-border);
+    color: var(--ds-table-text); vertical-align: top;
+}
+.ev-table tbody tr:nth-child(even) { background: var(--ds-table-row-alt); }
+.ev-row { cursor: pointer; }
+.ev-row:hover { background: var(--ds-table-row-hover) !important; }
+.ev-empty { text-align: center; color: var(--ds-text-muted); padding: 24px 10px !important; }
+
+.ev-col-ts, .ev-col-user, .ev-col-host { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ev-col-mod { white-space: nowrap; }
+.ev-col-msg { max-width: 560px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev-more { color: var(--ds-accent-text); font-weight: 600; }
+
+/* ── Level badges — reuse --ds-log-* tokens ───────────────────────────── */
+.ev-lvl-badge {
+    display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .03em; padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+}
+.ev-lvl-fatal { background: var(--ds-log-fatal-bg); color: var(--ds-log-fatal-text); }
+.ev-lvl-error { background: var(--ds-log-error-bg); color: var(--ds-log-error-text); }
+.ev-lvl-warn  { background: var(--ds-log-warn-bg);  color: var(--ds-log-warn-text); }
+.ev-lvl-info  { background: var(--ds-log-info-bg);  color: var(--ds-log-info-text); }
+.ev-lvl-debug { background: var(--ds-log-debug-bg); color: var(--ds-log-debug-text); }
+.ev-lvl-trace { background: var(--ds-log-trace-bg); color: var(--ds-log-trace-text); }
+
+/* ── Row-detail overlay ────────────────────────────────────────────────── */
+.ev-detail-backdrop {
+    position: fixed; inset: 0; background: var(--ds-modal-overlay);
+    display: flex; align-items: center; justify-content: center; z-index: 200;
+}
+.ev-detail-modal {
+    background: var(--ds-modal-bg); border: 1px solid var(--ds-modal-border);
+    border-radius: 10px; width: min(760px, 92vw); max-height: 80vh;
+    display: flex; flex-direction: column; box-shadow: var(--ds-card-shadow);
+}
+.ev-detail-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 16px; background: var(--ds-modal-header-bg); color: var(--ds-modal-header-text);
+    font-size: 12px; font-weight: 600; border-radius: 10px 10px 0 0;
+}
+.ev-detail-close { border: none; background: transparent; color: inherit; cursor: pointer; font-size: 14px; }
+.ev-detail-body {
+    margin: 0; padding: 16px; overflow: auto; font-size: 12px; line-height: 1.5;
+    color: var(--ds-text-primary); white-space: pre-wrap; word-break: break-word;
+}
+
+.hidden { display: none !important; }

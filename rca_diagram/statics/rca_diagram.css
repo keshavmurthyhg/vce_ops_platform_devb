@@ -1,0 +1,287 @@
+/* rca_diagram.css — visual tokens matched to report/statics/report.css
+   (.card border-radius:16px, accent #0f6cbd/#2f80ed, heading #172b46). */
+
+.rd-view-toggle {
+    display: inline-flex;
+    border: 1px solid #dce3ea;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-right: 8px;
+}
+
+.rd-view-btn {
+    background: white;
+    border: none;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #616161;
+    cursor: pointer;
+}
+
+.rd-view-btn.active {
+    background: #0f6cbd;
+    color: white;
+}
+
+.rd-status-card {
+    padding: 12px 20px;
+    margin-bottom: 12px;
+}
+
+.rd-seeded-banner {
+    border-left: 4px solid #f9d55a;
+    background: #fffbea;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: #8b6914;
+    border-radius: 4px;
+    margin-bottom: 6px;
+}
+
+.rd-seed-error {
+    border-left: 4px solid #fca5a5;
+    background: #fef2f2;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: #b91c1c;
+    border-radius: 4px;
+    margin-bottom: 6px;
+}
+
+.rd-meta {
+    font-size: 11px;
+    color: #a19f9d;
+}
+
+.rd-canvas-card {
+    background: var(--ds-card-bg, white);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+    overflow-x: auto;
+}
+
+.hidden { display: none !important; }
+
+.rd-download-wrapper {
+    position: relative;
+    display: inline-block;
+}
+
+.rd-download-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    background: white;
+    border: 1px solid #dce3ea;
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    z-index: 50;
+    min-width: 180px;
+}
+
+.rd-download-menu button {
+    background: none;
+    border: none;
+    text-align: left;
+    padding: 8px 10px;
+    font-size: 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    color: #172b46;
+}
+
+.rd-download-menu button:hover {
+    background: #f0f6ff;
+}
+
+/* ── 5-Why ────────────────────────────────────────────────────────────── */
+
+.rd-fivewhy-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.rd-problem-box {
+    width: 480px;
+    max-width: 100%;
+    border: 1px solid #dce3ea;
+    border-left: 4px solid #0f6cbd;
+    border-radius: 10px;
+    padding: 12px 14px;
+    background: #f8fafc;
+}
+
+.rd-box-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #0f6cbd;
+    margin-bottom: 4px;
+}
+
+.rd-fivewhy-svg {
+    width: 100%;
+    max-width: 520px;
+}
+
+.rd-card-rect {
+    fill: white;
+    stroke: #dce3ea;
+    stroke-width: 1.5;
+}
+
+.rd-connector, .rd-arrowhead {
+    stroke: #94a3b8;
+    fill: #94a3b8;
+    stroke-width: 2;
+}
+
+.rd-why-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    fill: #0f6cbd;
+}
+
+/* ── Fishbone ─────────────────────────────────────────────────────────── */
+
+.rd-fishbone-svg {
+    width: 100%;
+    min-width: 900px;
+}
+
+.rd-spine {
+    stroke: #172b46;
+    stroke-width: 3;
+}
+
+.rd-spine-arrow {
+    fill: #172b46;
+}
+
+.rd-bone {
+    stroke-width: 2.5;
+}
+
+.rd-effect-rect {
+    fill: #eef2ff;
+    stroke: #172b46;
+    stroke-width: 1.5;
+}
+
+.rd-effect-text {
+    font-weight: 600;
+    text-align: center;
+}
+
+.rd-cat-label {
+    font-weight: 700;
+    color: #172b46;
+    text-align: center;
+}
+
+.rd-cause-text {
+    font-size: 11px;
+    padding: 2px 6px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+}
+
+/* ── shared editable/interactive bits ────────────────────────────────── */
+
+.rd-editable-text {
+    font-size: 13px;
+    color: #172b46;
+    outline: none;
+    overflow-y: auto;
+    font-family: inherit;
+    line-height: 1.5;
+}
+
+.rd-editable-text:focus {
+    box-shadow: inset 0 0 0 2px #2f80ed;
+    border-radius: 4px;
+}
+
+.rd-drag-handle {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    color: #a19f9d;
+    font-size: 14px;
+    user-select: none;
+    touch-action: none;
+}
+
+.rd-drag-handle-sm {
+    font-size: 11px;
+}
+
+.rd-drag-handle.rd-dragging {
+    cursor: grabbing;
+    color: #0f6cbd;
+}
+
+.rd-del-btn {
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 14px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.rd-del-btn:hover {
+    background: #fecaca;
+}
+
+.rd-del-btn-sm {
+    width: 18px;
+    height: 18px;
+    font-size: 12px;
+}
+
+.rd-add-cause-btn {
+    font-size: 11px;
+    color: #0f6cbd;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+}
+
+.rd-add-cause-btn:hover {
+    text-decoration: underline;
+}
+
+.rd-add-btn {
+    align-self: flex-start;
+    background: white;
+    border: 1px dashed #0f6cbd;
+    color: #0f6cbd;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.rd-add-btn:hover {
+    background: #f0f6ff;
+}

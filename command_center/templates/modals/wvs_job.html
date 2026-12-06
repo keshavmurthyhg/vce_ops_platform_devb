@@ -1,0 +1,5 @@
+{% from "modals/_tracker_modal.html" import tracker_modal %}
+{{ tracker_modal("wvsJobModal", "wm_active_wvs_jobs", "WVS", "Active WVS Job", [
+    ("id", "Job"), ("title", "Name"), ("owner", "Queue"),
+    ("status", "State"), ("created_by", "User"), ("created", "Captured")
+]) }}

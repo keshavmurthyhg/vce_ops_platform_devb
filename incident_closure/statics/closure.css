@@ -1,0 +1,195 @@
+/* Incident Closure module — themed entirely off design-system.css tokens,
+   same convention as checklist/statics/checklist.css. */
+
+.ic-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2100;
+}
+.ic-modal-overlay.hidden { display: none; }
+
+.ic-modal-box {
+    width: min(640px, 94vw);
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--ds-modal-bg, #fff);
+    border-radius: 10px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+}
+
+.ic-modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    background: var(--ds-modal-header-bg, #0f6cbd);
+    color: var(--ds-modal-header-text, #fff);
+}
+
+.ic-modal-title { font-size: 15px; font-weight: 700; }
+.ic-modal-subtitle { font-size: 12px; opacity: 0.85; margin-top: 2px; }
+
+.ic-modal-close {
+    background: none;
+    border: none;
+    color: inherit;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0.85;
+}
+.ic-modal-close:hover { opacity: 1; }
+
+.ic-modal-body {
+    padding: 16px 18px;
+    overflow-y: auto;
+    background: var(--ds-bg-surface);
+}
+
+.ic-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 18px;
+    background: var(--ds-modal-footer-bg, #f5f7fa);
+    border-top: 1px solid var(--ds-modal-border, #b0bec5);
+}
+
+.ic-btn {
+    border: 1px solid var(--ds-border-medium);
+    background: var(--ds-bg-surface);
+    color: var(--ds-text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.ic-btn:hover { background: var(--ds-table-row-hover); }
+.ic-btn:disabled { opacity: .55; cursor: not-allowed; }
+
+.ic-btn-primary {
+    background: var(--ds-accent);
+    color: var(--ds-accent-on);
+    border-color: var(--ds-accent);
+}
+.ic-btn-primary:hover { background: var(--ds-accent-hover); }
+
+.ic-loading {
+    font-size: 12px;
+    color: var(--ds-text-muted);
+    padding: 8px 0;
+}
+
+.ic-section { margin-bottom: 16px; }
+
+.ic-section-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--ds-text-heading);
+    margin-bottom: 6px;
+}
+
+.ic-linked-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 180px;
+    overflow-y: auto;
+}
+
+.ic-linked-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: var(--ds-card-bg, #fff);
+    border: 1px solid var(--ds-card-border, #e1dfdd);
+    font-size: 12px;
+}
+
+.ic-linked-cat {
+    flex-shrink: 0;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--ds-accent-text);
+    background: var(--ds-accent-light);
+    padding: 2px 6px;
+    border-radius: 999px;
+}
+
+.ic-linked-ref {
+    flex-shrink: 0;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-weight: 700;
+    color: var(--ds-text-secondary);
+}
+
+.ic-linked-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ds-text-primary);
+}
+
+.ic-linked-empty {
+    font-size: 12px;
+    color: var(--ds-text-muted);
+    font-style: italic;
+}
+
+.ic-checklist-summary {
+    font-size: 12px;
+    color: var(--ds-text-primary);
+}
+
+.ic-checklist-warn {
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--ds-warning);
+}
+
+.ic-file-input {
+    font-size: 12px;
+    color: var(--ds-text-primary);
+}
+
+.ic-hint {
+    font-size: 11px;
+    color: var(--ds-text-muted);
+    margin-top: 4px;
+}
+
+.ic-error {
+    font-size: 12px;
+    color: var(--ds-danger);
+    background: var(--ds-danger-bg);
+    border: 1px solid var(--ds-danger-border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-top: 8px;
+}
+.ic-error.hidden { display: none; }
+
+.ic-progress {
+    font-size: 12px;
+    color: var(--ds-text-muted);
+    padding: 8px 0;
+}
+.ic-progress.hidden { display: none; }
+
+.hidden { display: none; }

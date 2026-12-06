@@ -1,0 +1,121 @@
+{% extends "main.html" %}
+
+{% block page_title %}Admin Preferences — Ops Platform{% endblock %}
+{% block module_name %}Admin Preferences{% endblock %}
+
+{% block page_css %}
+<style>
+    .admin-hub { padding: 24px; max-width: 1180px; }
+    .admin-hub-intro { margin-bottom: 18px; }
+    .admin-hub-intro h1 { margin: 0 0 6px; font-size: 20px; color: var(--ds-text-heading); }
+    .admin-hub-intro p { margin: 0; color: var(--ds-text-muted); font-size: 12.5px; }
+    .admin-hub-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: start; }
+    .admin-hub-column { display: flex; flex-direction: column; gap: 10px; min-width: 0; height: 430px;
+        box-sizing: border-box; padding: 12px; overflow: hidden; border: 1px solid var(--ds-border);
+        border-radius: 10px; background: var(--ds-bg-surface); }
+    .admin-hub-column.is-focused { grid-column: 1 / -1; }
+    .admin-hub-group { display: flex; align-items: center; gap: 8px; min-height: 24px;
+        color: var(--ds-text-muted); font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+    a.admin-hub-group { text-decoration: none; }
+    a.admin-hub-group:hover { color: var(--ds-accent-text); }
+    .admin-hub-group::after { content: ""; height: 1px; flex: 1; background: var(--ds-border-subtle); }
+    .admin-hub-tiles { display: grid; gap: 10px; min-height: 0; overflow-y: auto; padding: 1px 5px 4px 1px;
+        scrollbar-gutter: stable; overscroll-behavior: contain; }
+    .admin-hub-column.is-focused .admin-hub-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .admin-hub-card { display: flex; gap: 10px; min-height: 92px; box-sizing: border-box; padding: 13px;
+        border: 1px solid var(--ds-border); border-radius: 9px; background: var(--ds-bg-surface);
+        color: var(--ds-text-primary); text-decoration: none; transition: border-color .14s, box-shadow .14s, transform .14s; }
+    .admin-hub-card:hover { border-color: var(--ds-accent); box-shadow: 0 3px 12px rgba(0,0,0,.09); transform: translateY(-1px); }
+    .admin-hub-icon { display: grid; place-items: center; flex: 0 0 38px; height: 38px; border-radius: 8px; background: var(--ds-accent-light); color: var(--ds-accent-text); }
+    .admin-hub-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .admin-hub-card h2 { margin: 1px 0 5px; font-size: 14px; color: var(--ds-text-heading); }
+    .admin-hub-card p { margin: 0; font-size: 11px; line-height: 1.35; color: var(--ds-text-muted); }
+    @media (max-width: 1050px) {
+        .admin-hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .admin-hub-column.is-focused .admin-hub-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 620px) {
+        .admin-hub-grid { grid-template-columns: 1fr; }
+        .admin-hub-column.is-focused .admin-hub-tiles { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block toolbar_left %}
+{% if category_view %}
+{% set admin_group = category_view %}
+{% set admin_group_label = category_title %}
+{% include '_admin_group_nav.html' %}
+{% else %}
+<nav class="admin-feature-nav" aria-label="Admin preference categories">
+    <a class="admin-feature-nav__button" href="{{ url_for('admin.admin_preferences_category_page', category='access-security') }}">Access &amp; Security</a>
+    <a class="admin-feature-nav__button" href="{{ url_for('admin.admin_preferences_category_page', category='automation-communication') }}">Automation &amp; Communication</a>
+    <a class="admin-feature-nav__button" href="{{ url_for('admin.admin_preferences_category_page', category='platform-health') }}">Platform Health</a>
+    <a class="admin-feature-nav__button" href="{{ url_for('admin.admin_preferences_category_page', category='environment-releases') }}">Environment &amp; Releases</a>
+</nav>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<main class="admin-hub">
+    <div class="admin-hub-intro">
+        <h1>{{ category_title|default('Administration workspace') }}</h1>
+        <p>{% if category_view %}Choose a control from this category. Related actions are also available in the toolbar.{% else %}Choose one area to manage. Select a category title for its focused toolbar.{% endif %}</p>
+    </div>
+    <div class="admin-hub-grid">
+        {% set cards = [
+            ('Access & security', '/admin/users', 'Accounts', 'Create users, manage roles, account status, sign-up settings, and audit activity.', 'users'),
+            ('Access & security', '/admin/role-defaults', 'Role Defaults / ACL', 'Define default module permissions, quick-launch access, and role-level visibility.', 'shield'),
+            ('Automation & communication', '/admin/automations', 'Automations', 'Control scheduler status, intervals, start times, and execution priority.', 'automation'),
+            ('Automation & communication', '/admin/tracker-timings', 'Tracker Delays', 'Manage timeout, polling, settling, and waiting times for Windchill, Operations, Investigation Center, and DCN scrapers.', 'timing'),
+            ('Automation & communication', '/admin/monitoring-entities', 'Monitoring Names', 'Register WVS queues, worker-to-queue names, and Windchill servers once for dashboards, reports, and alerts.', 'monitor'),
+            ('Automation & communication', '/admin/credentials', 'Credentials', 'Manage encrypted credentials used by Edge-based automation.', 'key'),
+            ('Automation & communication', '/notification-controls', 'Alert Emails & Digests', 'Manage every alert limit, criterion, schedule, enablement, recipient, and manual trigger.', 'notification'),
+            ('Automation & communication', '/admin/brand-studio', 'Brand Studio', 'Edit product messages, upload logo and icon assets, and preview branding across every theme.', 'brand'),
+            ('Automation & communication', '/admin/cross-link-preview', 'Cross-link Preview & Export', 'Control shared Search wiring, preview sections, tables, and available export formats.', 'crosslink'),
+            ('Platform health', '/admin/processes', 'Process Monitor', 'Inspect platform processes and safely manage environment instances.', 'monitor'),
+            ('Platform health', '/admin/logs', 'Platform Logs', 'Inspect every module log and trial runtime level controls for selected modules.', 'logs'),
+            ('Platform health', '/admin/site-status', 'Site Status', 'Switch the platform between online, maintenance, and offline states.', 'status'),
+            ('Platform health', '/admin/host-id', 'Host ID', 'Review host identity, network address, and client configuration drift.', 'host'),
+            ('Environment & releases', '/admin/environment-variables', 'Environment Variables', 'Review project, module, and operating-system environment settings with secrets masked.', 'environment'),
+            ('Environment & releases', '/admin/directories', 'Download & Backup Directories', 'Set server-side working, archive, and release-backup folders for trackers and modules.', 'directories'),
+            ('Environment & releases', '/env-data-sync', 'Data Rehost', 'Compare and safely synchronize operational data between environments.', 'rehost'),
+            ('Environment & releases', '/release-manager', 'Release Manager', 'Compare, promote, finalize, restart, and roll back platform releases.', 'release')
+        ] %}
+        {% set category_slugs = {'Access & security':'access-security', 'Automation & communication':'automation-communication', 'Platform health':'platform-health', 'Environment & releases':'environment-releases'} %}
+        {% set groups = [category_title] if category_view else ['Access & security', 'Automation & communication', 'Platform health', 'Environment & releases'] %}
+        {% for group in groups %}
+        <section class="admin-hub-column{% if category_view %} is-focused{% endif %}" aria-labelledby="admin-group-{{ loop.index }}">
+        <a class="admin-hub-group" id="admin-group-{{ loop.index }}" href="{{ url_for('admin.admin_preferences_category_page', category=category_slugs[group]) }}">{{ group }}</a>
+        <div class="admin-hub-tiles">
+        {% for card_group, href, title, description, icon in cards if card_group == group %}
+        <a class="admin-hub-card" href="{{ href }}">
+            <span class="admin-hub-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    {% if icon == 'users' %}<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+                    {% elif icon == 'shield' %}<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
+                    {% elif icon == 'monitor' %}<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>
+                    {% elif icon == 'status' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+                    {% elif icon == 'logs' %}<path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5"/>
+                    {% elif icon == 'host' %}<rect x="3" y="4" width="18" height="6" rx="1"/><rect x="3" y="14" width="18" height="6" rx="1"/><path d="M7 7h.01M7 17h.01"/>
+                    {% elif icon == 'automation' %}<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/>
+                    {% elif icon == 'timing' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2M8 2h8"/>
+                    {% elif icon == 'notification' %}<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>
+                    {% elif icon == 'crosslink' %}<path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.1 1.1M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.1-1.1"/>
+                    {% elif icon == 'brand' %}<path d="M12 3a9 9 0 1 0 0 18h1.5a2 2 0 0 0 0-4H12a2 2 0 0 1 0-4h5a4 4 0 0 0 4-4c0-3.3-4-6-9-6z"/><circle cx="7.5" cy="10" r="1"/><circle cx="10" cy="6.5" r="1"/><circle cx="15" cy="7" r="1"/>
+                    {% elif icon == 'environment' %}<path d="M4 4h16v16H4zM8 8h3M8 12h8M8 16h5"/>
+                    {% elif icon == 'directories' %}<path d="M3 6h7l2 2h9v11H3z"/><path d="M8 13h8M12 10v6"/>
+                    {% elif icon == 'rehost' %}<path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/>
+                    {% elif icon == 'release' %}<path d="M4 17l6-6M14 7l3-3 3 3-3 3M14 7l-4 4M5 19l-2 2M13 13l8 8M15 15l-3 3"/>
+                    {% else %}<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/>{% endif %}
+                </svg>
+            </span>
+            <span><h2>{{ title }}</h2><p>{{ description }}</p></span>
+        </a>
+        {% endfor %}
+        </div>
+        </section>
+        {% endfor %}
+    </div>
+</main>
+{% endblock %}

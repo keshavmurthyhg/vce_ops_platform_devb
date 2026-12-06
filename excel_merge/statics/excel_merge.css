@@ -1,0 +1,196 @@
+/* =====================================================
+   EXCEL MERGE — Module CSS
+   Light Power BI theme. Overrides/extends common.css.
+===================================================== */
+
+/* ── KPI strip ─────────────────────────────────── */
+
+.em-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.em-kpi-card {
+    border-radius: 4px;
+    border: 1px solid #e1dfdd;
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: #ffffff;
+}
+
+.em-kpi-card strong {
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.em-kpi-card span {
+    font-size: 11px;
+    font-weight: 600;
+    color: #616161;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.em-kpi-card.total   strong { color: #0f6cbd; }
+.em-kpi-card.updated strong { color: #8b6914; }
+.em-kpi-card.new     strong { color: #107c10; }
+.em-kpi-card.dupes   strong { color: #c4314b; }
+
+.em-kpi-card.total   { border-left: 4px solid #0f6cbd; }
+.em-kpi-card.updated { border-left: 4px solid #f0c419; }
+.em-kpi-card.new     { border-left: 4px solid #107c10; }
+.em-kpi-card.dupes   { border-left: 4px solid #c4314b; }
+
+
+/* ── Preview card ──────────────────────────────── */
+
+.excel-preview-card {
+    height: calc(100vh - 210px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 16px 18px;
+}
+
+.em-preview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+
+.excel-preview-card h2 {
+    font-size: 16px;
+    font-weight: 600;
+    color: #242424;
+    margin: 0 0 3px 0;
+}
+
+.preview-placeholder {
+    color: #a19f9d;
+    font-size: 12px;
+    margin: 0;
+}
+
+.em-legend {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.em-legend-item {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 2px;
+}
+
+
+/* ── Table scroll wrapper ──────────────────────── */
+
+.table-scroll-wrapper {
+    flex: 1;
+    overflow: auto;
+    border: 1px solid #e1dfdd;
+    border-radius: 3px;
+    background: #ffffff;
+}
+
+.table-scroll-wrapper::-webkit-scrollbar       { width: 6px; height: 6px; }
+.table-scroll-wrapper::-webkit-scrollbar-thumb { background: #c8c6c4; border-radius: 3px; }
+.table-scroll-wrapper::-webkit-scrollbar-track { background: #f3f2f1; }
+
+
+/* ── Table ─────────────────────────────────────── */
+
+#mergeResultsTable {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: collapse;
+}
+
+#mergeResultsTable thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: #f3f2f1;
+    color: #242424;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 9px 12px;
+    border-bottom: 2px solid #e1dfdd;
+    border-right: 1px solid #e1dfdd;
+    white-space: nowrap;
+}
+
+#mergeResultsTable tbody td {
+    padding: 8px 12px;
+    font-size: 12px;
+    color: #242424;
+    border-bottom: 1px solid #f3f2f1;
+    border-right: 1px solid #f3f2f1;
+    max-width: 240px;
+    min-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#mergeResultsTable tbody tr:hover td { background: #faf9f8; }
+
+/* Frozen first column */
+#mergeResultsTable th:first-child,
+#mergeResultsTable td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 20;
+    background: #ffffff !important;
+    box-shadow: 2px 0 4px rgba(0,0,0,0.04);
+    min-width: 148px;
+    max-width: 148px;
+    font-weight: 600;
+}
+
+#mergeResultsTable thead th:first-child {
+    z-index: 30;
+    background: #edebe9 !important;
+}
+
+/* Row highlight classes */
+.updated-cell {
+    background: #fff8e1 !important;
+    color: #8b6914 !important;
+    font-weight: 600;
+}
+
+.new-cell {
+    background: #dff6dd !important;
+    color: #107c10 !important;
+    font-weight: 600;
+}
+
+/* Legend dots matching table */
+.em-legend-item.new-cell     { background: #dff6dd; color: #107c10; }
+.em-legend-item.updated-cell { background: #fff8e1; color: #8b6914; }
+
+/* Empty state */
+.empty-search-message {
+    text-align: center;
+    padding: 48px;
+    color: #a19f9d;
+    font-size: 13px;
+}
+
+/* Column width helpers */
+.number-column    { min-width: 148px !important; max-width: 148px !important; font-weight: 600; }
+.small-column     { min-width: 100px !important; max-width: 100px !important; }
+.long-text-column { min-width: 320px !important; max-width: 320px !important; }

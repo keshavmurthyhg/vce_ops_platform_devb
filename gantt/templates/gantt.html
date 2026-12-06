@@ -1,0 +1,437 @@
+{% extends "main.html" %}
+{% block page_title %}Gantt Chart — Ops Platform{% endblock %}
+{% block module_name %}Gantt Chart{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('gantt.static', filename='gantt.css') }}">
+<link rel="stylesheet" href="{{ url_for('checklist.static', filename='checklist.css') }}">
+<link rel="stylesheet" href="{{ url_for('incident_closure.static', filename='closure.css') }}">
+{% endblock %}
+
+{% block rail_icons %}
+<button class="rail-btn active" id="railGantt" title="Views & Filters"
+        onclick="openFlyPanel('panel-view', this, 'Views & Filters')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <rect x="3" y="4" width="18" height="3" rx="1"/><rect x="3" y="10" width="13" height="3" rx="1"/>
+        <rect x="3" y="16" width="9" height="3" rx="1"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railAdd" title="Add New Item"
+        onclick="openAddItemModal()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <circle cx="12" cy="12" r="9"/>
+        <line x1="12" y1="8" x2="12" y2="16"/>
+        <line x1="8" y1="12" x2="16" y2="12"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railPeople" title="Filter by Owner"
+        onclick="openFlyPanel('panel-people', this, 'Filter by Owner')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M1 21v-2a7 7 0 0 1 7-7h2"/>
+        <circle cx="17" cy="17" r="4"/>
+        <path d="M13 21v-2a4 4 0 0 1 4-4 4 4 0 0 1 4 4v2"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railSync" title="Sync Preview"
+        onclick="openFlyPanel('panel-sync', this, 'Sync Preview')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <rect x="3" y="4" width="18" height="18" rx="2"/>
+        <line x1="16" y1="2" x2="16" y2="6"/>
+        <line x1="8" y1="2" x2="8" y2="6"/>
+        <line x1="3" y1="10" x2="21" y2="10"/>
+        <path d="M9 16l2 2 4-4"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railExport" title="Export Gantt to Excel"
+        onclick="downloadGantt()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+    </svg>
+</button>
+{% endblock %}
+
+{% block fly_panel %}
+
+<!-- ── Views & Filters panel ── -->
+<div id="panel-view" class="panel-section">
+    <div class="panel-heading">Date Range</div>
+    <div class="gantt-panel-control">
+        <label>Days before today</label>
+        <input type="number" id="daysBefore" value="14" min="1" max="90"
+               class="gantt-panel-input" onchange="adjustDateRange()">
+    </div>
+    <div class="gantt-panel-control">
+        <label>Days after today</label>
+        <input type="number" id="daysAfter" value="14" min="1" max="90"
+               class="gantt-panel-input" onchange="adjustDateRange()">
+    </div>
+
+    <div class="panel-heading" style="margin-top:10px">Sort By</div>
+    <div class="gantt-panel-control">
+        <select id="sortBySelect" class="gantt-panel-input" onchange="Gantt.setSortBy(this.value)">
+            <option value="date" selected>Date Created (default)</option>
+            <option value="priority">Priority</option>
+            <option value="status">Status</option>
+            <option value="owner">Created By</option>
+            <option value="type">Type — Azure User Story / Bug</option>
+        </select>
+    </div>
+
+    <div class="panel-heading" style="margin-top:10px">Category Filter</div>
+    <div class="gantt-filter-list">
+        <label class="gantt-filter-row">
+            <input type="checkbox" checked data-cat="incident">
+            <span class="gantt-filter-dot" style="background:#c0392b"></span> Incidents / SNOW
+        </label>
+        <label class="gantt-filter-row">
+            <input type="checkbox" checked data-cat="vendor_ticket">
+            <span class="gantt-filter-dot" style="background:#0d7377"></span> Vendor Tickets
+        </label>
+        <label class="gantt-filter-row">
+            <input type="checkbox" checked data-cat="azure">
+            <span class="gantt-filter-dot" style="background:#1565c0"></span> Azure Bugs & Stories
+        </label>
+        <label class="gantt-filter-row">
+            <input type="checkbox" checked data-cat="integration">
+            <span class="gantt-filter-dot" style="background:#d68910"></span> Integration Failures
+        </label>
+        <label class="gantt-filter-row">
+            <input type="checkbox" checked data-cat="support">
+            <span class="gantt-filter-dot" style="background:#1e8449"></span> Support Emails
+        </label>
+    </div>
+
+    <div class="panel-heading" style="margin-top:10px">Status Filter</div>
+    <div class="gantt-filter-list">
+        <label class="gantt-filter-row"><input type="checkbox" checked data-status="open"> Open</label>
+        <label class="gantt-filter-row"><input type="checkbox" checked data-status="in_progress"> In Progress</label>
+        <label class="gantt-filter-row"><input type="checkbox" checked data-status="blocked"> On Hold</label>
+        <label class="gantt-filter-row"><input type="checkbox" checked data-status="resolved"> Resolved</label>
+    </div>
+
+    <div class="panel-heading" style="margin-top:10px">Actions</div>
+    <button class="panel-btn" onclick="loadGanttData()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+            <polyline points="23 4 23 10 17 10"/>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+        Refresh Data
+    </button>
+    <button class="panel-btn" onclick="scrollToToday()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        Jump to Today
+    </button>
+</div>
+
+<!-- ── People / Owner filter panel ── -->
+<div id="panel-people" class="panel-section">
+    <div class="panel-heading">Filter by Owner</div>
+    <p class="gantt-panel-desc">Show only items assigned to the selected people.</p>
+
+    <div class="gantt-owner-actions">
+        <button class="panel-btn gantt-owner-action-btn" onclick="Gantt.ownersSelectAll()">All</button>
+        <button class="panel-btn gantt-owner-action-btn" onclick="Gantt.ownersClearAll()">None</button>
+        <button class="panel-btn gantt-owner-action-btn" onclick="Gantt.ownersSelectTeam()">Team Only</button>
+    </div>
+
+    <div class="panel-heading" style="margin-top:10px">Assigned To</div>
+    <div id="ownerFilterList" class="gantt-filter-list">
+        <p style="font-size:11px;color:#888;padding:4px 0">Loading data…</p>
+    </div>
+
+    <div class="panel-heading" style="margin-top:10px">Source Type</div>
+    <div class="gantt-filter-list" id="sourceTypeFilterList">
+        <label class="gantt-filter-row">
+            <input type="checkbox" checked data-srctype="SNOW"> SNOW Incidents
+        </label>
+        <label class="gantt-filter-row">
+            <input type="checkbox" checked data-srctype="SNOW_VENDOR"> Vendor Tickets
+        </label>
+        <label class="gantt-filter-row">
+            <input type="checkbox" checked data-srctype="AOM"> Azure User Stories (AOM)
+        </label>
+        <label class="gantt-filter-row">
+            <input type="checkbox" checked data-srctype="AZURE_BUG"> Azure Bugs
+        </label>
+        <label class="gantt-filter-row">
+            <input type="checkbox" checked data-srctype="INTEGRATION"> Integration Failures (OPS)
+        </label>
+        <label class="gantt-filter-row">
+            <input type="checkbox" checked data-srctype="WM_TRANSACTION"> WM Transactions
+        </label>
+        <label class="gantt-filter-row">
+            <input type="checkbox" checked data-srctype="SUPPORT"> Support Emails
+        </label>
+    </div>
+
+    <div class="panel-heading" style="margin-top:10px">Actions</div>
+    <button class="panel-btn" onclick="Gantt.syncAndLoad()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+            <polyline points="23 4 23 10 17 10"/>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+        Refresh &amp; Sync
+    </button>
+</div>
+
+<!-- ── Sync Preview panel ── -->
+<div id="panel-sync" class="panel-section">
+    <div class="panel-heading">Next Sync-Up Items</div>
+    <p class="gantt-panel-desc">Active items to discuss in the next daily sync call.</p>
+    <div id="syncList" class="gantt-sync-list">
+        <p style="font-size:12px;color:#888;padding:8px 0">Loading...</p>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block toolbar_left %}
+<div class="gantt-toolbar-left">
+    <span class="gantt-toolbar-sub" id="ganttSubtitle">Loading...</span>
+</div>
+{% endblock %}
+
+{% block toolbar_right %}
+<button class="toolbar-btn toolbar-btn-primary" onclick="openAddItemModal()">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" width="13" height="13">
+        <line x1="10" y1="3" x2="10" y2="17"/><line x1="3" y1="10" x2="17" y2="10"/>
+    </svg>
+    Add Item
+</button>
+<button class="toolbar-btn" onclick="downloadWorkingReport()" title="Download active items as Excel Gantt">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+        <path d="M17 13v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3"/>
+        <polyline points="6 9 10 13 14 9"/>
+        <line x1="10" y1="13" x2="10" y2="3"/>
+    </svg>
+    Working Report
+</button>
+<button class="toolbar-btn gantt-btn-closed" onclick="downloadClosedReport()" title="Download closed/resolved items with work notes">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+        <path d="M17 13v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3"/>
+        <polyline points="6 9 10 13 14 9"/>
+        <line x1="10" y1="13" x2="10" y2="3"/>
+    </svg>
+    Closed Report
+</button>
+<a href="/operations-center" class="gantt-sw-btn gantt-sw-ops" title="Go to Operations Center">
+    <svg class="gantt-sw-gear" viewBox="0 0 32 32" fill="none" width="13" height="13">
+        <circle cx="16" cy="16" r="5" stroke="currentColor" stroke-width="2" fill="none"/>
+        <path d="M16 2v4M16 26v4M2 16h4M26 16h4M6.3 6.3l2.8 2.8M22.9 22.9l2.8 2.8M25.7 6.3l-2.8 2.8M9.1 22.9l-2.8 2.8"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    OPS Center
+</a>
+<a href="/windchill-monitoring" class="gantt-sw-btn gantt-sw-wm" title="Go to Windchill Monitoring">
+    <svg class="gantt-sw-gear gantt-sw-wm-gear" viewBox="0 0 32 32" fill="none" width="13" height="13">
+        <circle cx="16" cy="16" r="5" stroke="currentColor" stroke-width="2" fill="none"/>
+        <path d="M16 2v4M16 26v4M2 16h4M26 16h4M6.3 6.3l2.8 2.8M22.9 22.9l2.8 2.8M25.7 6.3l-2.8 2.8M9.1 22.9l-2.8 2.8"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    WM Status
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="gantt-page">
+
+    <!-- Empty state -->
+    <div class="gantt-empty hidden" id="ganttEmpty">
+        <div class="gantt-empty-icon">📋</div>
+        <div class="gantt-empty-title">No items yet</div>
+        <div class="gantt-empty-desc">
+            Start tracking incidents, vendor tickets, Azure bugs & user stories,
+            integration failures, and support emails day-by-day with progress notes.
+        </div>
+        <button class="toolbar-btn toolbar-btn-primary" style="margin-top:8px" onclick="openAddItemModal()">
+            Add First Item
+        </button>
+    </div>
+
+    <!-- Gantt table scroll container -->
+    <div class="gantt-scroll-outer hidden" id="ganttOuter">
+        <table class="gantt-table" id="ganttTable"></table>
+    </div>
+
+</div>
+
+
+<!-- ════════════════════════════════════════
+     ADD / EDIT ITEM MODAL
+════════════════════════════════════════ -->
+<div class="g-modal-overlay hidden" id="addItemOverlay" onclick="overlayClose(event,'addItemOverlay')">
+    <div class="g-modal-box" id="addItemModal">
+        <div class="g-modal-header">
+            <span id="addItemModalTitle">Add New Item</span>
+            <button class="g-modal-close" onclick="closeAddItemModal()">×</button>
+        </div>
+        <div class="g-modal-body">
+            <input type="hidden" id="editItemId">
+            <div class="g-form-row">
+                <label>Category *</label>
+                <select id="itemCategory" class="g-form-input">
+                    <option value="incident">🔴 Incident / SNOW</option>
+                    <option value="vendor_ticket">🔵 Vendor Ticket</option>
+                    <option value="azure">🔵 Azure Bug / User Story</option>
+                    <option value="integration">🟡 Integration Failure</option>
+                    <option value="support">🟢 Support Email</option>
+                </select>
+            </div>
+            <div class="g-form-row">
+                <label>Title / Description *</label>
+                <input type="text" id="itemTitle" class="g-form-input"
+                       placeholder="e.g. INC0001234 — Login page broken after patch">
+            </div>
+            <div class="g-form-row">
+                <label>Reference # (ticket / case / email subject)</label>
+                <input type="text" id="itemRef" class="g-form-input"
+                       placeholder="e.g. INC0001234 or AZURE-9876">
+            </div>
+            <div class="g-form-row-2">
+                <div class="g-form-col">
+                    <label>Status</label>
+                    <select id="itemStatus" class="g-form-input" onchange="Gantt.refreshChecklistBtnVisibility()">
+                        <option value="open">Open</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="blocked">On Hold</option>
+                        <option value="resolved">Resolved</option>
+                    </select>
+                </div>
+                <div class="g-form-col">
+                    <label>Priority</label>
+                    <select id="itemPriority" class="g-form-input">
+                        <option value="P1">P1 — Critical</option>
+                        <option value="P2" selected>P2 — High</option>
+                        <option value="P3">P3 — Medium</option>
+                        <option value="P4">P4 — Low</option>
+                    </select>
+                </div>
+            </div>
+            <div class="g-form-row-2">
+                <div class="g-form-col">
+                    <label>Start Date</label>
+                    <input type="date" id="itemStartDate" class="g-form-input">
+                </div>
+                <div class="g-form-col">
+                    <label>End Date <span style="font-weight:400;opacity:.6">(leave blank = ongoing)</span></label>
+                    <input type="date" id="itemEndDate" class="g-form-input">
+                </div>
+            </div>
+            <div class="g-form-row">
+                <label>Owner / Assigned To</label>
+                <input type="text" id="itemOwner" class="g-form-input" placeholder="Name or team...">
+            </div>
+        </div>
+        <div class="g-modal-footer">
+            <button class="g-btn g-btn-secondary hidden" id="editItemChecklistBtn" style="margin-right:auto"
+                    onclick="openChecklistFromEdit()">&#128203; Checklist</button>
+            <button class="g-btn g-btn-secondary" onclick="closeAddItemModal()">Cancel</button>
+            <button class="g-btn g-btn-primary" onclick="saveItem()">Save Item</button>
+        </div>
+    </div>
+</div>
+
+
+<!-- ════════════════════════════════════════
+     DAILY PROGRESS / COMMENT MODAL
+════════════════════════════════════════ -->
+<div class="g-modal-overlay hidden" id="progressOverlay" onclick="overlayClose(event,'progressOverlay')">
+    <div class="g-modal-box g-modal-sm" id="progressModal">
+        <div class="g-modal-header">
+            <div>
+                <div id="progressModalDate" style="font-size:15px;font-weight:700"></div>
+                <div class="g-modal-subtitle" id="progressModalItem"></div>
+            </div>
+            <button class="g-modal-close" onclick="closeProgressModal()">×</button>
+        </div>
+        <div class="g-modal-body">
+            <input type="hidden" id="progressItemId">
+            <input type="hidden" id="progressDate">
+            <div class="g-form-row">
+                <label>Status for this day</label>
+                <select id="progressStatus" class="g-form-input" onchange="Gantt.refreshChecklistBtnVisibility()">
+                    <option value="">— Keep item status —</option>
+                    <option value="open">Open</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="blocked">On Hold</option>
+                    <option value="resolved">Resolved</option>
+                </select>
+            </div>
+            <div class="g-form-row">
+                <label>Progress Note</label>
+                <textarea id="progressComment" class="g-form-input g-form-textarea"
+                    placeholder="What happened today? Actions taken, findings, next steps, blockers..."></textarea>
+            </div>
+            <div id="prevNotesBlock" class="gantt-prev-notes hidden">
+                <div class="gantt-prev-notes-label">Previous notes on this item:</div>
+                <div id="prevNotesList"></div>
+            </div>
+            <div id="progressLockMsg" class="gantt-lock-msg hidden"></div>
+        </div>
+        <div class="g-modal-footer">
+            <button class="g-btn g-btn-secondary hidden" id="progressChecklistBtn" style="margin-right:auto" onclick="openChecklistFromProgress()">&#128203; Checklist</button>
+            <button class="g-btn g-btn-danger hidden" id="clearProgressBtn" onclick="clearProgress()">
+                Clear Note
+            </button>
+            <button class="g-btn g-btn-secondary" onclick="closeProgressModal()">Cancel</button>
+            <button class="g-btn g-btn-primary" id="saveProgressBtn" onclick="saveProgress()">Save Note</button>
+        </div>
+    </div>
+</div>
+
+
+<!-- ════════════════════════════════════════
+     ITEM CONTEXT MENU
+════════════════════════════════════════ -->
+<div class="g-ctx-menu hidden" id="itemCtxMenu">
+    <div class="g-ctx-item" onclick="editItemFromCtx()">✏️ Edit Item</div>
+    <div class="g-ctx-item" onclick="addTodayProgress()">💬 Add Today's Note</div>
+    <div class="g-ctx-item" onclick="resolveItemFromCtx()">✅ Mark Resolved</div>
+    <div class="g-ctx-sep"></div>
+    <div class="g-ctx-item g-ctx-danger" onclick="deleteItemFromCtx()">🗑 Delete Item</div>
+</div>
+
+{% endblock %}
+
+{% block page_js %}
+<script>window.IS_ADMIN = {{ 'true' if current_user and current_user.role == 'admin' else 'false' }};</script>
+<script src="{{ url_for('checklist.static', filename='checklist.js') }}"></script>
+<script src="{{ url_for('incident_closure.static', filename='closure.js') }}"></script>
+<script src="{{ url_for('gantt.static', filename='gantt.js') }}"></script>
+<script>
+/* ── Connect Help button to Gantt help topics ── */
+async function loadModuleHelpData() {
+    const ip = document.getElementById('helpModalIndexPane');
+    const cp = document.getElementById('helpModalContentPane');
+    const mt = document.getElementById('helpModuleTitle');
+    if (!ip || !cp) return;
+    ip.innerHTML = "<div style='padding:14px;font-size:12px;color:#888'>Loading help…</div>";
+    try {
+        const r = await fetch('/api/help/gantt');
+        const d = await r.json();
+        if (mt) mt.textContent = d.module_title || 'Gantt Chart Help';
+        ip.innerHTML = '';
+        (d.topics || []).forEach(t => {
+            const b = document.createElement('button');
+            b.className = 'help-index-item';
+            b.textContent = t.title;
+            b.onclick = () => {
+                document.querySelectorAll('.help-index-item').forEach(x => x.classList.remove('active-help-topic'));
+                b.classList.add('active-help-topic');
+                cp.innerHTML = t.content || '';
+            };
+            ip.appendChild(b);
+        });
+        if (d.topics && d.topics.length) ip.firstChild.click();
+    } catch(e) {
+        ip.innerHTML = "<div style='padding:14px;font-size:12px;color:#ef4444'>Help failed to load.</div>";
+    }
+}
+</script>
+{% endblock %}

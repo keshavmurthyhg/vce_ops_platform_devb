@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">Ops Platform</title>
+  <desc id="desc">Operational health hub connected to analytics, automation, diagnostics, and workflow modules.</desc>
+  <g fill="none" stroke="#80bfff" stroke-width="6" stroke-linecap="round">
+    <path d="M49 49 34 34"/>
+    <path d="m79 49 15-15" stroke="#49cfa8"/>
+    <path d="M49 79 34 94" stroke="#557896"/>
+    <path d="m79 79 15 15"/>
+  </g>
+  <circle cx="27" cy="27" r="20" fill="#1677df" stroke="#b9ddff" stroke-width="2"/>
+  <g fill="#fff">
+    <rect x="16" y="29" width="5" height="9" rx="1"/>
+    <rect x="24.5" y="23" width="5" height="15" rx="1"/>
+    <rect x="33" y="16" width="5" height="22" rx="1"/>
+  </g>
+  <circle cx="101" cy="27" r="20" fill="#20a67a" stroke="#a7f3d0" stroke-width="2"/>
+  <g fill="#fff">
+    <rect x="98" y="10" width="6" height="8" rx="1.5"/>
+    <rect x="98" y="36" width="6" height="8" rx="1.5"/>
+    <rect x="84" y="24" width="8" height="6" rx="1.5"/>
+    <rect x="110" y="24" width="8" height="6" rx="1.5"/>
+    <rect x="98" y="10" width="6" height="8" rx="1.5" transform="rotate(45 101 27)"/>
+    <rect x="98" y="36" width="6" height="8" rx="1.5" transform="rotate(45 101 27)"/>
+    <rect x="84" y="24" width="8" height="6" rx="1.5" transform="rotate(45 101 27)"/>
+    <rect x="110" y="24" width="8" height="6" rx="1.5" transform="rotate(45 101 27)"/>
+    <circle cx="101" cy="27" r="12"/>
+  </g>
+  <circle cx="101" cy="27" r="5" fill="#20a67a"/>
+  <circle cx="27" cy="101" r="20" fill="#123f63" stroke="#83a9c7" stroke-width="2"/>
+  <circle cx="24" cy="97" r="8" fill="none" stroke="#fff" stroke-width="5"/>
+  <path d="m30 103 8 8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="101" cy="101" r="20" fill="#1677df" stroke="#b9ddff" stroke-width="2"/>
+  <g fill="#fff">
+    <rect x="97" y="87" width="8" height="8" rx="1.5"/>
+    <rect x="86" y="106" width="8" height="8" rx="1.5"/>
+    <rect x="97" y="106" width="8" height="8" rx="1.5"/>
+    <rect x="108" y="106" width="8" height="8" rx="1.5"/>
+  </g>
+  <path d="M101 95v7M90 102h22M90 102v4M101 102v4M112 102v4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="64" cy="64" r="25" fill="#092f4f" stroke="#b9ddff" stroke-width="3"/>
+  <path d="M42 66h11l6-15 9 28 7-18 5 5h7" fill="none" stroke="#20c997" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

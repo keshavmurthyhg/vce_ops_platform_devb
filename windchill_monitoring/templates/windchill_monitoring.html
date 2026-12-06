@@ -1,0 +1,662 @@
+{% extends "main.html" %}
+{% block page_title %}Windchill Active Operations Monitoring{% endblock %}
+{% block module_name %}Windchill Monitoring{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('windchill_monitoring.static', filename='windchill_monitoring.css', v='20261127-dashboard-density-2') }}">
+<link rel="stylesheet" href="{{ url_for('windchill_monitoring.static', filename='windchill_monitoring_page2.css', v='20261002-compact-tables') }}">
+{% endblock %}
+
+{# ── Rail icons ── #}
+{% block rail_icons %}
+<button class="rail-btn" id="railNavigate" title="Dashboard"
+        onclick="openFlyPanel('panel-navigate', this, 'Dashboard')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+        <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railAutomation" title="Automation"
+        onclick="openFlyPanel('panel-automation', this, 'Automation')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railReports" title="Export Reports"
+        onclick="openFlyPanel('panel-reports', this, 'Export Reports')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railPage2Filter" title="Page 2 Filters"
+        onclick="openFlyPanel('panel-page2-filter', this, 'Page 2 Filters')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18" aria-hidden="true">
+        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+    </svg>
+    <span class="wm-filter-active-dot" id="wmPage2FilterDot" aria-hidden="true"></span>
+</button>
+{% endblock %}
+
+{# ── Settings TOC entry (common rail Settings icon → shared modal) ──
+   Read-only accounts only get Dashboard (KPI tile visibility) — it's their
+   only way to restore a tile they closed via its own ✕, since Automation/
+   Filtering trigger or configure live automation and stay admin-only. ── #}
+{% block module_settings_toc_items %}
+{% if current_user and current_user.role == 'admin' %}
+<button class="panel-btn" onclick="openSettingsModal('wm-automation','module'); closeFlyPanel();">🤖 Automation</button>
+<button class="panel-btn" style="margin-top:4px" onclick="openSettingsModal('wm-timings','module'); closeFlyPanel(); loadWmTimingPreferences();">⏱ Tracker Timings</button>
+<button class="panel-btn" style="margin-top:4px" onclick="openSettingsModal('wm-filtering','module'); closeFlyPanel();">🔎 Filtering</button>
+{% endif %}
+<button class="panel-btn" style="margin-top:4px" onclick="openSettingsModal('wm-dashboard','module'); closeFlyPanel();">🧩 Dashboard</button>
+{% endblock %}
+
+{# ── Fly panel ── #}
+{% block fly_panel %}
+<div id="panel-navigate" class="panel-section">
+    <div class="panel-heading">Navigate</div>
+    <button class="panel-btn active" onclick="showSection('dashboard');closeFlyPanel()">Dashboard</button>
+    <button class="panel-btn" style="margin-top:4px" onclick="showSection('failure');closeFlyPanel()">Failures</button>
+    <button class="panel-btn" style="margin-top:4px" onclick="showSection('wvs');closeFlyPanel()">WVS Queue</button>
+    <button class="panel-btn" style="margin-top:4px" onclick="showSection('worker');closeFlyPanel()">Workers</button>
+    <button class="panel-btn" style="margin-top:4px" onclick="showSection('cadadmin');closeFlyPanel()">Cadadmin Checkout</button>
+    {% include "windchill_monitoring_page2_fly_nav.html" %}
+    <div class="panel-heading" style="margin-top:10px">Actions</div>
+    <button class="panel-btn" onclick="wmManualRefresh()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+            <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+        Refresh Data
+    </button>
+</div>
+<div id="panel-automation" class="panel-section">
+    <div class="panel-heading">Automation Controls</div>
+    <button class="panel-btn" style="margin-bottom:5px" onclick="wmManualRefresh()">
+        🔄 Refresh Data (CSV)
+    </button>
+    <button class="panel-btn" style="margin-bottom:5px" id="btnLaunchEdge" onclick="launchEdgeDebug()">
+        🌐 Launch Edge Debug
+    </button>
+    <button class="panel-btn accent" style="margin-bottom:5px" id="btnRunAutomation" onclick="wmManualRunNow()">
+        ▶ Run Now (Live)
+    </button>
+    <button class="panel-btn" id="btnCollectStats" onclick="collectStats()" style="margin-bottom:5px">
+        📥 Collect Stats
+    </button>
+    <button class="panel-btn" id="btnDownloadWvsHistory" onclick="downloadWvsHistory()" style="margin-bottom:5px">
+        📦 Download WVS Job History
+    </button>
+    <button class="panel-btn" onclick="showSection('export');closeFlyPanel()">
+        📤 Target Export
+    </button>
+
+    <div class="panel-heading" style="margin-top:10px">Auto-Refresh</div>
+    <p style="font-size:11px;color:#616161;line-height:1.6;padding:2px 0">
+        Configurable per-tracker in <a onclick="openSettingsModal('wm-automation','module')" style="cursor:pointer;">⚙ Automation Settings</a>.
+    </p>
+
+    <div class="panel-heading" style="margin-top:10px">Worker Statistics</div>
+    <div class="wm-steps-note">
+        Click <strong>Collect Stats</strong>. The automation opens Job Statistics,
+        requests <strong>Display Summary Statistics</strong>, and starts capturing
+        application and worker rows as soon as the result appears.
+    </div>
+
+    <div class="panel-heading" style="margin-top:10px">Switch Module</div>
+    <a href="/operations-center" class="panel-btn" style="justify-content:center;margin-top:4px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+            <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+        </svg>
+        Ops Center
+    </a>
+</div>
+
+<div id="panel-reports" class="panel-section">
+    <div class="panel-heading">Export Reports</div>
+    <button class="panel-btn" style="margin-bottom:5px" onclick="exportTable('transactionsTable','failures')">
+        📥 Export Failures
+    </button>
+    <button class="panel-btn" style="margin-bottom:5px" onclick="exportTable('wvsQueueTable','wvs_queue')">
+        📥 Export WVS Queue
+    </button>
+    <button class="panel-btn" onclick="exportTable('workerStatsTable','worker_stats')">
+        📥 Export Workers
+    </button>
+    <button class="panel-btn" style="margin-top:5px" onclick="exportTable('cadadminCheckoutTable','cadadmin_checkout')">
+        📥 Export Cadadmin Checkout
+    </button>
+    {% include "windchill_monitoring_page2_reports.html" %}
+</div>
+
+<div id="panel-page2-filter" class="panel-section">
+    <div class="panel-heading">Page 2 Filters</div>
+    <p class="wm-page2-filter-note">Filters Failed and Pending ESI transactions without running automation.</p>
+    <label class="wm-page2-filter-label" for="wmPage2DatePreset">Created date range</label>
+    <select id="wmPage2DatePreset" class="wm-page2-filter-control" onchange="WMPage2.setDatePreset(this.value)">
+        <option value="all">All dates</option>
+        <option value="today">Today</option>
+        <option value="yesterday">Yesterday</option>
+        <option value="last_7_days">Last 7 days</option>
+        <option value="last_30_days">Last 30 days</option>
+        <option value="this_month">This month</option>
+        <option value="custom">Custom range</option>
+    </select>
+    <div class="wm-page2-date-fields" id="wmPage2CustomDates">
+        <label>From<input id="wmPage2DateFrom" class="wm-page2-filter-control" type="date" onchange="WMPage2.applyFilters()"></label>
+        <label>To<input id="wmPage2DateTo" class="wm-page2-filter-control" type="date" onchange="WMPage2.applyFilters()"></label>
+    </div>
+    <label class="wm-page2-filter-label" for="wmPage2DistributionTarget">Distribution target</label>
+    <select id="wmPage2DistributionTarget" class="wm-page2-filter-control" onchange="WMPage2.applyFilters()">
+        <option value="">All distribution targets</option>
+    </select>
+    <div class="wm-page2-filter-actions">
+        <button type="button" class="panel-btn accent" onclick="WMPage2.applyFilters()">Apply filters</button>
+        <button type="button" class="panel-btn" onclick="WMPage2.clearFilters()">Clear</button>
+    </div>
+    <p class="wm-page2-filter-summary" id="wmPage2FilterSummary">Showing all Page 2 records.</p>
+</div>
+{% endblock %}
+
+{# ── Settings modal extensions: WM Automation tab ── #}
+{% block extra_settings_nav %}
+{% if current_user and current_user.role == 'admin' %}
+<button class="settings-nav-item" data-scope="module" onclick="showSettingsSection('wm-automation',this)">🤖 Automation</button>
+<button class="settings-nav-item" data-scope="module" onclick="showSettingsSection('wm-timings',this); loadWmTimingPreferences()">⏱ Tracker Timings</button>
+<button class="settings-nav-item" data-scope="module" onclick="showSettingsSection('wm-filtering',this)">🔎 Filtering</button>
+{% endif %}
+<button class="settings-nav-item" data-scope="module" onclick="showSettingsSection('wm-dashboard',this)">🧩 Dashboard</button>
+{% endblock %}
+
+{% block extra_settings_sections %}
+{% if current_user and current_user.role == 'admin' %}
+<div class="settings-section" id="settings-wm-timings">
+    <h3>Tracker Timings (Admin Only)</h3>
+    <span class="settings-hint">Timeouts and waits are in seconds. The same wait values drive the Edge countdown banner.</span>
+    <div id="wmTimingRows" style="margin-top:12px;"></div>
+    <button class="settings-save-btn" onclick="saveWmTimingPreferences()">💾 Save Timing Preferences</button>
+    <span id="wmTimingStatus" class="settings-hint"></span>
+</div>
+{% endif %}
+
+<div class="settings-section" id="settings-wm-automation">
+    <h3>Automation (Windchill Monitoring)</h3>
+
+    <div class="settings-group">
+        <label class="settings-label">
+            <input type="checkbox" id="wmPrefMasterEnabled" onchange="saveWmPreferences()">
+            Automation Enabled (all trackers)
+        </label>
+    </div>
+
+    <div class="settings-group">
+        <label class="settings-label">Transaction Filter Date Range</label>
+        <div id="wmPrefTxDateRangePresetRows" class="wm-date-preset-rows"></div>
+        <label class="settings-radio-option" style="gap:6px;">
+            <input type="radio" name="wmPrefTxDateRangePreset" id="wmPrefTxDateRangePresetCustom" value="custom" onchange="saveWmPreferences()">
+            Custom — Last
+            <input type="number" id="wmPrefTxDateRangeDays" min="1" max="90" step="1"
+                   style="width:56px;" onchange="saveWmPreferences()">
+            day(s)
+        </label>
+        <span class="settings-hint">How far back the Transaction List (Failures) filter searches — applies to both live automation and the dashboard's own cutoff on Refresh Data.</span>
+    </div>
+
+    <div class="settings-group">
+        <label class="settings-label">Page 2 Filter Date Ranges</label>
+        <span class="settings-hint">Controls how far back each Page 2 automation searches.</span>
+        <div style="display:grid;grid-template-columns:minmax(170px,1fr) auto auto;gap:8px;align-items:center;margin-top:8px;">
+            <label for="wmPrefEsiFailedDateRangeDays">Failed ESI Transaction</label><span>Last</span>
+            <span><input type="number" id="wmPrefEsiFailedDateRangeDays" min="1" max="90" step="1" style="width:56px;" onchange="saveWmPreferences()"> day(s)</span>
+            <label for="wmPrefEsiPendingDateRangeDays">Pending ESI Transaction</label><span>Last</span>
+            <span><input type="number" id="wmPrefEsiPendingDateRangeDays" min="1" max="90" step="1" style="width:56px;" onchange="saveWmPreferences()"> day(s)</span>
+            <label for="wmPrefOnrDateRangeDays">ONR Document History</label><span>Last</span>
+            <span><input type="number" id="wmPrefOnrDateRangeDays" min="1" max="90" step="1" style="width:56px;" onchange="saveWmPreferences()"> day(s)</span>
+        </div>
+    </div>
+
+    <div class="settings-group">
+        <label class="settings-label">Trackers</label>
+        <div id="wmPrefTrackerRows"></div>
+    </div>
+
+    <div class="settings-group">
+        <label class="settings-label">KPI Tile Behavior</label>
+        <label class="settings-radio-option">
+            <input type="checkbox" id="wmPrefKpiTriggerAutomation" onchange="saveWmPreferences()">
+            Trigger automation on KPI click
+        </label>
+        <label class="settings-radio-option">
+            <input type="checkbox" id="wmPrefKpiOpenTable" onchange="saveWmPreferences()">
+            Open table on KPI click
+        </label>
+    </div>
+
+    <button class="settings-save-btn" onclick="saveWmPreferences()">💾 Save Preferences</button>
+    <span id="wmPrefStatus" class="settings-hint"></span>
+</div>
+
+<div class="settings-section" id="settings-wm-filtering">
+    <h3>Filtering (Windchill Monitoring)</h3>
+    <span class="settings-hint">Add your own filters to clean up what shows in each tracker's table.</span>
+    <div id="wmFilteringSectionBody"></div>
+</div>
+
+<div class="settings-section" id="settings-wm-dashboard">
+    <h3>Dashboard (Windchill Monitoring)</h3>
+    <span class="settings-hint">Set KPI and mini-card lookback ranges, and choose which KPI tiles are visible. Use 0 days for all available data.</span>
+    <div id="wmDashboardSectionBody"></div>
+</div>
+{% endblock %}
+
+{# ── Module status ── #}
+{% block module_status %}{% endblock %}
+
+{# ── Sub-toolbar ── #}
+{% block toolbar_left %}
+<button class="wm-toolbar-btn" id="btnRefreshCSV" onclick="wmManualRefresh()">
+    🔄 Refresh Data
+</button>
+<button class="wm-toolbar-btn green" id="btnRunAutomationTb" onclick="wmManualRunNow()">
+    ▶ Run Now
+</button>
+<div class="wm-tab-group">
+    <button class="wm-tab active" id="dashboardToolbarBtn" onclick="showSection('dashboard')">📊 Dashboard</button>
+    <button class="wm-tab" data-dashboard-page="0" id="failureToolbarBtn"   onclick="showSection('failure')">⚠️ Failures</button>
+    <button class="wm-tab" data-dashboard-page="0" id="wvsToolbarBtn"       onclick="showSection('wvs')">⚡ WVS Queue</button>
+    <button class="wm-tab" data-dashboard-page="0" id="workerToolbarBtn"    onclick="showSection('worker')">🖥️ Workers</button>
+    <button class="wm-tab" data-dashboard-page="0" id="cadadminToolbarBtn"  onclick="showSection('cadadmin')">🔒 Cadadmin Checkout</button>
+    {% include "windchill_monitoring_page2.html" %}
+</div>
+{% endblock %}
+
+{% block toolbar_right %}
+<a href="/operations-center" class="wm-toolbar-btn app-switcher-icon wm-switcher">
+    <svg class="wm-switcher-gear" viewBox="0 0 32 32" fill="none" width="14" height="14">
+        <circle cx="16" cy="16" r="5" stroke="currentColor" stroke-width="2" fill="none"/>
+        <path d="M16 2v4M16 26v4M2 16h4M26 16h4M6.3 6.3l2.8 2.8M22.9 22.9l2.8 2.8M25.7 6.3l-2.8 2.8M9.1 22.9l-2.8 2.8"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    Ops Center
+</a>
+{% endblock %}
+
+{# ══════════════════════════════════════════════════════
+   MAIN CONTENT — 100% original, untouched
+   Only the shell blocks above changed.
+══════════════════════════════════════════════════════ #}
+{% block content %}
+
+<div id="alertOverlay" class="wm-alert-overlay" style="display:none;" onclick="closeAlert()">
+    <div class="wm-alert-modal" onclick="event.stopPropagation()">
+        <div class="wm-alert-header" id="alertHeader">
+            <span class="wm-alert-icon" id="alertIcon">🚨</span>
+            <span class="wm-alert-title" id="alertTitle">Alert</span>
+            <button class="wm-alert-close" onclick="closeAlert()">✕</button>
+        </div>
+        <div class="wm-alert-body" id="alertBody"></div>
+        <div class="wm-alert-footer">
+            <button class="wm-alert-dismiss" onclick="closeAlert()">Acknowledge</button>
+        </div>
+    </div>
+</div>
+
+{# DASHBOARD #}
+<div id="dashboardSection" class="operations-section" style="display:flex;flex-direction:column;">
+    {% include "windchill_monitoring_page2_carousel_open.html" %}
+        <div class="wm-dash-page" id="dashPage1">
+        <div class="wm-kpi-row">
+            <div class="wm-kpi-tile wm-kpi-fail" data-widget="kpi_failure" onclick="wmKpiClick('failure', runFailuresAutomation);">
+                <span class="ops-widget-close" title="Close this tile" onclick="event.stopPropagation(); wmCloseWidget('kpi_failure');">✕</span>
+                <div class="wm-kpi-icon">⚠️</div>
+                <div class="wm-kpi-val" id="kpiTotalFailures">—</div>
+                <div class="wm-kpi-label">Integration Failures</div>
+                <div class="wm-kpi-sub" id="kpiTotalFailuresSub">Last 7 days · Failed status</div>
+            </div>
+            <div class="wm-kpi-tile wm-kpi-wvs" data-widget="kpi_wvs" onclick="wmKpiClick('wvs', runWvsAutomation);">
+                <span class="ops-widget-close" title="Close this tile" onclick="event.stopPropagation(); wmCloseWidget('kpi_wvs');">✕</span>
+                <div class="wm-kpi-icon">⚡</div>
+                <div class="wm-kpi-val" id="kpiTotalWvsJobs">—</div>
+                <div class="wm-kpi-label">Active WVS Jobs</div>
+                <div class="wm-kpi-sub" id="kpiWvsSub">Ready + Executing + Failed</div>
+            </div>
+            <div class="wm-kpi-tile wm-kpi-worker" data-widget="kpi_worker" onclick="wmKpiClick('worker', collectWorkerAuto);">
+                <span class="ops-widget-close" title="Close this tile" onclick="event.stopPropagation(); wmCloseWidget('kpi_worker');">✕</span>
+                <div class="wm-kpi-icon">🖥️</div>
+                <div class="wm-kpi-val" id="kpiTotalWorkers">—</div>
+                <div class="wm-kpi-label">Worker Nodes</div>
+                <div class="wm-kpi-sub" id="kpiUnstableWorkers">loading…</div>
+            </div>
+            <div class="wm-kpi-tile wm-kpi-checkout" data-widget="kpi_cadadmin" onclick="wmKpiClick('cadadmin', runCadadminAutomation);">
+                <span class="ops-widget-close" title="Close this tile" onclick="event.stopPropagation(); wmCloseWidget('kpi_cadadmin');">✕</span>
+                <div class="wm-kpi-icon">🔒</div>
+                <div class="wm-kpi-val" id="kpiCadadminCheckout">—</div>
+                <div class="wm-kpi-label">Cadadmin Checked Out</div>
+                <div class="wm-kpi-sub" id="kpiCadadminSub">Objects checked out by cadadmin</div>
+            </div>
+        </div>
+        <div class="wm-cards-grid">
+            <div class="wm-mini-card wm-mini-fail">
+                <div class="wm-card-header">
+                    <span class="wm-card-title">⚠️ Integration Failures</span>
+                    <a class="wm-card-link" onclick="showSection('failure')">View All →</a>
+                </div>
+                <div class="wm-card-body" id="dashFailureContainer">
+                    <div class="wm-empty-msg">Click <strong>▶ Run Now</strong> in the toolbar.</div>
+                </div>
+                <div class="wm-card-footer">
+                    <span class="wm-foot-label">⚙️ Last filter run</span>
+                    <span id="coreFooterTime" class="wm-foot-time">—</span>
+                </div>
+            </div>
+            <div class="wm-mini-card wm-mini-wvs">
+                <div class="wm-card-header">
+                    <span class="wm-card-title">⚡ Active WVS Jobs</span>
+                    <a class="wm-card-link" onclick="showSection('wvs')">View All →</a>
+                </div>
+                <div class="wm-card-body" id="dashWvsContainer">
+                    <div class="wm-empty-msg">Click <strong>Refresh Data</strong> or <strong>Run Now</strong>.</div>
+                </div>
+                <div class="wm-card-footer">
+                    <span class="wm-foot-label">⚡ Queue loaded</span>
+                    <span id="wvsFooterTime" class="wm-foot-time">—</span>
+                </div>
+            </div>
+            <div class="wm-mini-card wm-mini-worker">
+                <div class="wm-card-header">
+                    <span class="wm-card-title">🖥️ CAD Worker Stats</span>
+                    <a class="wm-card-link" onclick="showSection('worker')">View All →</a>
+                </div>
+                <div class="wm-card-body" id="dashWorkerContainer">
+                    <div class="wm-empty-msg">Click <strong>📥 Collect Stats</strong> in the Automation panel.</div>
+                </div>
+                <div class="wm-card-footer">
+                    <span class="wm-foot-label">🖥️ Workers loaded</span>
+                    <span id="workerFooterTime" class="wm-foot-time">—</span>
+                </div>
+            </div>
+            <div class="wm-mini-card wm-mini-checkout">
+                <div class="wm-card-header">
+                    <span class="wm-card-title">🔒 Cadadmin Checkout</span>
+                    <a class="wm-card-link" onclick="showSection('cadadmin')">View All →</a>
+                </div>
+                <div class="wm-card-body" id="dashCadadminContainer">
+                    <div class="wm-empty-msg">Click <strong>▶ Run Now</strong> in the toolbar.</div>
+                </div>
+                <div class="wm-card-footer">
+                    <span class="wm-foot-label">🔒 Last collected</span>
+                    <span id="cadadminFooterTime" class="wm-foot-time">—</span>
+                </div>
+            </div>
+        </div>
+        </div>
+        {% include "windchill_monitoring_page2_dashboard.html" %}
+    {% include "windchill_monitoring_page2_carousel_close.html" %}
+</div>
+
+{# WORKER SECTION #}
+<div id="workerSection" class="operations-section" style="display:none;flex-direction:column;">
+    <div id="workerAlertBadge" class="wm-section-badge" style="display:none;">⚠ High failure rate detected</div>
+    <div class="wm-table-card">
+        <div class="ops-section-title-row">
+            <span class="section-title">CAD Worker Statistics</span>
+            <div class="ops-section-kpi-bar" id="workerKpiBar"></div>
+            <button class="ops-section-back-btn" onclick="showSection('dashboard')">Dashboard</button>
+        </div>
+        <div class="worker-statistics-grid">
+            <section class="worker-statistics-card" aria-labelledby="authoringApplicationsTitle">
+                <div class="worker-statistics-card-header"><div><h3 id="authoringApplicationsTitle">Authoring Applications</h3><span>Job performance grouped by application</span></div><span class="worker-statistics-count" id="authoringApplicationCount">0</span></div>
+                <div class="table-wrapper worker-statistics-scroll">
+                    <table class="ops-table" id="authoringApplicationStatsTable">
+                        <thead><tr><th>Application</th><th>Workers</th><th>Total</th><th>Failed</th><th>Success</th><th>% Failed</th></tr></thead>
+                        <tbody id="authoringApplicationStatsBody"></tbody>
+                    </table>
+                </div>
+            </section>
+            <section class="worker-statistics-card" aria-labelledby="workerStatisticsTitle">
+                <div class="worker-statistics-card-header"><div><h3 id="workerStatisticsTitle">Worker Statistics</h3><span>Individual worker job performance</span></div><span class="worker-statistics-count" id="workerStatisticsCount">0</span></div>
+                <div class="table-wrapper worker-statistics-scroll">
+            <table class="ops-table" id="workerStatsTable">
+                <colgroup>
+                    <col style="width:200px"><col><col><col><col><col><col>
+                </colgroup>
+                <thead><tr>
+                    <th>Worker</th><th>Total</th><th>Failed</th>
+                    <th>Success</th><th>% Failed</th><th>% Success</th><th>Busy Time</th>
+                </tr></thead>
+                <tbody id="workerStatsBody"></tbody>
+            </table></div></section>
+        </div>
+    </div>
+</div>
+
+{# WVS SECTION #}
+<div id="wvsSection" class="operations-section" style="display:none;flex-direction:column;">
+    <div id="wvsStaleBanner" style="display:none;background:#fffbeb;border:1px solid #fde68a;
+         border-radius:7px;padding:8px 14px;font-size:12px;
+         color:#92400e;font-weight:600;flex-shrink:0;"></div>
+    <div class="wm-table-card">
+        <div class="ops-section-title-row">
+            <span class="section-title">WVS Ready and Executing Jobs by Queue</span>
+            <div class="ops-section-kpi-bar" id="wvsKpiBar"></div>
+            <button class="ops-section-back-btn" onclick="showSection('dashboard')">Dashboard</button>
+        </div>
+        <span class="wm-section-badge wm-badge-wvs" id="wvsAlertBadge" style="display:none;margin:6px 0 0;">⚡ High queue volume</span>
+        <div class="table-wrapper" style="flex:1;overflow:auto;">
+            <table class="ops-table" id="wvsQueueTable">
+                <colgroup>
+                    <col style="width:8%;"><col style="width:52%;">
+                    <col style="width:20%;"><col style="width:20%;">
+                </colgroup>
+                <thead><tr>
+                    <th>#</th><th>Queue Name</th><th>Ready Jobs</th><th>Executing Jobs</th>
+                </tr></thead>
+                <tbody id="wvsQueueBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{# CADADMIN CHECKOUT SECTION #}
+<div id="cadadminSection" class="operations-section" style="display:none;flex-direction:column;">
+    <div class="wm-table-card">
+        <div class="ops-section-title-row">
+            <span class="section-title">Cadadmin Checked-Out Objects</span>
+            <div class="ops-section-kpi-bar" id="cadadminKpiBar"></div>
+            <button class="ops-section-back-btn" onclick="showSection('dashboard')">Dashboard</button>
+        </div>
+        <div class="table-wrapper" style="flex:1;overflow:auto;">
+            <table class="ops-table" id="cadadminCheckoutTable">
+                <thead><tr>
+                    <th style="width:20%;">Number</th>
+                    <th style="width:18%;">Name</th>
+                    <th style="width:7%;">Version</th>
+                    <th style="width:8%;">Type</th>
+                    <th style="width:8%;">State</th>
+                    <th style="width:12%;">Checked Out By</th>
+                    <th style="width:12%;">Modified / Checkout Date</th>
+                    <th style="width:15%;">Location</th>
+                </tr></thead>
+                <tbody id="cadadminCheckoutBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{# FAILURE SECTION #}
+<div id="failureSection" class="operations-section" style="display:none;flex-direction:column;">
+    <div class="wm-table-card">
+        <div class="ops-section-title-row">
+            <span class="section-title">Integration Failure Log Analytics</span>
+            <div class="ops-section-kpi-bar" id="failureKpiBar"></div>
+            <button class="ops-section-back-btn" onclick="showSection('dashboard')">Dashboard</button>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+        <div class="table-wrapper" style="margin-top:14px;">
+            <table class="ops-table" id="transactionsTable">
+                <colgroup>
+                    <col style="width:14%;"><col style="width:9%;"><col style="width:6%;">
+                    <col style="width:6%;"><col style="width:6%;"><col style="width:24%;">
+                    <col style="width:7%;"><col style="width:3%;"><col style="width:25%;">
+                </colgroup>
+                <thead><tr>
+                    <th>Transaction ID</th>
+                    <th>Timestamp</th>
+                    <th>Target</th>
+                    <th>Action</th>
+                    <th>Status</th>
+                    <th>Object</th>
+                    <th>State</th>
+                    <th title="Attempts">Att.</th>
+                    <th>Notes</th>
+                </tr></thead>
+                <tbody id="transactionsBody"></tbody>
+            </table>
+        </div>
+        </div>
+    </div>
+</div>
+
+
+{% include "windchill_monitoring_page2_sections.html" %}
+
+{# TARGET SYSTEM EXPORT SECTION #}
+<div id="exportSection" class="operations-section" style="display:none;flex-direction:column;">
+    <div class="wm-table-card">
+        <div class="ops-section-title-row">
+            <span class="section-title">Target System Transaction Export</span>
+            <button class="ops-section-back-btn" onclick="showSection('dashboard')">Dashboard</button>
+        </div>
+        <p style="font-size:12px;color:#616161;margin:6px 0 14px;">
+            Filters the Transaction List for a target system, date range, and status, then
+            expands and captures every transaction in the results before downloading them as an
+            Excel report. Matched rows are also merged into
+            <code>transaction_export_history.xlsx</code>, separate from the Failures tracker's
+            own history file. Large result sets (hundreds of objects) are expanded a few rows at a
+            time on purpose — this can take several minutes, so let it finish.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin-bottom:14px;">
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#424242;font-weight:600;">
+                Target System
+                <input type="text" id="exportTargetSystem" placeholder="e.g. GLOPPS, SPIS, RAPID"
+                       style="padding:7px 10px;border:1px solid #d0d0d0;border-radius:6px;font-size:13px;width:220px;">
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#424242;font-weight:600;">
+                From Date
+                <input type="date" id="exportFromDate"
+                       style="padding:7px 10px;border:1px solid #d0d0d0;border-radius:6px;font-size:13px;">
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#424242;font-weight:600;">
+                To Date
+                <input type="date" id="exportToDate"
+                       style="padding:7px 10px;border:1px solid #d0d0d0;border-radius:6px;font-size:13px;">
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#424242;font-weight:600;">
+                Status
+                <select id="exportStatus"
+                        style="padding:7px 10px;border:1px solid #d0d0d0;border-radius:6px;font-size:13px;">
+                    <option value="">All</option>
+                    <option value="Success">Success</option>
+                    <option value="Failed">Failed</option>
+                </select>
+            </label>
+            <button class="wm-toolbar-btn green" id="btnRunExport" onclick="runTransactionExport()">
+                📊 Run &amp; Export to Excel
+            </button>
+        </div>
+        <div id="exportResultBox" style="font-size:12px;color:#616161;"></div>
+    </div>
+</div>
+
+
+{% endblock %}
+
+{% block page_js %}
+<script>
+window.MONITORING_ENTITIES = {{ monitoring_entities|tojson }};
+// Live scraping automation (Run Now, Collect Stats, per-tracker auto-refresh)
+// requires full_control on this module — read-only accounts only ever see
+// data an admin's session has scraped. Set before windchill_monitoring.js
+// runs so its scheduler/buttons can gate on this instead of 403-ing.
+window.WM_CAN_AUTOMATE = {{ 'true' if wm_can_automate else 'false' }};
+window.WM_IS_ADMIN = {{ 'true' if current_user and current_user.role == 'admin' else 'false' }};
+</script>
+<script src="{{ url_for('windchill_monitoring.static', filename='windchill_monitoring.js', v='20261127-worker-badges') }}"></script>
+<script src="{{ url_for('windchill_monitoring.static', filename='windchill_monitoring_page2.js', v='20261001-table-layout-v5') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    /* Sidebar hidden on dashboard load — opens when a KPI card is clicked */
+
+    /* Sync wm-tab active with tracker-btn active */
+    setInterval(() => {
+        const active = document.querySelector('.tracker-btn.active');
+        if (!active) return;
+        document.querySelectorAll('.wm-tab').forEach(t => t.classList.remove('active'));
+        const match = document.getElementById(active.id);
+        if (match && match.classList.contains('wm-tab')) match.classList.add('active');
+    }, 300);
+});
+
+/* Opens the automation fly-panel when a KPI tile is clicked */
+function wmOpenAutomationPanel() {
+    const btn = document.getElementById('railAutomation');
+    if (btn) openFlyPanel('panel-automation', btn, 'Automation');
+}
+
+let _wmHelpTopics = [];
+
+async function loadModuleHelpData() {
+    const indexPane   = document.getElementById("helpModalIndexPane");
+    const contentPane = document.getElementById("helpModalContentPane");
+    const titleEl     = document.getElementById("helpModuleTitle");
+    if (!indexPane || !contentPane) return;
+    indexPane.innerHTML = "<div style='font-size:12px;color:#64748b;padding:10px;'>Loading topics…</div>";
+    try {
+        const res  = await fetch("/api/help/windchill-monitoring");
+        const data = await res.json();
+        if (titleEl) titleEl.innerText = data.module_title || "Windchill Help";
+        _wmHelpTopics = data.topics || [];
+        indexPane.innerHTML = "";
+        _wmHelpTopics.forEach((topic) => {
+            const btn = document.createElement("button");
+            btn.className = "help-index-item";
+            btn.innerText = topic.title;
+            btn.setAttribute("data-topic-id", topic.id);
+            btn.addEventListener("click", () => _wmHelpShow(topic.id));
+            indexPane.appendChild(btn);
+        });
+        if (_wmHelpTopics.length > 0) _wmHelpShow(_wmHelpTopics[0].id);
+    } catch (err) {
+        indexPane.innerHTML = "<div style='font-size:12px;color:#ef4444;padding:10px;'>Error loading help.</div>";
+    }
+}
+
+function _wmHelpShow(topicId) {
+    const topic = _wmHelpTopics.find(t => t.id === topicId);
+    if (!topic) return;
+    const cp = document.getElementById("helpModalContentPane");
+    if (cp) cp.innerHTML = topic.content;
+    document.querySelectorAll("#helpModalIndexPane .help-index-item").forEach(b => {
+        b.classList.toggle("active-help-topic", b.getAttribute("data-topic-id") === topicId);
+    });
+}
+
+function toggleWmInstructions() {
+    const panel = document.getElementById("wmInstructionsPanel");
+    const arrow = document.getElementById("wmInstructionsArrow");
+    if (!panel) return;
+    const isOpen = panel.style.display !== "none";
+    panel.style.display = isOpen ? "none" : "block";
+    if (arrow) arrow.style.transform = isOpen ? "" : "rotate(180deg)";
+}
+
+function wmSetProgress(visible, text) {
+    const wrapper = document.getElementById("progressWrapper");
+    const textEl  = document.getElementById("progressText");
+    if (wrapper) wrapper.classList.toggle("hidden", !visible);
+    if (textEl && text !== undefined) textEl.innerText = text;
+}
+</script>
+{% endblock %}

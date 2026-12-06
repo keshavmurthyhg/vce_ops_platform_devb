@@ -1,0 +1,669 @@
+{% extends "main.html" %}
+
+{% block page_title %}Automations — Ops Platform{% endblock %}
+{% block module_name %}Admin Preferences / {{ admin_title|default('Automations') }}{% endblock %}
+
+{% block page_css %}
+<style>
+    .admin-wrap { padding: 20px 24px; max-width: 1200px; }
+    .admin-section {
+        background: var(--ds-bg-surface); border: 1px solid var(--ds-border);
+        border-radius: 8px; padding: 18px 20px; margin-bottom: 20px;
+    }
+    .admin-section[hidden] { display: none; }
+    .admin-section h2 { font-size: 15px; margin: 0 0 12px; color: var(--ds-text-heading); }
+    .admin-btn {
+        padding: 6px 12px; border-radius: 5px; border: 1px solid var(--ds-border-medium);
+        background: var(--ds-bg-surface); color: var(--ds-text-primary); font-size: 12px; cursor: pointer;
+    }
+    .admin-btn:hover { background: var(--ds-bg-inset); }
+    .admin-status-msg { font-size: 12px; margin-left: 8px; }
+    .am-controls { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .am-module-tabs { display: flex; gap: 8px; }
+    .am-controls__refresh { margin-left: auto; }
+    .am-module-tab {
+        min-width: 72px; padding: 7px 16px; border: 1px solid var(--ds-border-medium);
+        border-radius: 5px; background: var(--ds-bg-surface); color: var(--ds-text-primary);
+        font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .am-module-tab:hover { background: var(--ds-bg-inset); }
+    .am-module-tab.active {
+        border-color: var(--ds-accent, #0f6cbd); background: var(--ds-accent, #0f6cbd); color: #fff;
+    }
+
+    .am-master-row {
+        display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+        padding: 10px 12px; border: 1px solid var(--ds-border-medium); border-radius: 6px;
+        background: var(--ds-bg-inset);
+    }
+    .am-master-row label { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .am-last-run { font-size: 11px; color: var(--ds-text-muted); margin-left: auto; }
+
+    table.am-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    table.am-table th, table.am-table td {
+        text-align: center; padding: 8px 9px; border-bottom: 1px solid var(--ds-border-subtle); vertical-align: middle;
+    }
+    table.am-table th:first-child, table.am-table td:first-child { text-align: left; }
+    table.am-table th { color: var(--ds-text-muted); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+    .am-toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .am-badge { display: inline-block; padding: 1px 8px; border-radius: 9px; font-size: 10.5px; font-weight: 600; }
+    .am-badge.on { background: #e8f5e9; color: #1e7e34; }
+    .am-badge.off { background: #f1f1f1; color: #6b6b6b; }
+    .am-badge.paused { background: #fff4e0; color: #a3660c; }
+    .am-empty { font-size: 12.5px; color: var(--ds-text-muted); padding: 8px 0; }
+    .am-input { padding: 4px 6px; border: 1px solid var(--ds-border-medium); border-radius: 4px; background: var(--ds-bg-surface); color: var(--ds-text-primary); font-size: 11px; }
+    .am-priority-actions { display: inline-flex; gap: 4px; }
+    .am-order-btn { min-width: 28px; padding: 3px 7px; line-height: 1.2; }
+    .am-freshness-card {
+        display:grid; grid-template-columns:minmax(260px,1.5fr) repeat(3,minmax(135px,.65fr)) auto;
+        align-items:center; gap:12px; margin:0 0 14px; padding:11px 12px;
+        border:1px solid var(--ds-warning-border, #e8a317); border-left:4px solid #d97706;
+        border-radius:7px; background:var(--ds-warning-bg, #fff8e7); color:var(--ds-text-primary);
+    }
+    .am-freshness-summary strong { display:block; color:var(--ds-text-heading); font-size:12px; }
+    .am-freshness-summary span { display:block; margin-top:3px; color:var(--ds-text-muted); font-size:10.5px; line-height:1.35; }
+    .am-freshness-control { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:4px 7px; color:var(--ds-text-primary); font-size:11px; font-weight:600; }
+    .am-freshness-control input[type="checkbox"] { width:16px; height:16px; }
+    .am-freshness-control input[type="number"] { grid-row:1 / span 2; width:65px; height:30px; box-sizing:border-box; padding:4px 6px; border:1px solid var(--ds-border-medium); border-radius:4px; background:var(--ds-bg-surface); color:var(--ds-text-primary); }
+    .am-freshness-control small { grid-column:2; color:var(--ds-text-muted); font-size:9.5px; font-weight:400; }
+    .am-freshness-save { white-space:nowrap; }
+    [data-theme="dark"] .am-freshness-card { background:#2b2419; border-color:#806938; border-left-color:#f59e0b; }
+    [data-theme="snow"] .am-freshness-card {
+        background:#fff8e7; border-color:#d5b36f; border-left-color:#d97706; color:#3d2d19;
+    }
+    [data-theme="snow"] .am-freshness-summary strong,
+    [data-theme="snow"] .am-freshness-control span { color:#3d2d19 !important; }
+    [data-theme="snow"] .am-freshness-summary span,
+    [data-theme="snow"] .am-freshness-control small { color:#735f45 !important; }
+    [data-theme="snow"] .am-freshness-control input[type="number"] {
+        background:#fff !important; border-color:#997b4d !important; color:#20252b !important;
+    }
+    .cred-grid { display: grid; flex: 1 1 auto; align-content: start; gap: 10px; min-height: 0; overflow: auto; padding-right: 4px; }
+    .cred-header { display: flex; flex: 0 0 auto; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .cred-header h2 { margin: 0; }
+    .cred-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .cred-row {
+        display: grid; grid-template-columns: minmax(125px, .65fr) minmax(230px, 1.35fr) minmax(150px, .8fr) minmax(160px, .9fr) auto auto;
+        gap: 8px; align-items: center; padding: 10px; border: 1px solid var(--ds-border-subtle);
+        border-radius: 6px;
+    }
+    .cred-row input { padding: 6px 8px; border: 1px solid var(--ds-border-medium); border-radius: 5px; background: var(--ds-bg-surface); color: var(--ds-text-primary); }
+    .cred-label { font-size: 12.5px; font-weight: 600; }
+    .cred-host { display: block; color: var(--ds-text-muted); font-size: 10.5px; font-weight: 400; }
+    .cred-state { font-size: 11px; }
+    .cred-state.on { color: #1e7e34; }
+    .cred-state.off { color: var(--ds-text-muted); }
+    {% if admin_view in ('automations', 'tracker_timings', 'credentials') %}
+    #pageScroll { overflow: hidden; }
+    {% endif %}
+    .admin-wrap--contained { display: flex; height: 100%; min-height: 0; box-sizing: border-box; overflow: hidden; }
+    .admin-section--automations { display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column; margin-bottom: 0; }
+    #amBody { flex: 1 1 auto; min-height: 0; overflow: auto; padding-right: 4px; }
+    .admin-section--timings { display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column; margin-bottom: 0; }
+    .admin-section--credentials { display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column; margin-bottom: 0; }
+    .timing-tabs {
+        display: flex; flex: 0 0 auto; gap: 8px; margin: 4px 0 12px;
+        padding-bottom: 12px; border-bottom: 1px solid var(--ds-border);
+    }
+    .timing-tab {
+        min-width: 120px; padding: 7px 16px; border: 1px solid var(--ds-border-medium);
+        border-radius: 5px; background: var(--ds-bg-surface); color: var(--ds-text-primary);
+        font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .timing-tab:hover { background: var(--ds-bg-inset); }
+    .timing-tab.active { border-color: var(--ds-accent, #0f6cbd); background: var(--ds-accent, #0f6cbd); color: #fff; }
+    .timing-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding-right: 4px; }
+    .timing-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 14px; }
+    .timing-panel[hidden] { display: none; }
+    .timing-card { border: 1px solid var(--ds-border-subtle); border-radius: 7px; padding: 14px; }
+    .timing-card h3 { margin: 0 0 4px; color: var(--ds-text-heading); font-size: 13px; }
+    .timing-card p { margin: 0 0 10px; color: var(--ds-text-muted); font-size: 10.5px; }
+    .timing-row { display: grid; grid-template-columns: minmax(0, 1fr) 90px 54px; align-items: center; gap: 8px; margin: 7px 0; }
+    .timing-row label { font-size: 11.5px; }
+    .timing-row input { width: 100%; box-sizing: border-box; padding: 5px 6px; border: 1px solid var(--ds-border-medium); border-radius: 4px; background: var(--ds-bg-surface); color: var(--ds-text-primary); }
+    .timing-unit { color: var(--ds-text-muted); font-size: 10.5px; }
+    .timing-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; margin-top: 14px; }
+    @media (max-width: 800px) {
+        .am-freshness-card { grid-template-columns:1fr; }
+        .timing-tabs { overflow-x: auto; }
+        .timing-tab { min-width: max-content; }
+        .timing-panel { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 850px) { .cred-row { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block toolbar_left %}
+{% set admin_group = 'automation-communication' %}
+{% set admin_group_label = 'Automation and communication' %}
+{% include '_admin_group_nav.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="admin-wrap{% if admin_view in ('automations', 'tracker_timings', 'credentials') %} admin-wrap--contained{% endif %}">
+
+    <div class="admin-section admin-section--automations" {% if admin_view != 'automations' %}hidden{% endif %}>
+        <h2>Automations</h2>
+        <p style="font-size:11.5px;color:var(--ds-text-muted);margin:0 0 12px;">
+            Every scheduled live-data automation across the platform, in the order it actually runs, each
+            individually switchable. Reads and writes the same preferences each module's own Settings tab
+            already uses — a change made here shows up there too, and vice versa. Turning off a tracker here
+            stops that step of the server-side background schedule; it does not affect other trackers or the
+            "Run Now" button's ability to force a one-off run.
+        </p>
+        <div class="am-freshness-card" id="amFreshnessCard">
+            <div class="am-freshness-summary">
+                <strong>Hourly alert freshness check</strong>
+                <span>Secondary trigger for stale data. It now obeys every module master switch, tracker Scheduler switch, pause, interval, and configured start time below.</span>
+            </div>
+            <label class="am-freshness-control"><input id="amFreshnessEnabled" type="checkbox"><span>Enabled</span><small>Off prevents this secondary trigger</small></label>
+            <label class="am-freshness-control"><input id="amFreshnessMinute" type="number" min="0" max="59"><span>Minute after hour</span><small>Only trackers due at this minute can run</small></label>
+            <label class="am-freshness-control"><input id="amFreshnessWindow" type="number" min="1" max="1440"><span>Freshness minutes</span><small>Recent results are reused</small></label>
+            <button class="admin-btn am-freshness-save" type="button" onclick="saveFreshnessTrigger()">Save freshness trigger</button>
+        </div>
+        <div class="am-controls">
+            <div class="am-module-tabs" id="amModuleTabs" role="tablist" aria-label="Automation module"></div>
+            <span class="admin-status-msg" id="amStatus"></span>
+            <button class="admin-btn am-controls__refresh" onclick="loadAutomations()">Refresh</button>
+        </div>
+        <div id="amBody">Loading…</div>
+    </div>
+
+    <div class="admin-section admin-section--timings" id="trackerTimings" {% if admin_view != 'tracker_timings' %}hidden{% endif %}>
+        <h2>Per-tracker delay and waiting times</h2>
+        <p style="font-size:11.5px;color:var(--ds-text-muted);margin:0 0 12px;">
+            Tune the timeouts, polling intervals, and deliberate waits used by each browser automation.
+            Values take effect on the next run; no server restart is required.
+        </p>
+        <nav class="timing-tabs" id="timingTabs" role="tablist" aria-label="Tracker delay modules">
+            <button class="timing-tab active" id="timingTab-windchill" type="button" role="tab" data-module="windchill" aria-controls="timingPanel-windchill" aria-selected="true">Windchill Monitoring</button>
+            <button class="timing-tab" id="timingTab-operations" type="button" role="tab" data-module="operations" aria-controls="timingPanel-operations" aria-selected="false">Operations Center</button>
+            <button class="timing-tab" id="timingTab-dcn" type="button" role="tab" data-module="dcn" aria-controls="timingPanel-dcn" aria-selected="false">DCN Analytics</button>
+            <button class="timing-tab" id="timingTab-investigation" type="button" role="tab" data-module="investigation" aria-controls="timingPanel-investigation" aria-selected="false">Investigation Center</button>
+            <button class="timing-tab" id="timingTab-wc-automation" type="button" role="tab" data-module="wc-automation" aria-controls="timingPanel-wc-automation" aria-selected="false">WC Automation</button>
+        </nav>
+        <div id="timingBody" class="timing-body">Loading...</div>
+        <div class="timing-actions">
+            <button class="admin-btn" type="button" onclick="saveTrackerTimings()">Save all timings</button>
+            <button class="admin-btn" type="button" onclick="resetTrackerTimings()">Restore defaults</button>
+            <span class="admin-status-msg" id="timingStatus"></span>
+        </div>
+    </div>
+
+    <div class="admin-section admin-section--credentials" id="credentials" {% if admin_view != 'credentials' %}hidden{% endif %}>
+        <div class="cred-header">
+            <h2>Edge Automation Credentials</h2>
+            <div class="cred-actions">
+                <span class="admin-status-msg" id="credentialStatus"></span>
+                <button class="admin-btn" type="button" onclick="addCredentialRow()">+ Add credential</button>
+            </div>
+        </div>
+        <p style="font-size:11.5px;color:var(--ds-text-muted);margin:0 0 12px;">
+            Credentials are encrypted by Windows Credential Manager for the Windows account running this
+            server. Passwords are write-only and are never returned to this page. Saving replaces the
+            selected application's existing name, URL, and credential. SSO, MFA, CAPTCHA, and identity-provider pages
+            outside the listed host still require interactive sign-in.
+        </p>
+        <div id="credentialBody" class="cred-grid">Loading…</div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script>
+async function api(url, opts) {
+    const r = await fetch(url, Object.assign({ headers: {"Content-Type": "application/json"} }, opts || {}));
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || ("Request failed (" + r.status + ")"));
+    return data;
+}
+
+function fmtTs(iso) {
+    if (!iso) return "never";
+    return new Date(iso).toLocaleString();
+}
+
+function amPausedActive(paused_until) {
+    return paused_until && new Date(paused_until).getTime() > Date.now();
+}
+
+function euFromIst(ist) {
+    const [h, m] = ist.split(":").map(Number);
+    const now = new Date();
+    const instant = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), h - 5, m - 30));
+    return new Intl.DateTimeFormat("en-GB", {timeZone:"Europe/Stockholm", hour:"2-digit", minute:"2-digit", hourCycle:"h23"}).format(instant);
+}
+
+function zoneOffsetMinutes(zone, instant) {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {timeZone:zone, year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(instant).filter(p => p.type !== "literal").map(p => [p.type, Number(p.value)]));
+    return (Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second) - instant.getTime()) / 60000;
+}
+
+function istFromEu(eu) {
+    const [h, m] = eu.split(":").map(Number);
+    const now = new Date();
+    const guess = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), h, m));
+    const instant = new Date(guess.getTime() - zoneOffsetMinutes("Europe/Stockholm", guess) * 60000);
+    return new Intl.DateTimeFormat("en-GB", {timeZone:"Asia/Kolkata", hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(instant);
+}
+
+const automationModuleLabels = {ops: "Ops", dcn: "DCN", wm: "WM"};
+let activeAutomationModule = sessionStorage.getItem("adminAutomationModule") || "ops";
+
+async function loadFreshnessTrigger() {
+    if (!document.getElementById("amFreshnessCard")) return;
+    try {
+        const data = await api("/api/notification-controls/automation-triggers");
+        document.getElementById("amFreshnessEnabled").checked = data.schedule.enabled;
+        document.getElementById("amFreshnessMinute").value = data.schedule.minute_after_hour;
+        document.getElementById("amFreshnessWindow").value = data.schedule.freshness_minutes;
+    } catch (e) {
+        document.getElementById("amStatus").textContent = "Freshness trigger failed to load: " + e.message;
+    }
+}
+
+async function saveFreshnessTrigger() {
+    const payload = {
+        enabled: document.getElementById("amFreshnessEnabled").checked,
+        minute_after_hour: Number(document.getElementById("amFreshnessMinute").value),
+        freshness_minutes: Number(document.getElementById("amFreshnessWindow").value)
+    };
+    try {
+        await api("/api/notification-controls/automation-triggers", {method:"POST", body:JSON.stringify(payload)});
+        document.getElementById("amStatus").textContent = "Freshness trigger saved. Module and tracker schedules remain authoritative.";
+        setTimeout(() => document.getElementById("amStatus").textContent = "", 5000);
+    } catch (e) { alert(e.message); }
+}
+
+async function loadAutomations() {
+    const body = document.getElementById("amBody");
+    const tabs = document.getElementById("amModuleTabs");
+    try {
+        const data = await api("/api/admin/automations");
+        const modules = data.modules || [];
+        if (!modules.length) {
+            tabs.innerHTML = "";
+            body.innerHTML = `<div class="am-empty">No automation modules registered.</div>`;
+            return;
+        }
+        if (!modules.some(mod => mod.key === activeAutomationModule)) {
+            activeAutomationModule = modules[0].key;
+        }
+        tabs.innerHTML = ["ops", "dcn", "wm"]
+            .map(key => modules.find(mod => mod.key === key))
+            .filter(Boolean)
+            .map(mod => `<button type="button" role="tab"
+                class="am-module-tab${mod.key === activeAutomationModule ? " active" : ""}"
+                data-module="${mod.key}" aria-selected="${mod.key === activeAutomationModule}"
+                title="Show ${escapeHtml(mod.title)} automation">${automationModuleLabels[mod.key] || escapeHtml(mod.title)}</button>`)
+            .join("");
+        tabs.querySelectorAll(".am-module-tab").forEach(button => {
+            button.addEventListener("click", () => {
+                activeAutomationModule = button.dataset.module;
+                sessionStorage.setItem("adminAutomationModule", activeAutomationModule);
+                loadAutomations();
+            });
+        });
+
+        body.innerHTML = modules.filter(mod => mod.key === activeAutomationModule).map(mod => `
+            <div style="margin-bottom:22px;">
+                <div class="am-master-row">
+                    <label>
+                        <input type="checkbox" class="am-master-toggle" data-module="${mod.key}"
+                               ${mod.master_enabled ? "checked" : ""}>
+                        ${mod.title} — Automation Enabled (all trackers)
+                    </label>
+                    <span class="am-last-run">Last scheduled run: ${fmtTs(mod.last_run)}</span>
+                </div>
+                <table class="am-table" data-module="${mod.key}">
+                    <thead><tr><th>Step</th><th>Status</th><th>Interval</th><th>Start (IST)</th><th>Start (EU/Stockholm)</th><th>Priority</th><th>Scheduler</th></tr></thead>
+                    <tbody>
+                        ${mod.trackers.map(t => {
+                            const paused = amPausedActive(t.paused_until);
+                            const badge = !mod.master_enabled
+                                ? `<span class="am-badge off">module off</span>`
+                                : paused
+                                    ? `<span class="am-badge paused">paused until ${new Date(t.paused_until).toLocaleTimeString("en-GB", {hour:"2-digit",minute:"2-digit"})}</span>`
+                                    : t.enabled
+                                        ? `<span class="am-badge on">on</span>`
+                                        : `<span class="am-badge off">off</span>`;
+                            const ist = mod.schedule_type === "fixed"
+                                ? `${String(t.trigger_hour).padStart(2,"0")}:${String(t.trigger_minute || 0).padStart(2,"0")}`
+                                : (t.fixed_daily ? istFromEu(t.start_time_eu) : t.start_time_ist);
+                            const eu = t.fixed_daily ? t.start_time_eu : euFromIst(ist);
+                            return `<tr data-module="${mod.key}" data-tracker="${t.key}">
+                                <td>${t.label}${t.categories.length ? `<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:11px;font-weight:500;">${t.categories.map(category => `<label><input type="checkbox" class="am-category-toggle" data-category="${category.key}" ${category.enabled ? "checked" : ""}> ${escapeHtml(category.label)}</label>`).join("")}</div>` : ""}</td>
+                                <td>${badge}</td>
+                                <td>${t.fixed_daily ? "Daily" : (mod.schedule_type === "fixed" ? (t.trigger_day ? `Monthly, day ${t.trigger_day}` : "Every weekday") : `<input class="am-input am-interval" type="number" min="1" value="${t.interval_minutes}" aria-label="Interval minutes"> min`)}</td>
+                                <td><input class="am-input am-ist" type="time" value="${ist}" aria-label="Start time IST" ${t.fixed_daily ? "readonly" : ""}></td>
+                                <td><input class="am-input am-eu" type="time" value="${eu}" aria-label="Start time Europe Stockholm" data-fixed-daily="${t.fixed_daily ? "true" : "false"}"></td>
+                                <td>${["ops", "wm"].includes(mod.key) ? `<span class="am-priority-actions">
+                                    <button class="admin-btn am-order-btn" type="button" data-direction="up" aria-label="Move ${escapeHtml(t.label)} earlier" title="Move earlier">&#8593;</button>
+                                    <button class="admin-btn am-order-btn" type="button" data-direction="down" aria-label="Move ${escapeHtml(t.label)} later" title="Move later">&#8595;</button>
+                                </span>` : `<span>${mod.trackers.indexOf(t) + 1}</span>`}</td>
+                                <td>
+                                    <label class="am-toggle">
+                                        <input type="checkbox" class="am-tracker-toggle"
+                                               data-module="${mod.key}" data-tracker="${t.key}"
+                                               ${t.enabled ? "checked" : ""}>
+                                        ${t.enabled ? "On" : "Off"}
+                                    </label>
+                                </td>
+                            </tr>`;
+                        }).join("")}
+                    </tbody>
+                </table>
+            </div>
+        `).join("");
+
+        body.querySelectorAll(".am-master-toggle").forEach(cb => {
+            cb.addEventListener("change", () => setMaster(cb.dataset.module, cb.checked));
+        });
+        body.querySelectorAll(".am-tracker-toggle").forEach(cb => {
+            cb.addEventListener("change", () => setTracker(cb.dataset.module, cb.dataset.tracker, cb.checked));
+        });
+        body.querySelectorAll(".am-category-toggle").forEach(cb => {
+            cb.addEventListener("change", () => saveWvsCategories(cb.closest("tr")));
+        });
+        body.querySelectorAll(".am-ist").forEach(input => input.addEventListener("change", () => {
+            input.closest("tr").querySelector(".am-eu").value = euFromIst(input.value);
+            saveTrackerRow(input.closest("tr"));
+        }));
+        body.querySelectorAll(".am-eu").forEach(input => input.addEventListener("change", () => {
+            const row = input.closest("tr");
+            row.querySelector(".am-ist").value = istFromEu(input.value);
+            saveTrackerRow(row);
+        }));
+        body.querySelectorAll(".am-interval").forEach(input => input.addEventListener("change", () => saveTrackerRow(input.closest("tr"))));
+        body.querySelectorAll(".am-order-btn").forEach(button => button.addEventListener("click", () => moveAutomationRow(button)));
+    } catch (e) {
+        body.innerHTML = `<div class="am-empty">Failed to load: ${e.message}</div>`;
+    }
+}
+
+async function saveTrackerRow(row) {
+    const time = row.querySelector(".am-ist").value.split(":").map(Number);
+    const payload = {start_time_ist: row.querySelector(".am-ist").value, trigger_hour: time[0], trigger_minute: time[1]};
+    const interval = row.querySelector(".am-interval");
+    if (interval) payload.interval_minutes = Number(interval.value);
+    const eu = row.querySelector(".am-eu");
+    if (eu?.dataset.fixedDaily === "true") payload.start_time_eu = eu.value;
+    try {
+        await api(`/api/admin/automations/${row.dataset.module}/tracker/${row.dataset.tracker}`, {method:"POST", body:JSON.stringify(payload)});
+        document.getElementById("amStatus").textContent = "Schedule saved.";
+    } catch (e) { alert(e.message); loadAutomations(); }
+}
+
+function moveAutomationRow(button) {
+    const row = button.closest("tr");
+    const sibling = button.dataset.direction === "up" ? row.previousElementSibling : row.nextElementSibling;
+    if (!sibling) return;
+    if (button.dataset.direction === "up") row.parentNode.insertBefore(row, sibling);
+    else row.parentNode.insertBefore(sibling, row);
+    saveOrder(row.closest("table"));
+}
+
+async function saveOrder(table) {
+    const rows = [...table.querySelectorAll("tbody tr")];
+    try {
+        await api(`/api/admin/automations/${table.dataset.module}/order`, {method:"POST", body:JSON.stringify({order:rows.map(r => r.dataset.tracker)})});
+        loadAutomations();
+    } catch (e) { alert(e.message); loadAutomations(); }
+}
+
+async function setMaster(moduleKey, enabled) {
+    const statusEl = document.getElementById("amStatus");
+    try {
+        await api(`/api/admin/automations/${moduleKey}/master`, {method: "POST", body: JSON.stringify({enabled})});
+        statusEl.textContent = "Saved.";
+        setTimeout(() => statusEl.textContent = "", 3000);
+        loadAutomations();
+    } catch (e) {
+        alert(e.message);
+        loadAutomations();
+    }
+}
+
+async function setTracker(moduleKey, trackerKey, enabled) {
+    const statusEl = document.getElementById("amStatus");
+    try {
+        await api(`/api/admin/automations/${moduleKey}/tracker/${trackerKey}`, {method: "POST", body: JSON.stringify({enabled})});
+        statusEl.textContent = "Saved.";
+        setTimeout(() => statusEl.textContent = "", 3000);
+        loadAutomations();
+    } catch (e) {
+        alert(e.message);
+        loadAutomations();
+    }
+}
+
+async function saveWvsCategories(row) {
+    const categories = {};
+    row.querySelectorAll(".am-category-toggle").forEach(input => {
+        categories[input.dataset.category] = input.checked;
+    });
+    try {
+        await api(`/api/admin/automations/${row.dataset.module}/tracker/${row.dataset.tracker}`, {
+            method: "POST", body: JSON.stringify({categories})
+        });
+        document.getElementById("amStatus").textContent = "WVS categories saved.";
+        loadAutomations();
+    } catch (e) { alert(e.message); loadAutomations(); }
+}
+
+function escapeHtml(value) {
+    return String(value || "").replace(/[&<>'"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"})[ch]);
+}
+
+async function loadCredentials() {
+    const body = document.getElementById("credentialBody");
+    try {
+        const data = await api("/api/admin/edge-credentials");
+        body.innerHTML = data.credentials.map(item => `
+            <div class="cred-row" data-site="${item.key}">
+                <div class="cred-label">
+                    <input class="cred-name" type="text" autocomplete="off" placeholder="Name" value="${escapeHtml(item.label)}">
+                    <span class="cred-host">${escapeHtml(new URL(item.url).hostname)}</span>
+                    <span class="cred-state ${item.configured ? "on" : "off"}">${item.configured ? "● configured" : "○ not configured"}</span>
+                </div>
+                <input class="cred-url" type="url" autocomplete="off" placeholder="https://application.example/" value="${escapeHtml(item.url)}">
+                <input class="cred-username" type="${item.username_label === "Email" ? "email" : "text"}" autocomplete="off" placeholder="${escapeHtml(item.username_label || "Username")}" aria-label="${escapeHtml(item.username_label || "Username")}" value="${escapeHtml(item.username)}">
+                <input class="cred-password" type="password" autocomplete="new-password" placeholder="${item.configured ? "Leave blank to keep password" : "Password (required to save)"}">
+                <button class="admin-btn" onclick="saveCredential('${item.key}')">Save / Replace</button>
+                <button class="admin-btn" onclick="removeCredential('${item.key}', ${item.custom})" ${item.configured || item.custom ? "" : "disabled"}>Remove</button>
+            </div>`).join("");
+    } catch (e) {
+        body.innerHTML = `<div class="am-empty">Failed to load: ${escapeHtml(e.message)}</div>`;
+    }
+}
+
+function addCredentialRow() {
+    if (document.querySelector('.cred-row[data-site="new"]')) return;
+    document.getElementById("credentialBody").insertAdjacentHTML("beforeend", `
+        <div class="cred-row" data-site="new">
+            <div class="cred-label">
+                <input class="cred-name" type="text" autocomplete="off" placeholder="Name">
+                <span class="cred-host">New application</span>
+                <span class="cred-state off">○ not saved</span>
+            </div>
+            <input class="cred-url" type="url" autocomplete="off" placeholder="https://application.example/">
+            <input class="cred-username" type="text" autocomplete="off" placeholder="Username">
+            <input class="cred-password" type="password" autocomplete="new-password" placeholder="Password (required to save)">
+            <button class="admin-btn" type="button" onclick="saveNewCredential()">Save</button>
+            <button class="admin-btn" type="button" onclick="this.closest('.cred-row').remove()">Cancel</button>
+        </div>`);
+    document.querySelector('.cred-row[data-site="new"] .cred-name').focus();
+}
+
+async function saveNewCredential() {
+    const row = document.querySelector('.cred-row[data-site="new"]');
+    const payload = {
+        label: row.querySelector(".cred-name").value.trim(),
+        url: row.querySelector(".cred-url").value.trim(),
+        username: row.querySelector(".cred-username").value.trim(),
+        password: row.querySelector(".cred-password").value
+    };
+    const status = document.getElementById("credentialStatus");
+    try {
+        await api("/api/admin/edge-credentials", {method:"POST", body:JSON.stringify(payload)});
+        status.textContent = "Credential added securely.";
+        await loadCredentials();
+    } catch (e) { status.textContent = e.message; }
+}
+
+async function saveCredential(site) {
+    const row = document.querySelector(`.cred-row[data-site="${site}"]`);
+    const label = row.querySelector(".cred-name").value.trim();
+    const url = row.querySelector(".cred-url").value.trim();
+    const username = row.querySelector(".cred-username").value.trim();
+    const password = row.querySelector(".cred-password").value;
+    const status = document.getElementById("credentialStatus");
+    try {
+        await api(`/api/admin/edge-credentials/${site}`, {method:"PUT", body:JSON.stringify({label, url, username, password})});
+        status.textContent = "Credential saved securely.";
+        await loadCredentials();
+    } catch (e) { status.textContent = e.message; }
+}
+
+async function removeCredential(site, custom) {
+    const prompt = custom ? "Remove this credential row and its saved credential?" : "Remove this saved automation credential?";
+    if (!confirm(prompt)) return;
+    const status = document.getElementById("credentialStatus");
+    try {
+        await api(`/api/admin/edge-credentials/${site}`, {method:"DELETE"});
+        status.textContent = "Credential removed.";
+        await loadCredentials();
+    } catch (e) { status.textContent = e.message; }
+}
+
+const timingTrackerLabels = {
+    windchill_automation: "Windchill DCN Workflow - Shared (Methods 1 and 2)",
+    windchill_method2: "Windchill DCN Workflow - Method 2 Search Results",
+    windchill_method3: "Windchill DCN Workflow - Method 3 Folder Selection",
+    transactions: "Transaction List (Failures)", wvs: "WVS Jobs Queue (Detailed)",
+    wvs_ready_jobs: "WVS Ready Jobs Summary",
+    wvs_executing_jobs: "WVS Executing Jobs Summary",
+    worker: "Worker (Job) Statistics", cadadmin: "Cadadmin Checked-Out Objects",
+    change_report: "Failed ESI Transaction", distribution_targets: "Pending ESI Transaction",
+    onr_doc: "ONR Document History",
+    ops_snow: "Operations Center - ServiceNow Incidents",
+    ops_ptc: "Operations Center - PTC Cases",
+    ops_azure: "Operations Center - Azure Bugs & Features",
+    ops_aom: "Operations Center - AOM User Stories",
+    ic_servicenow: "ServiceNow Incident Prefill",
+    ic_rapid: "RAPID Preliminary Investigation",
+    ic_rapid_wc: "RAPID / Windchill PDF Comparison",
+    dcn_yesterday: "DCN Analytics - Yesterday",
+    dcn_today: "DCN Analytics - Today",
+    dcn_full_range: "DCN Analytics - Full Range",
+    dcn_catchup: "DCN Analytics - Missing DCN Catch-up"
+};
+let trackerTimingDefaults = {};
+let activeTimingModule = sessionStorage.getItem("adminTrackerTimingModule") || "windchill";
+
+const timingTrackerModules = {
+    windchill_automation: "wc-automation",
+    windchill_method2: "wc-automation",
+    windchill_method3: "wc-automation",
+    transactions: "windchill", wvs: "windchill", wvs_ready_jobs: "windchill",
+    wvs_executing_jobs: "windchill", worker: "windchill",
+    cadadmin: "windchill", change_report: "windchill",
+    distribution_targets: "windchill", onr_doc: "windchill",
+    ops_snow: "operations", ops_ptc: "operations",
+    ops_azure: "operations", ops_aom: "operations",
+    ic_servicenow: "investigation", ic_rapid: "investigation", ic_rapid_wc: "investigation",
+    dcn_yesterday: "dcn", dcn_today: "dcn", dcn_full_range: "dcn",
+    dcn_catchup: "dcn"
+};
+
+function timingLabel(key) {
+    return key.split("_").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
+}
+
+function renderTrackerTimings(timings) {
+    const body = document.getElementById("timingBody");
+    const modules = ["windchill", "operations", "dcn", "investigation", "wc-automation"];
+    if (!modules.includes(activeTimingModule)) activeTimingModule = "windchill";
+    body.innerHTML = modules.map(module => `
+        <div class="timing-panel" id="timingPanel-${module}" data-panel="${module}" role="tabpanel" aria-labelledby="timingTab-${module}" ${module === activeTimingModule ? "" : "hidden"}>
+        ${Object.entries(timings).filter(([tracker]) => timingTrackerModules[tracker] === module).map(([tracker, settings]) => `
+            <section class="timing-card" data-tracker="${tracker}">
+            <h3>${escapeHtml(timingTrackerLabels[tracker] || timingLabel(tracker))}</h3>
+            <p>${escapeHtml(tracker)} automation</p>
+            ${Object.entries(settings).map(([setting, value]) => `
+                <div class="timing-row">
+                    <label for="timing-${tracker}-${setting}">${escapeHtml(timingLabel(setting))}</label>
+                    <input id="timing-${tracker}-${setting}" data-setting="${setting}" type="number"
+                           min="0.1" max="3600" step="0.1" value="${Number(value)}">
+                    <span class="timing-unit">seconds</span>
+                </div>`).join("")}
+            </section>`).join("")}
+        </div>`).join("");
+    updateTimingTabs();
+}
+
+function updateTimingTabs() {
+    document.querySelectorAll(".timing-tab").forEach(tab => {
+        const selected = tab.dataset.module === activeTimingModule;
+        tab.classList.toggle("active", selected);
+        tab.setAttribute("aria-selected", String(selected));
+    });
+    document.querySelectorAll(".timing-panel").forEach(panel => {
+        panel.hidden = panel.dataset.panel !== activeTimingModule;
+    });
+    const body = document.getElementById("timingBody");
+    if (body) body.scrollTop = 0;
+}
+
+document.querySelectorAll(".timing-tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+        activeTimingModule = tab.dataset.module;
+        sessionStorage.setItem("adminTrackerTimingModule", activeTimingModule);
+        updateTimingTabs();
+    });
+});
+
+async function loadTrackerTimings() {
+    const body = document.getElementById("timingBody");
+    if (!body || {{ 'true' if admin_view != 'tracker_timings' else 'false' }}) return;
+    try {
+        const data = await api("/api/admin/tracker-timings");
+        trackerTimingDefaults = data.defaults || {};
+        renderTrackerTimings(data.timings || {});
+    } catch (e) {
+        body.innerHTML = `<div class="am-empty">Failed to load: ${escapeHtml(e.message)}</div>`;
+    }
+}
+
+function collectTrackerTimings() {
+    const timings = {};
+    document.querySelectorAll(".timing-card").forEach(card => {
+        timings[card.dataset.tracker] = {};
+        card.querySelectorAll("input[data-setting]").forEach(input => {
+            timings[card.dataset.tracker][input.dataset.setting] = Number(input.value);
+        });
+    });
+    return timings;
+}
+
+async function saveTrackerTimings() {
+    const status = document.getElementById("timingStatus");
+    status.textContent = "Saving...";
+    try {
+        const data = await api("/api/admin/tracker-timings", {method:"POST", body:JSON.stringify({timings:collectTrackerTimings()})});
+        renderTrackerTimings(data.timings);
+        status.textContent = "Saved. New values apply to the next tracker run.";
+    } catch (e) { status.textContent = e.message; }
+}
+
+function resetTrackerTimings() {
+    renderTrackerTimings(trackerTimingDefaults);
+    document.getElementById("timingStatus").textContent = "Defaults loaded. Save to apply them.";
+}
+
+loadAutomations();
+loadFreshnessTrigger();
+loadCredentials();
+loadTrackerTimings();
+</script>
+{% endblock %}

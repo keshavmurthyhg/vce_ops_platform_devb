@@ -1,0 +1,161 @@
+{% extends "main.html" %}
+{% block page_title %}Excel Compare — OPS Platform{% endblock %}
+{% block module_name %}Excel Compare{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('excel_compare.static', filename='excel_compare.css') }}">
+{% endblock %}
+
+{% block rail_icons %}
+<button class="rail-btn" id="railLegendEC" title="Legend & KPI"
+        onclick="openFlyPanel('panel-legend-ec', this, 'Legend & KPI')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/>
+        <line x1="8" y1="18" x2="21" y2="18"/>
+        <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/>
+        <line x1="3" y1="18" x2="3.01" y2="18"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railDownloadEC" title="Download ZIP"
+        onclick="triggerDownloadPackage()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+    </svg>
+</button>
+{% endblock %}
+
+{% block fly_panel %}
+<div id="panel-legend-ec" class="panel-section">
+    <div class="panel-heading">Comparison Metrics</div>
+    <div class="ec-sidebar-legend" style="margin-bottom:0">
+        <div class="legend-row"><span class="chip added">Added</span><span class="ec-legend-text">Rows completely new</span></div>
+        <div class="legend-row"><span class="chip removed">Removed</span><span class="ec-legend-text">Rows only in Base</span></div>
+        <div class="legend-row"><span class="chip modified">Modified</span><span class="ec-legend-text">Cell values changed</span></div>
+    </div>
+
+    <div id="kpiSidebar" style="display:none">
+        <div class="panel-heading" style="margin-top:12px">Change Summary</div>
+        <div class="ec-kpi-grid">
+            <div class="ec-kpi-box mod">
+                <strong id="kpiMod" class="ec-kpi-num">—</strong>
+                <small class="ec-kpi-lbl">Modified</small>
+            </div>
+            <div class="ec-kpi-box add">
+                <strong id="kpiAdd" class="ec-kpi-num">—</strong>
+                <small class="ec-kpi-lbl">Added</small>
+            </div>
+            <div class="ec-kpi-box rem">
+                <strong id="kpiRem" class="ec-kpi-num">—</strong>
+                <small class="ec-kpi-lbl">Removed</small>
+            </div>
+            <div class="ec-kpi-box tot">
+                <strong id="kpiTot" class="ec-kpi-num">—</strong>
+                <small class="ec-kpi-lbl">Total</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="ec-divider"></div>
+    <button class="panel-btn" onclick="clearWorkspace()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><path d="M3 21l7-7M18 3l-8 8M14 7l3 3"/><path d="M10 14l-4 4H3v-3l4-4"/></svg>
+        Clear Workspace
+    </button>
+    <button class="panel-btn accent" style="margin-top:5px" id="sidebarDownloadBtn"
+            onclick="triggerDownloadPackage()" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download ZIP
+    </button>
+</div>
+{% endblock %}
+
+{% block module_status %}{% endblock %}
+
+{% block toolbar_left %}
+<div class="toolbar-upload-strip">
+    <div class="file-stub" onclick="document.getElementById('oldFile').click()">
+        <span class="stub-badge removed">OLD</span>
+        <span id="oldFileName" class="stub-text">Select Base File...</span>
+        <input type="file" id="oldFile" accept=".xlsx,.xls" hidden>
+    </div>
+    <div class="file-stub" onclick="document.getElementById('newFile').click()">
+        <span class="stub-badge added">NEW</span>
+        <span id="newFileName" class="stub-text">Select Revision File...</span>
+        <input type="file" id="newFile" accept=".xlsx,.xls" hidden>
+    </div>
+    <button id="compareBtn" class="primary-btn" disabled>⚡ Run Compare</button>
+</div>
+{% endblock %}
+
+{% block toolbar_right %}
+<div class="ec-view-toggle">
+    <button class="ec-view-btn active" id="viewSideBySide">Side by Side</button>
+    <button class="ec-view-btn" id="viewChangelog">Change Log</button>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="ec-fixed-layout-wrapper">
+    <div class="ec-kpi-strip">
+        <div class="sheet-tabs-container" id="sheetTabs"></div>
+    </div>
+    <div class="ec-workspace-pane" id="ecMain">
+        <div class="ec-empty-state" id="emptyState">
+            <div class="empty-icon">📂</div>
+            <h3>No Active Data Workspace Loaded</h3>
+            <p>Select both file revisions from the toolbar above and click Run Compare.</p>
+        </div>
+        <div class="ec-split-container" id="sbsView" style="display:none">
+            <div class="view-panel-half">
+                <div class="panel-header-sticky removed-header" id="oldDocHeader">Base Workbook (Old File)</div>
+                <div class="scroller-viewport" id="leftScroller">
+                    <table class="matrix-table"><thead id="leftTableHead"></thead><tbody id="leftTableBody"></tbody></table>
+                </div>
+            </div>
+            <div class="view-panel-half">
+                <div class="panel-header-sticky added-header" id="newDocHeader">Revised Workbook (New File)</div>
+                <div class="scroller-viewport" id="rightScroller">
+                    <table class="matrix-table"><thead id="rightTableHead"></thead><tbody id="rightTableBody"></tbody></table>
+                </div>
+            </div>
+        </div>
+        <div class="ec-log-view" id="logView" style="display:none">
+            <div class="ec-table-scroller">
+                <table class="ec-log-table">
+                    <thead><tr><th>Sheet</th><th>Cell Ref</th><th>Old Content</th><th>New Content</th><th>Type Mapping</th></tr></thead>
+                    <tbody id="logBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block page_js %}
+<script src="{{ url_for('excel_compare.static', filename='excel_compare.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('railLegendEC');
+    if (btn) openFlyPanel('panel-legend-ec', btn, 'Legend & KPI');
+});
+async function loadModuleHelpData() {
+    const ip = document.getElementById('helpModalIndexPane');
+    const cp = document.getElementById('helpModalContentPane');
+    if (!ip || !cp) return;
+    ip.innerHTML = "<div style='font-size:12px;color:#a19f9d;padding:12px;'>Loading…</div>";
+    try {
+        const r = await fetch('/api/help/excel-compare'); const d = await r.json();
+        document.getElementById('helpModuleTitle').innerText = d.module_title;
+        ip.innerHTML = '';
+        d.topics.forEach(t => {
+            const b = document.createElement('button'); b.className = 'help-index-item'; b.innerText = t.title;
+            b.onclick = () => { document.querySelectorAll('.help-index-item').forEach(x=>x.classList.remove('active-help-topic')); b.classList.add('active-help-topic'); cp.innerHTML=t.content; };
+            ip.appendChild(b);
+        });
+        if (d.topics.length) ip.firstChild.click();
+    } catch(e) { ip.innerHTML = "<div style='font-size:12px;color:#ef4444;padding:12px;'>Failed.</div>"; }
+}
+</script>
+{% endblock %}

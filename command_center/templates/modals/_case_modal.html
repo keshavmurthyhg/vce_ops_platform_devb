@@ -1,0 +1,24 @@
+{% macro case_modal(modal_id, tracker_key, badge, title) %}
+<div id="{{ modal_id }}" class="cc-preview-overlay cc-case-modal" data-tracker="{{ tracker_key }}"
+     onclick="if(event.target===this) closeCaseModal(this)">
+    <div class="cc-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="{{ modal_id }}Number">
+        <div class="cc-preview-header">
+            <div class="cc-preview-header-left">
+                <span class="cc-preview-source">{{ badge }}</span>
+                <span id="{{ modal_id }}Number" class="cc-preview-number" data-case-number>{{ title }}</span>
+                <a class="cc-preview-open" data-case-link href="#" target="_blank" rel="noopener noreferrer">Open &#8599;</a>
+            </div>
+            <div class="cc-preview-header-actions">
+                <button class="cc-preview-export" type="button" data-preview-export="html" title="Save interactive preview to HTML">HTML</button>
+                <button class="cc-preview-export" type="button" data-preview-export="docx" title="Save preview to Word">Word</button>
+                <button class="cc-preview-export" type="button" data-preview-export="pdf" title="Save preview to PDF">PDF</button>
+                <button class="cc-preview-export" type="button" data-preview-export="xlsx" title="Save focused preview to Excel">Excel</button>
+                <button class="cc-preview-close" type="button" onclick="closeCaseModal(this.closest('.cc-case-modal'))" aria-label="Close details">&#10005;</button>
+            </div>
+        </div>
+        <div class="cc-preview-body" data-case-body>
+            <div class="cc-preview-loading">Loading details&hellip;</div>
+        </div>
+    </div>
+</div>
+{% endmacro %}

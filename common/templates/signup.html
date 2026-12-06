@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Create account — Ops Platform</title>
+    <link rel="stylesheet"
+          href="{{ url_for('common_static.static', filename='css/design-system.css') }}">
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--ds-bg-body);
+            font-family: "Segoe UI", system-ui, sans-serif;
+        }
+        .login-card {
+            width: 360px;
+            background: var(--ds-bg-surface);
+            border: 1px solid var(--ds-border);
+            border-radius: 10px;
+            padding: 32px 28px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+        .login-brand { font-size: 18px; font-weight: 600; color: var(--ds-text-heading); margin: 0 0 4px; }
+        .login-sub { font-size: 13px; color: var(--ds-text-muted); margin: 0 0 22px; }
+        .login-field { margin-bottom: 14px; }
+        .login-field label { display: block; font-size: 12.5px; color: var(--ds-text-secondary); margin-bottom: 5px; }
+        .login-field input {
+            width: 100%; box-sizing: border-box; padding: 8px 10px;
+            border: 1px solid var(--ds-border-medium); border-radius: 6px;
+            font-size: 13.5px; background: var(--ds-bg-inset); color: var(--ds-text-primary);
+        }
+        .login-hint { font-size: 11.5px; color: var(--ds-text-muted); margin: -8px 0 14px; }
+        .login-submit {
+            width: 100%; padding: 9px 0; border: none; border-radius: 6px;
+            background: var(--ds-accent); color: var(--ds-accent-on);
+            font-size: 13.5px; font-weight: 600; cursor: pointer;
+        }
+        .login-submit:hover { background: var(--ds-accent-hover); }
+        .login-error {
+            background: #fdecea; color: #b3261e; border: 1px solid #f5c2bd;
+            border-radius: 6px; font-size: 12.5px; padding: 8px 10px; margin-bottom: 16px;
+        }
+        .login-success {
+            background: #eaf6ec; color: #1e7e34; border: 1px solid #b9e3c0;
+            border-radius: 6px; font-size: 12.5px; padding: 10px 12px; margin-bottom: 16px;
+        }
+        .login-back { display: block; margin-top: 16px; font-size: 12.5px; color: var(--ds-accent-text); text-decoration: none; text-align: center; }
+        .login-back:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <p class="login-brand">Ops Platform</p>
+        <p class="login-sub">Create a viewer account</p>
+
+        {% if success %}
+            <div class="login-success">
+                Account created. You have read/download access once an admin
+                enables specific modules for you — sign in any time.
+            </div>
+            <a class="login-back" href="{{ url_for('auth.login') }}">Go to sign in →</a>
+        {% else %}
+            {% if error %}
+            <div class="login-error">{{ error }}</div>
+            {% endif %}
+
+            {% if not disabled %}
+            <form method="post" action="{{ url_for('auth.signup') }}">
+                <div class="login-field">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" autofocus autocomplete="username" required>
+                </div>
+                <div class="login-field">
+                    <label for="display_name">Display name</label>
+                    <input type="text" id="display_name" name="display_name" autocomplete="name">
+                </div>
+                <div class="login-field">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" autocomplete="new-password" required>
+                </div>
+                <div class="login-field">
+                    <label for="confirm">Confirm password</label>
+                    <input type="password" id="confirm" name="confirm" autocomplete="new-password" required>
+                </div>
+                <div class="login-field">
+                    <label for="invite_code">Invite code</label>
+                    <input type="text" id="invite_code" name="invite_code" required>
+                </div>
+                <p class="login-hint">Get the invite code from your admin. New accounts start as read-only viewers.</p>
+
+                <button type="submit" class="login-submit">Create account</button>
+            </form>
+            {% endif %}
+            <a class="login-back" href="{{ url_for('auth.login') }}">← Back to sign in</a>
+        {% endif %}
+    </div>
+</body>
+</html>

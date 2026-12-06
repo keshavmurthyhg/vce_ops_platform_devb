@@ -1,0 +1,205 @@
+{% extends "home.html" %}
+
+{% block sidebar %}
+
+<!-- Empty sidebar for home page -->
+<div class="sidebar-content">
+    <!-- intentionally empty -->
+</div>
+
+{% endblock %}
+
+
+{% block content %}
+
+<!-- ========================= -->
+<!-- TOP NAVIGATION BAR -->
+<!-- ========================= -->
+<div class="top-nav-bar">
+
+    <div class="top-nav-left">
+        <button class="top-home-btn">
+            🏠 Home
+        </button>
+    </div>
+
+    <div class="top-nav-center">
+        <div class="module-title-pill">
+            Ops Platform Dashboard
+        </div>
+    </div>
+
+    <div class="top-nav-right-actions">
+        <div class="top-search-wrapper" id="topSearchWrapper">
+            <button class="search-trigger-btn" onclick="toggleGlobalSearch()" title="Search Dashboard">
+                🔍
+            </button>
+            <input
+                type="text"
+                id="globalSearchInput"
+                class="top-search-input"
+                placeholder="Search page modules..."
+                onkeyup="executePageSearch(this.value)"
+            >
+        </div>
+
+        <button class="help-btn" onclick="toggleHelpSystemModal()">?</button>
+    </div>
+
+</div>
+
+
+<!-- ========================= -->
+<!-- HOME DASHBOARD CONTENT
+========================= -->
+<div class="scrollable-report-content">
+
+    <!-- Welcome Card -->
+    <div class="card">
+        <h2>Welcome to Ops Platform</h2>
+        <p>
+            Select a module below to continue.
+        </p>
+    </div>
+
+
+    <!-- Module Grid -->
+    <div class="home-module-grid">
+
+        <!-- Operations Center -->
+        <a href="/operations-center"
+           class="home-module-card">
+            <h3>Operations Center</h3>
+            <p>Monitor support emails, integration failures, incidents and daily operations</p>
+        </a>
+
+        <!-- Windchill Monitoring -->
+        <a href="/windchill-monitoring" class="home-module-card">
+            <h3>Windchill Monitoring</h3>
+            <p>Monitor Windchill system performance and health</p>
+        </a>
+
+        <!-- DCN Analytics  -->
+        <a href="/dcn-analytics"
+            class="home-module-card">
+            <h3>DCN Analytics Dashboard</h3>
+            <p>Historical analytics and trends for skipped DCN sequences</p>
+        </a>        
+
+        <!-- Search -->
+        <a href="/search" class="home-module-card">
+            <h3>Search Module</h3>
+            <p>Search incidents using filters, sources and advanced queries</p>
+        </a>
+
+        <!-- RCA -->
+        <a href="/report" class="home-module-card">
+            <h3>RCA Report Generator</h3>
+            <p>Create RCA reports with preview/edit/download support</p>
+        </a>
+
+        <!-- Bulk -->
+        <a href="/bulk" class="home-module-card">
+            <h3>Bulk Generator</h3>
+            <p>Generate reports in bulk with ZIP exports</p>
+        </a>
+
+        <!-- Converter -->
+        <a href="/converter" class="home-module-card">
+            <h3>Document Converter</h3>
+            <p>Convert PPT/PDF/Word files</p>
+        </a>
+
+        <!-- Excel Compare -->
+        <a href="/excel-compare" class="home-module-card">
+            <h3>Excel Compare</h3>
+            <p>Compare Excel sheets and identify changes</p>
+        </a>
+
+        <!-- Word Compare -->
+        <a href="/word-compare" class="home-module-card">
+            <h3>Word Compare</h3>
+            <p>Compare Word documents and highlight differences</p>
+        </a>
+
+        <!-- Excel Merge -->
+        <a href="/excel-merge" class="home-module-card">
+            <h3>Excel Merge</h3>
+            <p>Merge Excel files intelligently without duplicates</p>
+        </a>
+
+        <!-- WC log4j analyzer -->
+        <a href="/log-analyzer" class="home-module-card">
+            <h3>Log Analyzer</h3>
+            <p>Reads the log file in 4 MB slices directly from your disk</p>
+        </a>
+        
+        <!-- GZ Reader -->
+        <a href="/gz-reader" class="home-module-card">
+            <h3>GZ Reader</h3>
+            <p>Visualize JMX, XML, CSV, JSON and text exports.</p>
+        </a>
+
+        <!-- DCN Sequence -->
+        <a href="/dcn-sequence" class="home-module-card">
+            <h3>DCN Sequence Finder</h3>
+            <p>Find missing DCN sequence numbers from SearchResults Excel</p>
+        </a>
+
+        <!-- Optional test card -->
+        <a href="/common-layout" class="home-module-card">
+            <h3>Common Layout Test</h3>
+            <p>Reusable shell testing</p>
+        </a>
+        
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block page_js %}
+<script>
+    let platformHelpTopics = [];
+
+    /**
+     * Intercept function fired automatically by common.js layout hooks
+     * when the system overlay modal switches from hidden to visible status.
+     */
+    async function loadModuleHelpData() {
+        const indexPane = document.getElementById("helpModalIndexPane");
+        const contentPane = document.getElementById("helpModalContentPane");
+        if (!indexPane || !contentPane) return;
+
+        indexPane.innerHTML = "<div style='font-size:12px; color:#94a3b8; padding:12px;'>Loading documentation...</div>";
+        
+        try {
+            const response = await fetch("/api/help/home-platform");
+            const data = await response.json();
+            
+            document.getElementById("helpModuleTitle").innerText = data.module_title;
+            platformHelpTopics = data.topics;
+            indexPane.innerHTML = "";
+
+            platformHelpTopics.forEach(topic => {
+                const btn = document.createElement("button");
+                btn.className = "help-index-item";
+                btn.innerText = topic.title;
+                btn.onclick = () => {
+                    document.querySelectorAll('.help-index-item').forEach(b => b.classList.remove('active-help-topic'));
+                    btn.classList.add('active-help-topic');
+                    contentPane.innerHTML = topic.content;
+                };
+                indexPane.appendChild(btn);
+            });
+
+            // Automatically open the first index topic by default
+            if (platformHelpTopics.length > 0) indexPane.firstChild.click();
+
+        } catch (err) {
+            console.error("Home help loader failure:", err);
+            indexPane.innerHTML = "<div style='font-size:12px; color:#ef4444; padding:12px;'>Failed to fetch documentation.</div>";
+        }
+    }
+</script>
+{% endblock %}

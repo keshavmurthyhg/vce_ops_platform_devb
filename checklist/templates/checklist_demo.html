@@ -1,0 +1,72 @@
+{% extends "main.html" %}
+{% block page_title %}Incident Checklists — Ops Platform{% endblock %}
+{% block module_name %}Incident Checklists{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('checklist.static', filename='checklist.css') }}">
+{% endblock %}
+
+{% block content %}
+<div style="padding: 20px;">
+    <p style="font-size: 13px; color: var(--ds-text-muted); margin-bottom: 16px; max-width: 760px;">
+        Standalone preview — lists incidents currently active in the Gantt chart.
+        Click <strong>Checklist</strong> to auto-generate (or open) its checklist.
+        This isn't wired into the Gantt chart view itself yet.
+    </p>
+    <div class="cl-incident-list">
+        {% for item in incidents %}
+        <div class="cl-incident-row">
+            <div style="flex:1; min-width:0;">
+                <div class="cl-incident-title">{{ item.title }}</div>
+                <div class="cl-incident-meta">
+                    {{ item.category }} &middot; {{ item.priority }} &middot; {{ item.status }}
+                </div>
+            </div>
+            <span class="cl-badge">{{ item.guessed_type }}</span>
+            <button class="cl-btn cl-btn-primary"
+                    data-id="{{ item.id }}" data-title="{{ item.title }}" data-category="{{ item.category }}"
+                    onclick="Checklist.open(this.dataset.id, this.dataset.title, this.dataset.category)">
+                Checklist
+            </button>
+        </div>
+        {% else %}
+        <div style="color: var(--ds-text-muted); font-size: 13px;">No active incidents found in the Gantt data.</div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script>window.IS_ADMIN = {{ 'true' if current_user and current_user.role == 'admin' else 'false' }};</script>
+<script src="{{ url_for('checklist.static', filename='checklist.js') }}"></script>
+<script>
+/* ── Connect Help button to Checklist help topics ── */
+async function loadModuleHelpData() {
+    const ip = document.getElementById('helpModalIndexPane');
+    const cp = document.getElementById('helpModalContentPane');
+    const mt = document.getElementById('helpModuleTitle');
+    if (!ip || !cp) return;
+    ip.innerHTML = "<div style='padding:14px;font-size:12px;color:#888'>Loading help…</div>";
+    try {
+        const r = await fetch('/api/help/checklist');
+        const d = await r.json();
+        if (mt) mt.textContent = d.module_title || 'Incident Checklists Help';
+        ip.innerHTML = '';
+        (d.topics || []).forEach(t => {
+            const b = document.createElement('button');
+            b.className = 'help-index-item';
+            b.textContent = t.title;
+            b.onclick = () => {
+                document.querySelectorAll('.help-index-item').forEach(x => x.classList.remove('active-help-topic'));
+                b.classList.add('active-help-topic');
+                cp.innerHTML = t.content || '';
+            };
+            ip.appendChild(b);
+        });
+        if (d.topics && d.topics.length) ip.firstChild.click();
+    } catch(e) {
+        ip.innerHTML = "<div style='padding:14px;font-size:12px;color:#ef4444'>Help failed to load.</div>";
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,241 @@
+{% extends "main.html" %}
+{% block page_title %}DCN Analytics Dashboard{% endblock %}
+{% block module_name %}DCN Analytics{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('dcn_analytics.static', filename='dcn_analytics.css') }}">
+{% endblock %}
+
+{% block rail_icons %}
+<button class="rail-btn" id="railKpi" title="KPI Summary"
+        onclick="openFlyPanel('panel-kpi', this, 'KPI Summary')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railFilter" title="Filters"
+        onclick="openFlyPanel('panel-filter', this, 'Filters')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railDownload" title="Download Reports"
+        onclick="openFlyPanel('panel-download', this, 'Download Reports')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+    </svg>
+</button>
+{% endblock %}
+
+{% block fly_panel %}
+<div id="panel-kpi" class="panel-section">
+    <div class="panel-heading">KPI Summary</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <div style="background:#f0f6ff;border:1px solid #c7dfff;border-radius:3px;padding:10px;text-align:center">
+            <div style="font-size:22px;font-weight:700;color:#0f6cbd" id="totalMissingKpi">0</div>
+            <div style="font-size:10px;color:#616161;font-weight:600;text-transform:uppercase">Total</div>
+        </div>
+        <div style="background:#dff6dd;border:1px solid #9fd89a;border-radius:3px;padding:10px;text-align:center">
+            <div style="font-size:22px;font-weight:700;color:#107c10" id="currentMonthKpi">0</div>
+            <div style="font-size:10px;color:#616161;font-weight:600;text-transform:uppercase">Current</div>
+        </div>
+    </div>
+    <div class="panel-heading">Latest Missing DCNs</div>
+    <div id="latestDcnKpi" style="font-size:12px;color:#242424;line-height:1.6;padding:2px">—</div>
+    <div style="font-size:10px;color:#a19f9d;margin-top:8px" title="Date of the most recent detected DCN gap, not the automation refresh time">Latest gap date: <span id="lastUpdatedKpi">—</span></div>
+</div>
+
+<div id="panel-filter" class="panel-section">
+    <div class="panel-heading">Date Filter</div>
+    <label class="panel-label">Field</label>
+    <select id="dateField" class="panel-select"><option value="created">Created Date</option></select>
+    <label class="panel-label">Filter Type</label>
+    <select id="dateFilterType" class="panel-select" onchange="handleDateFilterType()">
+        <option value="none">No Filter</option>
+        <option value="range">Date Range</option>
+        <option value="year">By Year</option>
+        <option value="quick">Quick Select</option>
+    </select>
+    <div id="dateRangeSection" class="date-sub-section">
+        <label class="panel-label">From</label><input type="date" id="startDate" class="panel-input">
+        <label class="panel-label">To</label><input type="date" id="endDate" class="panel-input">
+    </div>
+    <div id="yearSection" class="date-sub-section">
+        <label class="panel-label">Select Years</label>
+        <div style="display:flex;flex-direction:column;gap:5px;margin-top:4px">
+            <label style="font-size:12px;cursor:pointer"><input type="checkbox" value="2026" checked> 2026</label>
+            <label style="font-size:12px;cursor:pointer"><input type="checkbox" value="2025" checked> 2025</label>
+            <label style="font-size:12px;cursor:pointer"><input type="checkbox" value="2024" checked> 2024</label>
+            <label style="font-size:12px;cursor:pointer"><input type="checkbox" value="2023" checked> 2023</label>
+        </div>
+    </div>
+    <div id="quickSection" class="date-sub-section">
+        <div style="display:flex;flex-direction:column;gap:5px;margin-top:4px">
+            <label style="font-size:12px;cursor:pointer"><input type="radio" name="quickDate" value="7"> Last 7 Days</label>
+            <label style="font-size:12px;cursor:pointer"><input type="radio" name="quickDate" value="30"> Last 30 Days</label>
+            <label style="font-size:12px;cursor:pointer"><input type="radio" name="quickDate" value="90"> Last 90 Days</label>
+            <label style="font-size:12px;cursor:pointer"><input type="radio" name="quickDate" value="365"> Last 1 Year</label>
+        </div>
+    </div>
+    <div class="panel-btn-row" style="margin-top:10px">
+        <button class="panel-btn accent" onclick="applyDashboardFilters()">Apply</button>
+        <button class="panel-btn" onclick="clearWorkspace()">Reset</button>
+    </div>
+</div>
+
+<div id="panel-download" class="panel-section">
+    <div class="panel-heading">Download Reports</div>
+    <button id="downloadFullDashboardBtn" class="panel-btn accent" style="margin-bottom:5px">📊 Full Excel Dashboard</button>
+    <button id="downloadMonthlyBtn" class="panel-btn" style="margin-bottom:5px">Monthly Missing DCNs</button>
+    <button id="downloadDailyBtn" class="panel-btn">Daily Missing Summary</button>
+</div>
+{% endblock %}
+
+{# ── Settings TOC entry (common rail Settings icon → shared modal) ──
+   No Dashboard/tile-visibility section exists here (unlike windchill_monitoring
+   / operations_center), so there's nothing safe to expose to read-only
+   accounts — stays fully admin-only. ── #}
+{% block module_settings_toc_items %}
+{% if current_user and current_user.role == 'admin' %}
+<button class="panel-btn" onclick="openSettingsModal('dcn-automation','module'); closeFlyPanel();">🤖 Automation</button>
+<button class="panel-btn" style="margin-top:4px" onclick="openSettingsModal('dcn-timings','module'); closeFlyPanel(); loadModuleTimings('dcn');">⏱ Tracker Timings</button>
+{% endif %}
+{% endblock %}
+
+{# ── Settings modal extensions: DCN Automation tab ── #}
+{% block extra_settings_nav %}
+{% if current_user and current_user.role == 'admin' %}
+<button class="settings-nav-item" data-scope="module" onclick="showSettingsSection('dcn-automation',this)">🤖 Automation</button>
+<button class="settings-nav-item" data-scope="module" onclick="showSettingsSection('dcn-timings',this); loadModuleTimings('dcn')">⏱ Tracker Timings</button>
+<button class="settings-nav-item" data-scope="module" onclick="showSettingsSection('dcn-filtering',this)">🔎 Filtering</button>
+{% endif %}
+{% endblock %}
+
+{% block extra_settings_sections %}
+{% if current_user and current_user.role == 'admin' %}
+<div class="settings-section" id="settings-dcn-timings">
+    <h3>Tracker Timings (DCN Analytics)</h3>
+    <span class="settings-hint">Configure Yesterday and Full Range waits independently. Values are seconds.</span>
+    <div id="dcnTimingRows" style="margin-top:12px;"></div>
+    <button class="settings-save-btn" onclick="saveModuleTimings('dcn')">💾 Save Timing Preferences</button>
+    <span id="dcnTimingStatus" class="settings-hint"></span>
+</div>
+{% endif %}
+<div class="settings-section" id="settings-dcn-automation">
+    <h3>Automation (DCN Analytics)</h3>
+
+    <div class="settings-group">
+        <label class="settings-label">
+            <input type="checkbox" id="dcnPrefMasterEnabled" onchange="saveDcnPreferences()">
+            Automation Enabled (scheduled jobs)
+        </label>
+        <div class="settings-hint">Scheduled jobs run server-side at the times configured for each job below, independent of this dashboard being open.</div>
+    </div>
+
+    <div class="settings-group">
+        <label class="settings-label">Scheduled Saved Searches</label>
+        <div id="dcnPrefJobRows"></div>
+    </div>
+
+    <div class="settings-group">
+        <label class="settings-label">On-Demand — Today's Saved Search</label>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <input type="text" id="dcnTodaySavedSearchName" placeholder="Windchill saved search name" style="font-size:11px;flex:1;min-width:160px;" onchange="saveDcnPreferences()">
+            <button class="panel-btn accent" id="dcnRunTodayBtn" onclick="runDcnJob('today')">▶ Run Now</button>
+        </div>
+        <span id="dcnTodayStatus" class="settings-hint"></span>
+    </div>
+
+    <div class="settings-group">
+        <label class="settings-label">Edge Automation Session</label>
+        <button class="panel-btn" id="dcnLaunchEdgeBtn" onclick="launchDcnEdge()">🌐 Launch Edge Debug</button>
+    </div>
+
+    <button class="settings-save-btn" onclick="saveDcnPreferences()">💾 Save Preferences</button>
+    <span id="dcnPrefStatus" class="settings-hint"></span>
+</div>
+
+<div class="settings-section" id="settings-dcn-filtering">
+    <h3>Filtering (DCN Analytics)</h3>
+    <span class="settings-hint">Add your own filters to clean up the daily summary rows shown after applying date/year filters — e.g. field "Year" equals "2026".</span>
+    <div id="dcnFilteringSectionBody"></div>
+</div>
+{% endblock %}
+
+{% block module_status %}{% endblock %}
+
+{% block toolbar_left %}
+<button id="refreshBtn" class="mod-toolbar-btn accent">Refresh Dashboard</button>
+<label class="mod-toolbar-btn" style="cursor:pointer">
+    Upload Latest Excel
+    <input type="file" id="uploadExcel" hidden>
+</label>
+<button id="runDcnTodayToolbarBtn" class="mod-toolbar-btn" onclick="runDcnJob('today')">▶ Run DCN_Today</button>
+<button id="runDcnCatchupToolbarBtn" class="mod-toolbar-btn" onclick="runDcnJob('catchup')">↻ Recover Missing DCNs</button>
+{% endblock %}
+
+{% block toolbar_right %}
+<span class="dcn-toolbar-meta" title="Most recent successful automation run or manual upload — not the latest detected gap date">
+    🕐 Data refreshed: <span id="dataRefreshedToolbar">—</span>
+</span>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid-container">
+    <div class="dashboard-left-column">
+        <div class="dashboard-card chart-card-wrapper">
+            <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
+                <span>Monthly DCN Skipped Trend</span>
+                <div id="chartTypeIconGroup" style="display:flex;gap:4px;">
+                    <button class="chart-icon-btn active-chart-view" data-type="bar" title="Bar Chart">📊</button>
+                    <button class="chart-icon-btn" data-type="line" title="Line Chart">📈</button>
+                    <button class="chart-icon-btn" data-type="pie" title="Pie Chart">🍕</button>
+                </div>
+            </div>
+            <div class="chart-wrapper"><canvas id="monthlyTrendChart"></canvas></div>
+        </div>
+        <div class="dashboard-card daily-summary-card-wrapper">
+            <div class="card-header">Daily Skipped Summary</div>
+            <div class="table-scroll-wrapper">
+                <table class="analytics-table daily-summary-table">
+                    <thead><tr>
+                        <th class="col-sl-no">SL NO</th><th class="col-date">Date</th>
+                        <th class="col-sequence">Sequence Skipped</th><th>Skipped DCN Numbers</th>
+                    </tr></thead>
+                    <tbody id="dailySummaryBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="dashboard-right-column">
+        <div class="dashboard-card pivot-full-height-card">
+            <div class="card-header">Monthly Pivot Summary</div>
+            <div class="pivot-flex-wrapper">
+                <table class="analytics-table pivot-head-table">
+                    <thead><tr><th>Month</th><th>2023</th><th>2024</th><th>2025</th><th>2026</th></tr></thead>
+                </table>
+                <div class="pivot-body-scroll">
+                    <table class="analytics-table">
+                        <tbody id="pivotTableBody"></tbody>
+                    </table>
+                </div>
+                <table class="analytics-table pivot-foot-table">
+                    <tfoot id="pivotTableFoot"></tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('dcn_analytics.static', filename='dcn_analytics.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('railKpi');
+    if (btn) openFlyPanel('panel-kpi', btn, 'KPI Summary');
+});
+</script>
+{% endblock %}

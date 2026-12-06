@@ -1,0 +1,124 @@
+{% extends "main.html" %}
+{% block page_title %}Data Rehost — Ops Platform{% endblock %}
+{% block module_name %}Data Rehost{% endblock %}
+{% block toolbar_left %}
+{% set admin_group = 'environment-releases' %}
+{% set admin_group_label = 'Environment and releases' %}
+{% set admin_view = 'data_rehost' %}
+{% include '_admin_group_nav.html' %}
+{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('env_data_sync.static', filename='env_data_sync.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="eds-wrap">
+
+    {% if not (current_user and current_user.role == 'admin') %}
+    <div class="eds-admin-gate">
+        Data Rehost is an admin-only tool. Sign in as an admin to use it.
+    </div>
+    {% else %}
+
+    <div class="eds-toolbar">
+        <div class="eds-env-picker">
+            <label>Source</label>
+            <select id="edsSource"></select>
+        </div>
+        <div class="eds-arrow">→</div>
+        <div class="eds-env-picker">
+            <label>Target</label>
+            <select id="edsTarget"></select>
+        </div>
+        <button class="eds-btn eds-btn-primary" onclick="EDS.loadDiff()">Compare</button>
+        <button class="eds-btn" onclick="EDS.downloadDiff()" id="edsDownloadBtn" disabled>⬇ Download (.xlsx)</button>
+        <div class="eds-filters" id="edsFilters">
+            <button class="eds-chip active" data-status="all" onclick="EDS.setFilter('all')">All</button>
+            <button class="eds-chip" data-status="added" onclick="EDS.setFilter('added')">Added</button>
+            <button class="eds-chip" data-status="modified" onclick="EDS.setFilter('modified')">Modified</button>
+            <button class="eds-chip" data-status="removed" onclick="EDS.setFilter('removed')">Removed</button>
+        </div>
+    </div>
+
+    <div id="edsMessage" class="eds-message hidden"></div>
+
+    <div class="eds-table-wrap">
+        <table class="eds-table">
+            <thead>
+                <tr>
+                    <th class="eds-th-check"><input type="checkbox" id="edsSelectAll" onclick="EDS.toggleSelectAll(this.checked)"></th>
+                    <th>Path</th>
+                    <th>Status</th>
+                    <th>Source</th>
+                    <th>Target</th>
+                </tr>
+            </thead>
+            <tbody id="edsTableBody">
+                <tr><td colspan="5" class="eds-empty">Pick a source/target and click Compare.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="eds-actionbar">
+        <label class="eds-checkbox-option">
+            <input type="checkbox" id="edsAlsoRemove"> Also remove files missing from source (mirrors deletions)
+        </label>
+        <span class="eds-selected-count" id="edsSelectedCount">0 selected</span>
+        <button class="eds-btn eds-btn-danger" onclick="EDS.openConfirm()" id="edsApplyBtn" disabled>Apply Selected</button>
+    </div>
+
+    {% endif %}
+</div>
+
+<!-- Confirm modal -->
+<div class="eds-modal-backdrop hidden" id="edsConfirmModal" onclick="EDS.closeConfirm()">
+    <div class="eds-modal" onclick="event.stopPropagation()">
+        <div class="eds-modal-header-row">
+            <h3>Confirm Data Rehost</h3>
+            <button class="eds-modal-x" onclick="EDS.closeConfirm()" title="Close" aria-label="Close">&times;</button>
+        </div>
+        <p id="edsConfirmSummary"></p>
+        <p>A backup of everything about to change on the target will be taken automatically first.</p>
+        <p>Type the target environment name (<strong id="edsConfirmTargetName"></strong>) to confirm:</p>
+        <input type="text" id="edsConfirmInput" class="eds-confirm-input" autocomplete="off">
+        <div class="eds-modal-actions">
+            <button class="eds-btn" onclick="EDS.closeConfirm()">Cancel</button>
+            <button class="eds-btn eds-btn-danger" onclick="EDS.apply()">Apply</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script src="{{ url_for('env_data_sync.static', filename='env_data_sync.js') }}"></script>
+<script>
+async function loadModuleHelpData() {
+    const ip = document.getElementById('helpModalIndexPane');
+    const cp = document.getElementById('helpModalContentPane');
+    const mt = document.getElementById('helpModuleTitle');
+    if (!ip || !cp) return;
+    ip.innerHTML = "<div style='padding:14px;font-size:12px;color:#888'>Loading help…</div>";
+    try {
+        const r = await fetch('/api/help/env_data_sync');
+        const d = await r.json();
+        if (mt) mt.textContent = d.module_title || 'Data Rehost Help';
+        ip.innerHTML = '';
+        (d.topics || []).forEach(t => {
+            const b = document.createElement('button');
+            b.className = 'help-index-item';
+            b.textContent = t.title;
+            b.onclick = () => {
+                document.querySelectorAll('.help-index-item').forEach(x => x.classList.remove('active-help-topic'));
+                b.classList.add('active-help-topic');
+                cp.innerHTML = t.content || '';
+            };
+            ip.appendChild(b);
+        });
+        if (d.topics && d.topics.length) ip.firstChild.click();
+    } catch (e) {
+        ip.innerHTML = "<div style='padding:14px;font-size:12px;color:#ef4444'>Help failed to load.</div>";
+    }
+}
+</script>
+{% endblock %}

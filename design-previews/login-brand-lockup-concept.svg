@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" role="img" aria-labelledby="title desc">
+  <title id="title">Ops Platform login brand lockup concept</title>
+  <desc id="desc">Welcome to above the Ops Platform logo and name, with a single tagline below.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#071f35"/>
+      <stop offset="0.68" stop-color="#0f4c81"/>
+      <stop offset="1" stop-color="#0f6cbd"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="75%" cy="16%" r="42%">
+      <stop offset="0" stop-color="#20a67a" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#20a67a" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#001324" flood-opacity=".32"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="620" rx="30" fill="url(#bg)"/>
+  <rect width="1200" height="620" rx="30" fill="url(#glow)"/>
+  <path d="M-80 570C200 410 350 720 670 525s430-65 650-210" fill="none" stroke="#51b5ff" stroke-opacity=".16" stroke-width="2"/>
+  <path d="M-60 610C220 475 420 750 735 555s405-90 570-15" fill="none" stroke="#20c997" stroke-opacity=".13" stroke-width="2"/>
+
+  <text x="600" y="105" text-anchor="middle" fill="#9dccf4" font-family="Segoe UI, Arial, sans-serif" font-size="34" font-weight="400">Welcome to</text>
+  <rect x="566" y="132" width="68" height="5" rx="2.5" fill="#49a8ff"/>
+
+  <g transform="translate(205 165) scale(1.72)" filter="url(#shadow)">
+    <g fill="none" stroke="#80bfff" stroke-width="6" stroke-linecap="round">
+      <path d="M49 49 34 34"/>
+      <path d="m79 49 15-15" stroke="#49cfa8"/>
+      <path d="M49 79 34 94" stroke="#557896"/>
+      <path d="m79 79 15 15"/>
+    </g>
+    <circle cx="27" cy="27" r="20" fill="#1677df" stroke="#b9ddff" stroke-width="2"/>
+    <g fill="#fff"><rect x="16" y="29" width="5" height="9" rx="1"/><rect x="24.5" y="23" width="5" height="15" rx="1"/><rect x="33" y="16" width="5" height="22" rx="1"/></g>
+    <circle cx="101" cy="27" r="20" fill="#20a67a" stroke="#a7f3d0" stroke-width="2"/>
+    <g fill="#fff">
+      <rect x="98" y="10" width="6" height="8" rx="1.5"/><rect x="98" y="36" width="6" height="8" rx="1.5"/>
+      <rect x="84" y="24" width="8" height="6" rx="1.5"/><rect x="110" y="24" width="8" height="6" rx="1.5"/>
+      <rect x="98" y="10" width="6" height="8" rx="1.5" transform="rotate(45 101 27)"/><rect x="98" y="36" width="6" height="8" rx="1.5" transform="rotate(45 101 27)"/>
+      <rect x="84" y="24" width="8" height="6" rx="1.5" transform="rotate(45 101 27)"/><rect x="110" y="24" width="8" height="6" rx="1.5" transform="rotate(45 101 27)"/>
+      <circle cx="101" cy="27" r="12"/>
+    </g>
+    <circle cx="101" cy="27" r="5" fill="#20a67a"/>
+    <circle cx="27" cy="101" r="20" fill="#123f63" stroke="#83a9c7" stroke-width="2"/>
+    <circle cx="24" cy="97" r="8" fill="none" stroke="#fff" stroke-width="5"/><path d="m30 103 8 8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="101" cy="101" r="20" fill="#1677df" stroke="#b9ddff" stroke-width="2"/>
+    <g fill="#fff"><rect x="97" y="87" width="8" height="8" rx="1.5"/><rect x="86" y="106" width="8" height="8" rx="1.5"/><rect x="97" y="106" width="8" height="8" rx="1.5"/><rect x="108" y="106" width="8" height="8" rx="1.5"/></g>
+    <path d="M101 95v7M90 102h22M90 102v4M101 102v4M112 102v4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="64" cy="64" r="25" fill="#092f4f" stroke="#b9ddff" stroke-width="3"/>
+    <path d="M42 66h11l6-15 9 28 7-18 5 5h7" fill="none" stroke="#20c997" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <g transform="translate(485 235)">
+    <text x="0" y="82" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="76" font-weight="700" letter-spacing="-2">Ops Platform</text>
+    <text x="4" y="127" fill="#9dc3e8" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="400">for VCE</text>
+  </g>
+
+  <text x="600" y="485" text-anchor="middle" fill="#d3e4f5" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="400">Everything you need to keep operations moving.</text>
+</svg>

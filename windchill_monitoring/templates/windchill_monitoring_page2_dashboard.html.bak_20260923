@@ -1,0 +1,36 @@
+<div class="wm-dash-page" id="dashPage2">
+    <div class="wm-kpi-row">
+        <div class="wm-kpi-tile wm-kpi-changerpt" data-widget="kpi_change_report" onclick="wmKpiClick('changeReport', runChangeReportAutomation);">
+            <span class="ops-widget-close" title="Close this tile" onclick="event.stopPropagation(); wmCloseWidget('kpi_change_report');">✕</span>
+            <div class="wm-kpi-icon">📋</div><div class="wm-kpi-val" id="kpiChangeReport">—</div>
+            <div class="wm-kpi-label">Change Notice Failures</div><div class="wm-kpi-sub" id="kpiChangeReportSub">Change Notice · Failed status</div>
+        </div>
+        <div class="wm-kpi-tile wm-kpi-disttarget" data-widget="kpi_disttarget" onclick="wmKpiClick('distributionTarget', runDistributionTargetAutomation);">
+            <span class="ops-widget-close" title="Close this tile" onclick="event.stopPropagation(); wmCloseWidget('kpi_disttarget');">✕</span>
+            <div class="wm-kpi-icon">📦</div><div class="wm-kpi-val" id="kpiDistTarget">—</div>
+            <div class="wm-kpi-label">Distribution Targets</div><div class="wm-kpi-sub" id="kpiDistTargetSub">Distribution Target · Failed status</div>
+        </div>
+        <div class="wm-kpi-tile wm-kpi-onrcache" data-widget="kpi_onr_cache" onclick="wmKpiClick('onrDoc', runOnrDocAutomation);">
+            <span class="ops-widget-close" title="Close this tile" onclick="event.stopPropagation(); wmCloseWidget('kpi_onr_cache');">✕</span>
+            <div class="wm-kpi-icon">⏱️</div><div class="wm-kpi-val" id="kpiOnrCache">—</div>
+            <div class="wm-kpi-label">ONR Doc Cache Update</div><div class="wm-kpi-sub" id="kpiOnrCacheSub">Time since last cache update</div>
+        </div>
+    </div>
+    <div class="wm-cards-grid">
+        <div class="wm-mini-card wm-mini-changerpt">
+            <div class="wm-card-header"><span class="wm-card-title">📋 Change Report</span><a class="wm-card-link" onclick="showSection('changeReport')">View All →</a></div>
+            <div class="wm-card-body" id="dashChangeReportContainer"><div class="wm-empty-msg">Click <strong>▶ Run Now</strong> in the toolbar.</div></div>
+            <div class="wm-card-footer"><span class="wm-foot-label">📋 Last run</span><span id="changeReportFooterTime" class="wm-foot-time">—</span></div>
+        </div>
+        <div class="wm-mini-card wm-mini-disttarget">
+            <div class="wm-card-header"><span class="wm-card-title">📦 Distribution Targets</span><a class="wm-card-link" onclick="showSection('distributionTarget')">View All →</a></div>
+            <div class="wm-card-body" id="dashDistTargetContainer"><div class="wm-empty-msg">Click <strong>▶ Run Now</strong> in the toolbar.</div></div>
+            <div class="wm-card-footer"><span class="wm-foot-label">📦 Last run</span><span id="distTargetFooterTime" class="wm-foot-time">—</span></div>
+        </div>
+        <div class="wm-mini-card wm-mini-onrcache">
+            <div class="wm-card-header"><span class="wm-card-title">⏱️ ONR Cache Activity</span><a class="wm-card-link" onclick="showSection('onrDoc')">View All →</a></div>
+            <div class="wm-card-body" id="dashOnrCacheContainer"><div class="wm-empty-msg">Click <strong>▶ Run Now</strong> in the toolbar.</div></div>
+            <div class="wm-card-footer"><span class="wm-foot-label">⏱️ Last collected</span><span id="onrCacheFooterTime" class="wm-foot-time">—</span></div>
+        </div>
+    </div>
+</div>

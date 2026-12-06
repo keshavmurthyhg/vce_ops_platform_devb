@@ -1,0 +1,377 @@
+{% extends "main.html" %}
+{% block page_title %}Search Module{% endblock %}
+{% block module_name %}Search{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('command_center.static', filename='command_center.css') }}">
+<link rel="stylesheet" href="{{ url_for('search.static', filename='search.css') }}">
+{% endblock %}
+
+{% block rail_icons %}
+<button class="rail-btn" id="railSource" title="Source" onclick="openFlyPanel('panel-source', this, 'Source')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+</button>
+<button class="rail-btn" id="railGroup" title="User Group" onclick="openFlyPanel('panel-group', this, 'User Group')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+</button>
+<button class="rail-btn" id="railStatusFilter" title="Status Filter" onclick="openFlyPanel('panel-status', this, 'Status Filter')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+</button>
+<button class="rail-btn" id="railDate" title="Date Filter" onclick="openFlyPanel('panel-date', this, 'Date Filter')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+</button>
+<button class="rail-btn" id="railPredefinedReport" title="Predefined Report" onclick="openFlyPanel('panel-predefined-report', this, 'Predefined Report')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2"/></svg>
+</button>
+<button class="rail-btn" id="railSettings" title="Settings" onclick="openFlyPanel('panel-settings', this, 'Settings')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+</button>
+{% endblock %}
+
+{% block fly_panel %}
+{# SOURCE #}
+<div id="panel-source" class="panel-section">
+    <div class="panel-heading">Source</div>
+    <div class="checkbox-grid" style="display:flex;flex-direction:column;gap:6px;margin-top:4px">
+        <label style="font-size:12px;cursor:pointer"><input type="checkbox" id="source_all" checked> ALL</label>
+        <label style="font-size:12px;cursor:pointer"><input type="checkbox" class="source-item" value="AZURE" checked> AZURE</label>
+        <label style="font-size:12px;cursor:pointer"><input type="checkbox" class="source-item" value="SNOW" checked> SNOW</label>
+        <label style="font-size:12px;cursor:pointer"><input type="checkbox" class="source-item" value="PTC" checked> PTC</label>
+        <label style="font-size:12px;cursor:pointer"><input type="checkbox" class="source-item" value="AOM" checked> AOM</label>
+    </div>
+    <div class="panel-heading" style="margin-top:10px">Search In</div>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px">
+        <label style="font-size:12px;cursor:pointer"><input type="checkbox" id="searchInShortDesc" class="search-in-item" value="short_description" checked> Short Description</label>
+        <label style="font-size:12px;cursor:pointer"><input type="checkbox" id="searchInDescription" class="search-in-item" value="description"> Description</label>
+        <label style="font-size:12px;cursor:pointer"><input type="checkbox" id="searchInResolution" class="search-in-item" value="resolution_notes"> Resolution Notes</label>
+    </div>
+    <div class="panel-btn-row" style="margin-top:10px">
+        <button class="panel-btn accent" onclick="performSearch()">Search</button>
+        <button class="panel-btn" onclick="clearSearchWorkspace()">Clear</button>
+    </div>
+</div>
+
+{# USER GROUP #}
+<div id="panel-group" class="panel-section">
+    <div class="panel-heading">User Group</div>
+    <button class="panel-btn" style="margin-bottom:5px" onclick="openUserGroupModal()">Manage Mapping</button>
+    <button class="panel-btn" onclick="toggleExistingGroupsSection()">Existing Groups</button>
+    <div id="existingGroupsSection" class="group-section-content" style="margin-top:8px">
+        <div id="existingGroupsContainer"></div>
+    </div>
+</div>
+
+{# STATUS FILTER #}
+<div id="panel-status" class="panel-section">
+    <div class="panel-heading">Status Filter</div>
+    <label class="panel-label">Status</label>
+    <select id="statusFilter" class="panel-select"><option value="">All Statuses</option></select>
+    <label class="panel-label">Priority</label>
+    <select id="priorityFilter" class="panel-select"><option value="">All Priorities</option></select>
+    <label class="panel-label">Group</label>
+    <select id="groupFilter" class="panel-select"><option value="">All Groups</option></select>
+    <div class="panel-btn-row" style="margin-top:10px">
+        <button class="panel-btn accent" onclick="performSearch()">Apply</button>
+        <button class="panel-btn" onclick="clearSearchWorkspace()">Reset</button>
+    </div>
+</div>
+
+{# DATE FILTER #}
+<div id="panel-date" class="panel-section">
+    <div class="panel-heading">Date Filter</div>
+    <label class="panel-label">Field</label>
+    <select id="dateField" class="panel-select">
+        <option value="created">Created Date</option>
+        <option value="resolved">Resolved Date</option>
+    </select>
+    <label class="panel-label">Filter Type</label>
+    <select id="dateFilterType" class="panel-select" onchange="handleDateFilterType()">
+        <option value="none">No Filter</option>
+        <option value="range">Date Range</option>
+        <option value="year">By Year</option>
+        <option value="quick">Quick Select</option>
+    </select>
+    <div id="dateRangeSection" class="date-sub-section">
+        <label class="panel-label">From</label><input type="date" id="startDate" class="panel-input">
+        <label class="panel-label">To</label><input type="date" id="endDate" class="panel-input">
+    </div>
+    <div id="yearSection" class="date-sub-section">
+        <select id="yearFilter" class="panel-select">
+            <option value="">Select Year</option>
+            <option value="2026">2026</option><option value="2025">2025</option>
+            <option value="2024">2024</option><option value="2023">2023</option>
+            <option value="2022">2022</option><option value="2021">2021</option>
+        </select>
+    </div>
+    <div id="quickSection" class="date-sub-section">
+        <select id="quickDate" class="panel-select">
+            <option value="">Quick Select</option>
+            <option value="7">Last 7 Days</option><option value="30">Last 30 Days</option>
+            <option value="90">Last 90 Days</option><option value="365">Last 1 Year</option>
+        </select>
+    </div>
+    <div class="panel-btn-row" style="margin-top:10px">
+        <button class="panel-btn accent" onclick="performSearch()">Apply</button>
+    </div>
+</div>
+
+{# PREDEFINED REPORT #}
+<div id="panel-predefined-report" class="panel-section">
+    <div class="panel-heading">Predefined Report</div>
+    <div class="predefined-report-note">Match members of the selected group in the selected source fields.</div>
+    <label class="panel-label" for="reportGroupFilter">User Group</label>
+    <select id="reportGroupFilter" class="panel-select">
+        <option value="">Select Group</option>
+    </select>
+    <div class="panel-heading report-section-heading">Created By</div>
+    <div class="report-source-list">
+        <label><input type="checkbox" class="report-created-source" value="PTC" checked> PTC</label>
+        <label><input type="checkbox" class="report-created-source" value="AZURE" checked> Azure Bug</label>
+        <label><input type="checkbox" class="report-created-source" value="AOM" checked> AOM</label>
+        <label><input type="checkbox" class="report-created-source" value="SNOW"> SNOW</label>
+    </div>
+    <div class="panel-heading report-section-heading">Assigned To</div>
+    <div class="report-source-list">
+        <label><input type="checkbox" class="report-assigned-source" value="SNOW" checked> SNOW</label>
+        <label><input type="checkbox" class="report-assigned-source" value="PTC"> PTC</label>
+        <label><input type="checkbox" class="report-assigned-source" value="AZURE"> Azure Bug</label>
+        <label><input type="checkbox" class="report-assigned-source" value="AOM"> AOM</label>
+    </div>
+    <div class="panel-heading report-section-heading">Created Date Range</div>
+    <label class="panel-label" for="reportStartDate">From</label>
+    <input type="date" id="reportStartDate" class="panel-input">
+    <label class="panel-label" for="reportEndDate">To</label>
+    <input type="date" id="reportEndDate" class="panel-input">
+    <div id="predefinedReportError" class="predefined-report-error" role="alert"></div>
+    <div class="panel-btn-row report-action-row">
+        <button class="panel-btn accent" id="applyPredefinedReportBtn" onclick="applyPredefinedReport(false)">Apply</button>
+        <button class="panel-btn" id="downloadPredefinedReportBtn" onclick="applyPredefinedReport(true)">Download</button>
+    </div>
+</div>
+
+{# SETTINGS #}
+<div id="panel-settings" class="panel-section">
+    <div class="panel-heading">Visible Columns</div>
+    <div style="display:flex;flex-direction:column;gap:5px;font-size:12px">
+        <label style="cursor:pointer"><input type="checkbox" id="col-toggle-vendorticket" checked onchange="toggleColumn('vendorticket',this.checked)"> Vendor Ticket</label>
+        <label style="cursor:pointer"><input type="checkbox" id="col-toggle-azurebug" checked onchange="toggleColumn('azurebug',this.checked)"> Azure Bug</label>
+        <label style="cursor:pointer"><input type="checkbox" id="col-toggle-azureuserstory" checked onchange="toggleColumn('azureuserstory',this.checked)"> Azure User Story</label>
+        <label style="cursor:pointer"><input type="checkbox" id="col-toggle-ptcarticles" checked onchange="toggleColumn('ptcarticles',this.checked)"> PTC Articles</label>
+        <label style="cursor:pointer"><input type="checkbox" id="col-toggle-incidents" checked onchange="toggleColumn('incidents',this.checked)"> Incidents</label>
+        <label style="cursor:pointer"><input type="checkbox" id="col-toggle-dcnnumbers" checked onchange="toggleColumn('dcnnumbers',this.checked)"> DCN Numbers</label>
+        <label style="cursor:pointer"><input type="checkbox" id="col-toggle-partnumbers" checked onchange="toggleColumn('partnumbers',this.checked)"> Part Numbers</label>
+        <label style="cursor:pointer"><input type="checkbox" id="col-toggle-createdby" checked onchange="toggleColumn('createdby',this.checked)"> Created By</label>
+        <label style="cursor:pointer"><input type="checkbox" id="col-toggle-resolveddate" checked onchange="toggleColumn('resolveddate',this.checked)"> Resolved Date</label>
+    </div>
+    <div class="panel-heading" style="margin-top:10px">Row Highlight</div>
+    <label style="font-size:12px;cursor:pointer"><input type="checkbox" id="pref-row-colors" checked onchange="toggleRowColors(this.checked)"> Colour rows by source</label>
+    <div class="panel-heading" style="margin-top:10px">Default Sort</div>
+    <select id="pref-sort-by" class="panel-select" style="margin-bottom:5px" onchange="applyPreferenceSort()">
+        <option value="number">Number</option><option value="created_date">Created Date</option>
+        <option value="priority">Priority</option><option value="status">Status</option>
+    </select>
+    <select id="pref-sort-dir" class="panel-select" onchange="applyPreferenceSort()">
+        <option value="desc">Newest → Oldest</option><option value="asc">Oldest → Newest</option>
+    </select>
+</div>
+{% endblock %}
+
+{% block module_status %}{% endblock %}
+
+{% block toolbar_left %}
+<input type="text" id="searchInput" class="toolbar-search-input" placeholder="Search keywords or case number..." aria-label="Search keywords, incident, Azure, or PTC case number" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" style="width:280px">
+<button id="searchBtn" class="primary-btn">Search</button>
+<button id="downloadBtn" class="primary-btn">Download</button>
+{% endblock %}
+
+{% block toolbar_right %}
+<div class="search-refresh-status" role="status" aria-label="Data last refreshed {{ last_refresh }} IST">
+    <span class="search-refresh-label">Last refreshed:</span>
+    <strong>{{ last_refresh }}</strong>
+    <span class="search-refresh-timezone">IST</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="search-kpi-bar">
+    {% for key, label, css_class in [('total', 'Total', ''), ('open', 'Open / On Hold', 'kpi-open'), ('closed', 'Closed', 'kpi-closed'), ('cancelled', 'Cancelled', 'kpi-cancelled')] %}
+    <div class="search-kpi-tile {{ css_class }}">
+        <button type="button" class="kpi-current kpi-filter-button" data-kpi-bucket="{{ key }}" data-kpi-source="" aria-pressed="false" title="Show all {{ label }} L2-team records">
+            <span class="kpi-tile-label">{{ label }}</span><strong class="kpi-tile-value" id="kpi{{ key|capitalize }}">{{ kpi[key] }}</strong>
+        </button>
+        <div class="kpi-source-list" aria-label="{{ label }} totals by source">
+            {% for source in ['azure', 'snow', 'ptc', 'aom'] %}
+            <button type="button" class="kpi-source-row kpi-filter-button" data-kpi-bucket="{{ key }}" data-kpi-source="{{ source|upper }}" aria-pressed="false" title="Show {{ source|upper }} {{ label }} records"><span>{{ source|upper }}</span><strong>{{ kpi.sources[source][key] }}</strong></button>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+<div class="results-summary-bar">
+    <div>
+        <div id="resultsCountLabel" class="results-count results-count--empty"><span id="resultCount">0</span> Results</div>
+        <div class="results-breakdown" aria-label="Filter results by source">
+            <button type="button" class="source-count-filter" data-source="AZURE" aria-pressed="false">AZURE: <span id="azureCount">0</span></button>
+            <span class="source-count-separator" aria-hidden="true">|</span>
+            <button type="button" class="source-count-filter" data-source="SNOW" aria-pressed="false">SNOW: <span id="snowCount">0</span></button>
+            <span class="source-count-separator" aria-hidden="true">|</span>
+            <button type="button" class="source-count-filter" data-source="PTC" aria-pressed="false">PTC: <span id="ptcCount">0</span></button>
+            <span class="source-count-separator" aria-hidden="true">|</span>
+            <button type="button" class="source-count-filter" data-source="AOM" aria-pressed="false">AOM: <span id="aomCount">0</span></button>
+        </div>
+    </div>
+    <div class="table-controls-bar">
+        <select id="rowsPerPage" class="rows-select">
+            <option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option>
+        </select>
+        <div class="pagination-controls">
+            <button id="firstPageBtn" class="page-btn" type="button" aria-label="First page" title="First page"><svg class="page-icon page-icon-double" viewBox="0 0 16 16" aria-hidden="true"><path d="M7.5 4 3.5 8l4 4M12.5 4l-4 4 4 4"/></svg></button>
+            <button id="prevPageBtn"  class="page-btn" type="button" aria-label="Previous page" title="Previous page"><svg class="page-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m10 4-4 4 4 4"/></svg></button>
+            <span   id="pageInfo"     class="page-info">0 to 0 of 0</span>
+            <button id="nextPageBtn"  class="page-btn" type="button" aria-label="Next page" title="Next page"><svg class="page-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg></button>
+            <button id="lastPageBtn"  class="page-btn" type="button" aria-label="Last page" title="Last page"><svg class="page-icon page-icon-double" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 4 4 4-4 4M8.5 4l4 4-4 4"/></svg></button>
+        </div>
+    </div>
+</div>
+<div class="search-results-container">
+    <div class="table-scroll-wrapper">
+        <table id="searchResultsTable">
+            <colgroup>
+                <col id="col-slno"><col id="col-number"><col id="col-description">
+                <col id="col-vendorticket"><col id="col-azurebug"><col id="col-azureuserstory">
+                <col id="col-ptcarticles"><col id="col-incidents"><col id="col-dcnnumbers"><col id="col-partnumbers">
+                <col id="col-priority"><col id="col-status">
+                <col id="col-createdby"><col id="col-createddate"><col id="col-assignedto"><col id="col-resolveddate">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th data-column="slno">SL No<div class="resize-handle"></div></th>
+                    <th data-column="number" data-sort="number" onclick="sortResults('number')" class="sortable">Number<div class="resize-handle"></div></th>
+                    <th data-column="description" data-sort="description" onclick="sortResults('description')" class="sortable">Description<div class="resize-handle"></div></th>
+                    <th data-column="vendorticket"><span class="column-label">Vendor Ticket</span><div class="resize-handle"></div></th>
+                    <th data-column="azurebug"><span class="column-label">Azure Bug</span><div class="resize-handle"></div></th>
+                    <th data-column="azureuserstory"><span class="column-label">Azure User Story</span><div class="resize-handle"></div></th>
+                    <th data-column="ptcarticles"><span class="column-label">PTC Articles</span><div class="resize-handle"></div></th>
+                    <th data-column="incidents"><span class="column-label">Incidents</span><div class="resize-handle"></div></th>
+                    <th data-column="dcnnumbers">DCN Numbers<div class="resize-handle"></div></th>
+                    <th data-column="partnumbers">Part Numbers<div class="resize-handle"></div></th>
+                    <th data-column="priority" data-sort="priority" onclick="sortResults('priority')" class="sortable">Priority<div class="resize-handle"></div></th>
+                    <th data-column="status" data-sort="status" onclick="sortResults('status')" class="sortable">Status<div class="resize-handle"></div></th>
+                    <th data-column="createdby">Created By<div class="resize-handle"></div></th>
+                    <th data-column="createddate" data-sort="created_date" onclick="sortResults('created_date')" class="sortable">Created Date<div class="resize-handle"></div></th>
+                    <th data-column="assignedto">Assigned To<div class="resize-handle"></div></th>
+                    <th data-column="resolveddate" data-sort="resolved_date" onclick="sortResults('resolved_date')" class="sortable">Resolved Date<div class="resize-handle"></div></th>
+                </tr>
+            </thead>
+            <tbody id="searchResultsBody"></tbody>
+        </table>
+    </div>
+</div>
+
+{# User Group Modal — unchanged from original #}
+<div id="userGroupModal" class="ugm-overlay" onclick="closeUserGroupModalOutside(event)">
+    <div class="ugm-dialog">
+        <div class="ugm-header"><span class="ugm-title">User Group Mapping</span><button class="ugm-close-btn" onclick="closeUserGroupModal()">✕</button></div>
+        <div class="ugm-tabs">
+            <button class="ugm-tab active-ugm-tab" id="tab-manage" onclick="switchUgmTab('manage')">Manage Group</button>
+            <button class="ugm-tab" id="tab-refresh" onclick="switchUgmTab('refresh')">Refresh Users</button>
+            <button class="ugm-tab" id="tab-existing" onclick="switchUgmTab('existing')">Existing Groups</button>
+        </div>
+        <div class="ugm-tab-panel" id="panel-manage">
+            <div class="ugm-body">
+                <div class="ugm-left">
+                    <div class="ugm-field-row"><label class="ugm-label">Group Name:</label><input type="text" id="ugmGroupNameInput" class="ugm-text-input" placeholder="Enter group name"></div>
+                    <div class="ugm-field-row"><label class="ugm-label">Search User:</label><input type="text" id="ugmSearchUserInput" class="ugm-text-input" placeholder="Filter users..." oninput="filterUgmUsers()"><button class="ugm-search-btn" onclick="filterUgmUsers()">Search</button><button class="ugm-clear-btn" onclick="clearUgmSearch()">Clear</button></div>
+                    <div class="ugm-list-label">All Users:</div>
+                    <div class="ugm-user-list" id="ugmAllUsersList"><div class="ugm-loading">Loading users...</div></div>
+                    <button class="ugm-add-btn" onclick="addSelectedToGroup()">Add &gt;&gt;</button>
+                </div>
+                <div class="ugm-right">
+                    <div class="ugm-list-label">Group Members:</div>
+                    <div class="ugm-member-list" id="ugmGroupMembersList"></div>
+                    <button class="ugm-remove-btn" onclick="removeSelectedFromGroup()">Remove</button>
+                </div>
+            </div>
+        </div>
+        <div class="ugm-tab-panel ugm-tab-hidden" id="panel-refresh">
+            <div class="ugm-refresh-panel">
+                <div class="ugm-restart-notice">⚠️ <strong>First time?</strong> Restart server after replacing files so Python loads the new <code>/search/collect-users</code> route.</div>
+                <div class="ugm-refresh-info"><div class="ugm-refresh-icon">🔄</div><div class="ugm-refresh-desc">Collect unique user names from data files and update <code>data/user_group_mapping.csv</code>. Existing assignments preserved.</div></div>
+                <div class="ugm-source-cards">
+                    <div class="ugm-source-card"><div class="ugm-source-badge azure-badge">AZURE</div><div class="ugm-source-detail"><strong>Azure.csv</strong><br>Columns: <em>Created By, Assigned To</em></div></div>
+                    <div class="ugm-source-card"><div class="ugm-source-badge snow-badge">SNOW</div><div class="ugm-source-detail"><strong>Snow.xlsx</strong><br>Columns: <em>Assigned To, Opened By</em></div></div>
+                    <div class="ugm-source-card"><div class="ugm-source-badge ptc-badge">PTC</div><div class="ugm-source-detail"><strong>Ptc.csv</strong><br>Columns: <em>Case Contact, Case Assignee</em></div></div>
+                </div>
+                <div class="ugm-refresh-note">⚙️ Email addresses are automatically stripped from names during collection.</div>
+                <button class="ugm-refresh-btn" id="ugmRefreshBtn" onclick="runCollectUsers()">🔄 Refresh Users from Data Files</button>
+                <div id="ugmRefreshStatus" class="ugm-refresh-status"></div>
+                <div id="ugmRefreshPreview" class="ugm-refresh-preview ugm-tab-hidden"><div class="ugm-list-label" style="margin-bottom:8px;">Collected Users <span id="ugmRefreshCount" class="ugm-count-badge"></span></div><div class="ugm-refresh-user-list" id="ugmRefreshUserList"></div></div>
+            </div>
+        </div>
+        <div class="ugm-tab-panel ugm-tab-hidden" id="panel-existing">
+            <div class="ugm-existing-panel">
+                <div class="ugm-existing-toolbar"><span class="ugm-existing-hint">Click a group to load it into Manage Group tab for editing.</span><button class="ugm-search-btn" onclick="loadUgmExistingGroups()">↺ Reload</button></div>
+                <div id="ugmExistingGroupsContainer" class="ugm-existing-grid"><div class="ugm-loading">Loading groups...</div></div>
+            </div>
+        </div>
+        <div class="ugm-footer">
+            <button class="ugm-ok-btn" onclick="saveAndCloseGroupModal()">OK</button>
+            <button class="ugm-apply-btn" onclick="saveGroupMappingFromModal()">Apply</button>
+            <button class="ugm-cancel-btn" onclick="closeUserGroupModal()">Cancel</button>
+        </div>
+    </div>
+</div>
+
+{# TICKET PREVIEW MODAL — Command Center feature parity, excluding email history #}
+<div id="ticketPreviewModal" class="cc-preview-overlay cc-case-modal" data-tracker="incident" onclick="closeTicketPreviewOutside(event)">
+    <div class="cc-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="tpvNumber">
+        <div class="cc-preview-header">
+            <div class="cc-preview-header-left">
+                <span id="tpvSourceBadge" class="cc-preview-source"></span>
+                <span id="tpvNumber" class="cc-preview-number"></span>
+                <a id="tpvExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="cc-preview-open" title="Open in source system">Open &#8599;</a>
+            </div>
+            <div class="cc-preview-header-actions">
+                <button class="cc-preview-export" type="button" data-search-preview-export="html" title="Save interactive preview to HTML">HTML</button>
+                <button class="cc-preview-export" type="button" data-search-preview-export="docx" title="Save preview to Word">Word</button>
+                <button class="cc-preview-export" type="button" data-search-preview-export="pdf" title="Save preview to PDF">PDF</button>
+                <button class="cc-preview-export" type="button" data-search-preview-export="xlsx" title="Save focused preview to Excel">Excel</button>
+                <button class="cc-preview-close" type="button" onclick="closeTicketPreview()" aria-label="Close details">&#10005;</button>
+            </div>
+        </div>
+        <div class="cc-preview-body" id="tpvBody">
+            <div class="cc-preview-loading">Loading&hellip;</div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block page_js %}
+<script>window.CROSS_LINK_CONSUMER = "search";</script>
+<script src="{{ url_for('search.static', filename='cross_link_preferences.js') }}"></script>
+<script src="{{ url_for('search.static', filename='search.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('railSource');
+    if (btn) openFlyPanel('panel-source', btn, 'Source');
+});
+async function loadModuleHelpData() {
+    const ip = document.getElementById('helpModalIndexPane');
+    const cp = document.getElementById('helpModalContentPane');
+    if (!ip || !cp) return;
+    ip.innerHTML = "<div style='font-size:12px;color:#a19f9d;padding:12px;'>Loading…</div>";
+    try {
+        const r = await fetch('/api/help/search'); const d = await r.json();
+        document.getElementById('helpModuleTitle').innerText = d.module_title;
+        ip.innerHTML = '';
+        d.topics.forEach(t => {
+            const b = document.createElement('button'); b.className = 'help-index-item'; b.innerText = t.title;
+            b.onclick = () => { document.querySelectorAll('.help-index-item').forEach(x=>x.classList.remove('active-help-topic')); b.classList.add('active-help-topic'); cp.innerHTML=t.content; };
+            ip.appendChild(b);
+        });
+        if (d.topics.length) ip.firstChild.click();
+    } catch(e) { ip.innerHTML = "<div style='font-size:12px;color:#ef4444;padding:12px;'>Failed.</div>"; }
+}
+</script>
+{% endblock %}

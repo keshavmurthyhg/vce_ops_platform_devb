@@ -1,0 +1,871 @@
+{% extends "main.html" %}
+{% block page_title %}Operations Center{% endblock %}
+{% block module_name %}Operations Center{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('operations_center.static', filename='operations_center.css', v='20261127-dashboard-density-2') }}">
+<link rel="stylesheet" href="{{ url_for('command_center.static', filename='command_center.css') }}">
+{% endblock %}
+
+{% block rail_icons %}
+<button class="rail-btn" id="railDashboard" title="Dashboard"
+        onclick="openFlyPanel('panel-dashboard', this, 'Dashboard')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+        <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railSources" title="Data Sources"
+        onclick="openFlyPanel('panel-sources', this, 'Data Sources')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <ellipse cx="12" cy="5" rx="9" ry="3"/>
+        <path d="M3 5v5c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+        <path d="M3 10v5c0 1.66 4 3 9 3s9-1.34 9-3v-5"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railReports" title="Reports"
+        onclick="openFlyPanel('panel-reports', this, 'Reports')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 3 14 8 19 8"/>
+        <line x1="8" y1="13" x2="16" y2="13"/>
+        <line x1="8" y1="17" x2="12" y2="17"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railDigest" title="Prepare Digest"
+        onclick="openFlyPanel('panel-digest', this, 'Prepare Digest')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+        <polyline points="22,6 12,13 2,6"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railFilter" title="Filters"
+        onclick="openFlyPanel('panel-filter', this, 'Filters')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+    </svg>
+</button>
+{% endblock %}
+
+{# ── Settings TOC entries (common rail Settings icon → shared modal) ──
+   Read-only accounts only get Dashboard (KPI tile visibility) — it's their
+   only way to restore a tile they closed via its own ✕, since the other
+   sections trigger or configure live Outlook/Excel automation and stay
+   admin-only. ── #}
+{% block module_settings_toc_items %}
+{% if current_user and current_user.role == 'admin' %}
+<button class="panel-btn" onclick="openSettingsModal('ops-automation','module'); closeFlyPanel();">🤖 Automation</button>
+<button class="panel-btn" style="margin-top:4px" onclick="openSettingsModal('ops-timings','module'); closeFlyPanel(); loadModuleTimings('ops');">⏱ Tracker Timings</button>
+<button class="panel-btn" style="margin-top:4px" onclick="openSettingsModal('ops-filtering','module'); closeFlyPanel();">🔎 Filtering</button>
+<button class="panel-btn" style="margin-top:4px" onclick="openSettingsModal('ops-report','module'); closeFlyPanel();">📋 Reports &amp; Alerts</button>
+{% endif %}
+<button class="panel-btn" style="margin-top:4px" onclick="openSettingsModal('ops-dashboard','module'); closeFlyPanel();">🧩 Dashboard</button>
+{% if current_user and current_user.role == 'admin' %}
+<button class="panel-btn" style="margin-top:4px" onclick="openServerMappingModal(); closeFlyPanel();">🖧 Server Mapping</button>
+{% endif %}
+{% endblock %}
+
+{% block fly_panel %}
+<div id="panel-dashboard" class="panel-section">
+    <div class="panel-heading">Navigate</div>
+    <button class="panel-btn active" onclick="showSection('dashboard');closeFlyPanel()">Dashboard View</button>
+    <button class="panel-btn" onclick="showSection('support');closeFlyPanel()">Support Emails</button>
+    <button class="panel-btn" onclick="showSection('failure');closeFlyPanel()">PROD Failures</button>
+    <button class="panel-btn" onclick="showSection('incident');closeFlyPanel()">SNOW Incidents</button>
+    <button class="panel-btn" onclick="showSection('azure');closeFlyPanel()">Azure Bugs</button>
+    <button class="panel-btn" onclick="showSection('ptc');closeFlyPanel()">PTC Tracking</button>
+    <div class="panel-heading">Actions</div>
+    <button class="panel-btn" onclick="refreshOperationsData()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+            <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+        Refresh Data
+    </button>
+</div>
+
+<div id="panel-sources" class="panel-section">
+    <div class="panel-heading">Outlook Collectors</div>
+    <button class="panel-btn collector-btn" id="collectSupportBtn"
+            onclick="opsCollect('support-emails','collectSupportBtn','Support Emails')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="12" height="12">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+            <polyline points="22,6 12,13 2,6"/>
+        </svg>
+        Collect Support Emails
+    </button>
+    <div class="collector-status" id="statusSupportBtn"></div>
+    <button class="panel-btn collector-btn" id="collectFailureBtn"
+            onclick="opsCollect('integration-failures','collectFailureBtn','Integration Failures')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="12" height="12">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        Collect PROD Failures
+    </button>
+    <div class="collector-status" id="statusFailureBtn"></div>
+
+    <div class="panel-heading">Excel / Power Query</div>
+    <button class="panel-btn collector-btn collector-snow-btn" id="refreshPowerQueryBtn" onclick="refreshPowerQuery()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="12" height="12">
+            <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+        Refresh Power Query
+    </button>
+    <button class="panel-btn collector-btn collector-edge-btn" onclick="launchEdgeDebug()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="12" height="12">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+        </svg>
+        Launch Edge Debug
+    </button>
+
+    <div class="panel-heading">Upload Data Files</div>
+    <button class="panel-btn collector-btn collector-upload-btn" onclick="openUploadModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="12" height="12">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        Upload Latest Data Files
+    </button>
+    <div class="collector-status" id="statusUpload"></div>
+</div>
+
+<div id="panel-reports" class="panel-section">
+    <div class="panel-heading">Reports</div>
+    <button class="panel-btn accent" onclick="openDailyReport()">📋 Daily Report</button>
+    <button class="panel-btn" onclick="openWeeklyReport()">📅 Weekly Report</button>
+    <button class="panel-btn" onclick="openSummaryReport()">📊 Summary Report</button>
+    <button class="panel-btn" onclick="openRangeReport()">📆 Date Range Report</button>
+</div>
+
+<div id="panel-digest" class="panel-section">
+    <div class="panel-heading">Prepare Digest</div>
+    <p>Builds HTML email digests for all 9 trackers.</p>
+    <button class="panel-btn accent" onclick="prepareAllDigests()">✨ Build All Digests</button>
+    <a href="/windchill-monitoring" class="panel-btn" style="justify-content:center">Windchill Status</a>
+</div>
+
+<div id="panel-filter" class="panel-section">
+    <div class="panel-heading">Section Filters</div>
+    <p>Click a section tab to load filters.</p>
+    {# CRITICAL: JS buildFilters() writes into THIS exact id="dynamicFilters" div #}
+    <div id="dynamicFilters"></div>
+</div>
+
+{% endblock %}
+
+{# ── Settings modal extensions: OPS Automation + Reports & Alerts tabs ── #}
+{% block extra_settings_nav %}
+{% if current_user and current_user.role == 'admin' %}
+<button class="settings-nav-item" data-scope="module" onclick="showSettingsSection('ops-automation',this)">🤖 Automation</button>
+<button class="settings-nav-item" data-scope="module" onclick="showSettingsSection('ops-timings',this); loadModuleTimings('ops')">⏱ Tracker Timings</button>
+<button class="settings-nav-item" data-scope="module" onclick="showSettingsSection('ops-filtering',this)">🔎 Filtering</button>
+<button class="settings-nav-item" data-scope="module" onclick="showSettingsSection('ops-report',this)">📋 Reports &amp; Alerts</button>
+{% endif %}
+<button class="settings-nav-item" data-scope="module" onclick="showSettingsSection('ops-dashboard',this)">🧩 Dashboard</button>
+{% if current_user and current_user.role == 'admin' %}
+<button class="settings-nav-item" data-scope="module" onclick="closeSettingsModal(); openServerMappingModal();">🖧 Server Mapping</button>
+{% endif %}
+{% endblock %}
+
+{% block extra_settings_sections %}
+{% if current_user and current_user.role == 'admin' %}
+<div class="settings-section" id="settings-ops-timings">
+    <h3>Tracker Timings (Operations Center)</h3>
+    <span class="settings-hint">Timeouts and waits are in seconds and apply on the next tracker run.</span>
+    <div id="opsTimingRows" style="margin-top:12px;"></div>
+    <button class="settings-save-btn" onclick="saveModuleTimings('ops')">💾 Save Timing Preferences</button>
+    <span id="opsTimingStatus" class="settings-hint"></span>
+</div>
+{% endif %}
+<div class="settings-section" id="settings-ops-automation">
+    <h3>Automation (Operations Center)</h3>
+    <div id="opsAutomationSectionBody"></div>
+</div>
+
+<div class="settings-section" id="settings-ops-filtering">
+    <h3>Filtering (Operations Center)</h3>
+    <span class="settings-hint">Add your own filters to clean up what shows in each tracker's table. A row must pass every filter for its tracker to remain visible.</span>
+    <div id="opsFilteringSectionBody"></div>
+</div>
+
+<div class="settings-section" id="settings-ops-report">
+    <h3>Reports &amp; Alerts (Operations Center)</h3>
+    <div id="opsReportSectionBody"></div>
+</div>
+
+<div class="settings-section" id="settings-ops-dashboard">
+    <h3>Dashboard (Operations Center)</h3>
+    <span class="settings-hint">Set KPI and mini-card lookback ranges, and choose which KPI tiles are visible. Use 0 days for all available data.</span>
+    <div id="opsDashboardSectionBody"></div>
+</div>
+{% endblock %}
+
+{% block module_status %}{% endblock %}
+
+{% block toolbar_left %}
+<button class="ops-toolbar-btn" id="opsRefreshDataBtn" onclick="refreshOperationsData()">
+    🔄 Refresh Data
+</button>
+<button class="ops-toolbar-btn green" id="opsRunNowBtn" onclick="runAllOpsAutomationNow()" title="Run automation for all Operations Center trackers">
+    ▶ Run Now
+</button>
+<div class="ops-tab-group">
+    <button class="ops-tab active" id="dashboardToolbarBtn" onclick="showSection('dashboard')">Dashboard</button>
+    <button class="ops-tab" id="supportToolbarBtn"  onclick="showSection('support')">Support Emails</button>
+    <button class="ops-tab" id="failureToolbarBtn"  onclick="showSection('failure')">PROD Failures</button>
+    <button class="ops-tab" id="incidentToolbarBtn" onclick="showSection('incident')">SNOW Incidents</button>
+    <button class="ops-tab" id="azureToolbarBtn"    onclick="showSection('azure')">Azure Bugs</button>
+    <button class="ops-tab" id="ptcToolbarBtn"      onclick="showSection('ptc')">PTC Tracking</button>
+</div>
+{% endblock %}
+
+{% block toolbar_right %}
+<button class="ops-toolbar-btn warn ops-digest-btn" id="opsDigestBtn" onclick="prepareAllDigests()">✨ Prepare Digest</button>
+<a href="/windchill-monitoring" class="ops-toolbar-btn app-switcher-icon windchill-switcher-btn">
+    <svg class="windchill-icon" viewBox="0 0 32 32" fill="none" width="14" height="14">
+        <circle cx="16" cy="16" r="5" stroke="currentColor" stroke-width="2" fill="none"/>
+        <path d="M16 2v4M16 26v4M2 16h4M26 16h4M6.3 6.3l2.8 2.8M22.9 22.9l2.8 2.8M25.7 6.3l-2.8 2.8M9.1 22.9l-2.8 2.8"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    WC Monitoring
+</a>
+{% endblock %}
+
+{% block content %}
+
+{# ══════════════════════════════════════════════════════════════════
+   DASHBOARD — deliberately NOT .operations-section
+   JS showSection() does: querySelectorAll(".operations-section").forEach(hide)
+   then getElementById(section+"Section").style.display = "flex"
+   So dashboardSection must NOT have class operations-section, but its
+   inner opsDashboard div IS needed by opsShowDashboard() / opsOpenDetail()
+══════════════════════════════════════════════════════════════════ #}
+<div id="dashboardSection" style="display:flex;flex-direction:column;gap:12px;padding:16px;">
+<div id="opsDashboard" class="ops-dashboard-wrap">
+
+    <div class="ops-kpi-row">
+        <div class="ops-kpi-tile ops-tile-support" data-widget="kpi_support" onclick="opsKpiClick('support', function(){ opsCollect('support-emails','collectSupportBtn','Support Emails'); });" title="Click to collect from Outlook &amp; open">
+            <span class="ops-widget-close" title="Close this tile" onclick="event.stopPropagation(); _opsCloseWidget('kpi_support');">✕</span>
+            <span class="ops-tile-icon">✉️</span>
+            <span class="ops-tile-val" id="dash-support-count">&mdash;</span>
+            <span class="ops-tile-label">Support Emails</span>
+            <span class="ops-tile-sub" id="dash-pending-actions">Loading&hellip;</span>
+        </div>
+        <div class="ops-kpi-tile ops-tile-failure" data-widget="kpi_failure" onclick="opsKpiClick('failure', function(){ opsCollect('integration-failures','collectFailureBtn','Integration Failures'); });" title="Click to collect from Outlook &amp; open">
+            <span class="ops-widget-close" title="Close this tile" onclick="event.stopPropagation(); _opsCloseWidget('kpi_failure');">✕</span>
+            <span class="ops-tile-icon">⚠️</span>
+            <span class="ops-tile-val" id="dash-failure-count">&mdash;</span>
+            <span class="ops-tile-label">PROD Failures</span>
+            <span class="ops-tile-sub" id="dash-critical-servers">Loading&hellip;</span>
+        </div>
+        <div class="ops-kpi-tile ops-tile-snow" data-widget="kpi_incident" onclick="opsKpiClick('incident', function(){ opsRefreshTrackerData('incident', 'SNOW Incidents'); });" title="Click to download, retain, and merge the latest ServiceNow incident report">
+            <span class="ops-widget-close" title="Close this tile" onclick="event.stopPropagation(); _opsCloseWidget('kpi_incident');">✕</span>
+            <span class="ops-tile-icon">📋</span>
+            <span class="ops-tile-val" id="dash-incident-count">&mdash;</span>
+            <span class="ops-tile-label">SNOW Incidents</span>
+            <span class="ops-tile-sub">Open / In Progress / On Hold</span>
+        </div>
+        <div class="ops-kpi-tile ops-tile-azure" data-widget="kpi_azure" onclick="opsKpiClick('azure', function(){ opsRefreshTrackerData('azure', 'Azure Bugs &amp; Stories'); });" title="Click to pull the latest Azure DevOps data &amp; open">
+            <span class="ops-widget-close" title="Close this tile" onclick="event.stopPropagation(); _opsCloseWidget('kpi_azure');">✕</span>
+            <span class="ops-tile-icon">☁️</span>
+            <span class="ops-tile-val" id="dash-azure-count">&mdash;</span>
+            <span class="ops-tile-label">Azure Bugs &amp; Stories</span>
+            <span class="ops-tile-sub">Active engineering tracking</span>
+        </div>
+        <div class="ops-kpi-tile ops-tile-ptc" data-widget="kpi_ptc" onclick="opsKpiClick('ptc', function(){ opsRefreshTrackerData('ptc', 'PTC Cases'); });" title="Click to read the latest data/Ptc.csv &amp; open">
+            <span class="ops-widget-close" title="Close this tile" onclick="event.stopPropagation(); _opsCloseWidget('kpi_ptc');">✕</span>
+            <span class="ops-tile-icon">🔧</span>
+            <span class="ops-tile-val" id="dash-ptc-count">&mdash;</span>
+            <span class="ops-tile-label">PTC Cases</span>
+            <span class="ops-tile-sub">Open lifecycle reviews</span>
+        </div>
+    </div>
+
+    {% set ops_status_abbrev = {'Information Received': 'Info Received', 'Verification': 'Verify'} %}
+    <div class="ops-mini-row">
+        <div class="ops-mini-card ops-mini-failure">
+            <div class="ops-mini-header">
+                <span class="ops-mini-title">⚠️ PROD Failures</span>
+                <span class="ops-mini-link" onclick="showSection('failure'); loadIntegrationFailures()">View all →</span>
+            </div>
+            <div class="ops-mini-body" id="failureMiniBody">
+                {% for row in failure_dashboard[:15] %}
+                {% set integ = row.get('Integration', row.get('integration', row.get('Target', '—'))) %}
+                {% set raw_obj = row.get('Object Number', row.get('object_number', row.get('Object', '—'))) %}
+                <div class="ops-fail-item">
+                    <div class="ops-fail-row1">
+                        <span class="ops-fail-obj wc-open-link" title="{{ raw_obj }} — click to open in Windchill" onclick="opsOpenInWindchill('{{ raw_obj }}')">{{ row.get('_mini_id') or raw_obj }}</span>
+                        <span class="ops-fail-target" title="{{ integ }}">{{ integ.split('-')[0] if integ else integ }}</span>
+                        <span class="ops-fail-time">{{ row.get('_mini_date', row.get('Failure Time', row.get('failure_time', row.get('Time', '')))) }}</span>
+                    </div>
+                    <div class="ops-fail-row2">
+                        <span class="ops-fail-badge">Failed</span>
+                        <span class="ops-fail-msg">{{ (row.get('Error Message', row.get('error_message', row.get('Notes', ''))))[:80] }}</span>
+                    </div>
+                </div>
+                {% else %}
+                <div class="ops-notif-empty">No failures loaded — click <strong>Refresh Data</strong> to collect.</div>
+                {% endfor %}
+            </div>
+            <div class="ops-mini-footer">
+                <span class="ops-mini-foot-label">⚠️ Last collected</span>
+                <span class="ops-mini-foot-time" id="failureFooterTime">{{ data_ages.get('failure','—') }}</span>
+            </div>
+        </div>
+
+        <div class="ops-mini-card ops-mini-snow">
+            <div class="ops-mini-header">
+                <span class="ops-mini-title">📋 Recent SNOW Incidents</span>
+                <span class="ops-mini-link" onclick="showSection('incident')">View all →</span>
+            </div>
+            <div class="ops-mini-body" id="incidentMiniBody">
+                {% for row in incident_dashboard %}
+                <div class="ops-notif-item ops-notif-snow">
+                    <div class="ops-notif-top">
+                        <span class="ops-notif-id"><a href="{{ row.number_url or '#' }}" target="_blank" class="notif-link ops-notif-num">{{ row.Number }}</a>{% if row.archive_url %}<a href="{{ row.archive_url }}" target="_blank" rel="noopener noreferrer" class="snow-archive-retry" title="Active record not found? Try archived incident" aria-label="Try archived incident">&#8635;</a>{% endif %}</span>
+                        {% if row.get('Assigned To') %}<span class="notif-person" title="{{ row['Assigned To'] }}">{{ row['Assigned To'] }}</span>{% endif %}
+                        <span class="ops-status-pill ops-status-{{ (row.Status or '')|lower|replace(' ','-') }}" title="{{ row.Status }}">{{ ops_status_abbrev.get(row.Status, row.Status) }}</span>
+                    </div>
+                    <div class="ops-notif-desc">{{ (row.get('Short Description') or row.get('Description') or '')[:100] }}</div>
+                </div>
+                {% else %}<div class="ops-notif-empty">No incidents loaded</div>{% endfor %}
+            </div>
+            <div class="ops-mini-footer">
+                <span class="ops-mini-foot-label">🕐 Last updated</span>
+                <span class="ops-mini-foot-time" id="incidentFooterTime">{{ data_ages.get('incident','—') }}</span>
+            </div>
+        </div>
+
+        <div class="ops-mini-card ops-mini-azure">
+            <div class="ops-mini-header">
+                <span class="ops-mini-title">☁️ Recent Azure Bugs</span>
+                <span class="ops-mini-link" onclick="showSection('azure')">View all →</span>
+            </div>
+            <div class="ops-mini-body" id="azureMiniBody">
+                {% for row in azure_dashboard[:15] %}
+                {% set is_story = 'story' in (row.get('item_type','') or '')|lower %}
+                <div class="ops-notif-item ops-notif-azure">
+                    <div class="ops-notif-top">
+                        <span class="ops-notif-id">
+                            <span class="ops-type-pill pill-{{ 'story' if is_story else 'bug' }}" title="{{ row.get('item_type','Bug') }}">{{ 'US' if is_story else 'B' }}</span>
+                            <a href="{{ row.number_url or '#' }}" target="_blank" class="notif-link ops-notif-num">{{ row.Number }}</a>
+                        </span>
+                        {% if row.get('Assigned To') %}<span class="notif-person" title="{{ row['Assigned To'] }}">{{ row['Assigned To'] }}</span>{% endif %}
+                        {% if row.get('Status') %}<span class="ops-status-pill ops-status-{{ (row.Status or '')|lower|replace(' ','-') }}" title="{{ row.Status }}">{{ ops_status_abbrev.get(row.Status, row.Status) }}</span>{% endif %}
+                    </div>
+                    <div class="ops-notif-desc">{{ (row.get('Title') or row.get('Description') or '')[:100] }}</div>
+                </div>
+                {% else %}<div class="ops-notif-empty">No Azure data loaded</div>{% endfor %}
+            </div>
+            <div class="ops-mini-footer">
+                <span class="ops-mini-foot-label">🕐 Last updated</span>
+                <span class="ops-mini-foot-time" id="azureFooterTime">{{ data_ages.get('azure','—') }}</span>
+            </div>
+        </div>
+
+        <div class="ops-mini-card ops-mini-ptc">
+            <div class="ops-mini-header">
+                <span class="ops-mini-title">🔧 Recent PTC Cases</span>
+                <span class="ops-mini-link" onclick="showSection('ptc')">View all →</span>
+            </div>
+            <div class="ops-mini-body" id="ptcMiniBody">
+                {% for row in ptc_dashboard[:15] %}
+                <div class="ops-notif-item ops-notif-ptc">
+                    <div class="ops-notif-top">
+                        <span class="ops-notif-id"><a href="{{ row.number_url or '#' }}" target="_blank" class="notif-link ops-notif-num" title="{{ row.Number }}">{{ row.get('_mini_id') or row.Number }}</a></span>
+                        {% if row.get('Assigned To') %}<span class="notif-person" title="{{ row['Assigned To'] }}">{{ row['Assigned To'] }}</span>{% endif %}
+                        {% if row.get('Status') %}<span class="ops-status-pill ops-status-{{ (row.Status or '')|lower|replace(' ','-') }}" title="{{ row.Status }}">{{ ops_status_abbrev.get(row.Status, row.Status) }}</span>{% endif %}
+                    </div>
+                    <div class="ops-notif-desc">{{ (row.get('Title') or row.get('Summary') or row.get('Description') or '')[:100] }}</div>
+                </div>
+                {% else %}<div class="ops-notif-empty">No PTC data loaded</div>{% endfor %}
+            </div>
+            <div class="ops-mini-footer">
+                <span class="ops-mini-foot-label">🕐 Last updated</span>
+                <span class="ops-mini-foot-time" id="ptcFooterTime">{{ data_ages.get('ptc','—') }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="opsDetailPanel" class="ops-detail-panel ops-detail-hidden">
+        <div class="ops-detail-header">
+            <div class="ops-detail-kpi-bar" id="opsDetailKpiBar"></div>
+            <button class="ops-detail-close" onclick="opsShowDashboard()">← Back to Dashboard</button>
+        </div>
+        <div class="ops-detail-body">
+            <div id="opsDetailSupport"  class="ops-detail-table-wrap" style="display:none"></div>
+            <div id="opsDetailFailure"  class="ops-detail-table-wrap" style="display:none"></div>
+            <div id="opsDetailIncident" class="ops-detail-table-wrap" style="display:none"></div>
+            <div id="opsDetailAzure"    class="ops-detail-table-wrap" style="display:none"></div>
+            <div id="opsDetailPtc"      class="ops-detail-table-wrap" style="display:none"></div>
+        </div>
+    </div>
+</div>
+</div>
+
+{# ══════════════════════════════════════════════════════════════════
+   SECTION VIEWS — all are .operations-section (JS hides/shows them).
+   Table bodies start empty and are rendered from window.*Data on demand.
+══════════════════════════════════════════════════════════════════ #}
+
+<div id="supportSection" class="operations-section">
+    <div class="card">
+        <div class="ops-section-title-row">
+            <span class="section-title">Support Emails</span>
+            <div class="ops-section-kpi-bar" id="supportKpiBar"></div>
+            <button class="ops-section-back-btn" onclick="showSection('dashboard')">Dashboard</button>
+        </div>
+        <div class="table-wrapper">
+            <table class="ops-table">
+                <thead><tr>
+                    <th>Date Received</th><th>Name</th><th>Subject</th>
+                    <th>Importance</th><th>Category</th><th>Investigation</th>
+                </tr></thead>
+                {# Full history is injected once into window.supportData below.
+                   Building thousands of hidden rows here made every page reload
+                   block the browser before the dashboard became interactive. #}
+                <tbody id="supportTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="failureSection" class="operations-section">
+    <div class="card">
+        <div class="ops-section-title-row">
+            <span class="section-title">PROD Failures</span>
+            <div class="ops-section-kpi-bar" id="failureKpiBar"></div>
+            <button class="ops-section-back-btn" onclick="showSection('dashboard')">Dashboard</button>
+        </div>
+        <div class="table-wrapper">
+            <table class="ops-table">
+                <thead><tr>
+                    <th>Failure Time</th><th>Integration</th><th>Object Number</th>
+                    <th>Error Message</th><th>Environment</th><th>Windchill Server</th><th>Investigation</th>
+                </tr></thead>
+                <tbody id="failureTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="incidentSection" class="operations-section">
+    <div class="card">
+        <div class="ops-section-title-row">
+            <span class="section-title">SNOW Incidents</span>
+            <div class="ops-section-kpi-bar" id="incidentKpiBar"></div>
+            <button class="ops-section-back-btn" onclick="showSection('dashboard')">Dashboard</button>
+        </div>
+        <div class="table-wrapper">
+            <table class="ops-table">
+                <thead><tr>
+                    <th>Number</th><th>Vendor Ticket</th><th>Description</th>
+                    <th>Assigned To</th><th>Status</th><th>Priority</th><th>Created Date</th><th>Investigation</th>
+                </tr></thead>
+                <tbody id="opsIncidentTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="azureSection" class="operations-section">
+    <div class="card">
+        <div class="ops-section-title-row">
+            <span class="section-title">Azure Bugs &amp; Stories</span>
+            <div class="ops-section-kpi-bar" id="azureKpiBar"></div>
+            <button class="ops-section-back-btn" onclick="showSection('dashboard')">Dashboard</button>
+        </div>
+        <div class="table-wrapper">
+            <table class="ops-table">
+                <thead><tr>
+                    <th>Number</th><th>Type</th><th>Description</th>
+                    <th>Assigned To</th><th>Status</th><th>Priority</th>
+                    <th>Created By</th><th>Created Date</th><th>Investigation</th>
+                </tr></thead>
+                <tbody id="opsAzureTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="ptcSection" class="operations-section">
+    <div class="card">
+        <div class="ops-section-title-row">
+            <span class="section-title">PTC Tracking</span>
+            <div class="ops-section-kpi-bar" id="ptcKpiBar"></div>
+            <button class="ops-section-back-btn" onclick="showSection('dashboard')">Dashboard</button>
+        </div>
+        <div class="table-wrapper">
+            <table class="ops-table">
+                <thead><tr>
+                    <th>Number</th><th>Description</th><th>Assigned To</th>
+                    <th>Status</th><th>Priority</th><th>Created By</th><th>Created Date</th><th>Investigation</th>
+                </tr></thead>
+                <tbody id="opsPtcTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="digestOverlay" class="digest-overlay" onclick="closeDigestPanel()" style="display:none"></div>
+<div id="digestPanel"   class="digest-panel"   style="display:none"></div>
+<div id="opsToast"></div>
+
+{# Same ticket preview used by the Search module. #}
+<div id="ticketPreviewModal" class="cc-preview-overlay cc-case-modal" onclick="if(event.target===this) CrossLinkPreview.close()">
+    <div class="cc-preview-dialog" role="dialog" aria-modal="true">
+        <div class="cc-preview-header">
+            <div class="cc-preview-header-left">
+                <span id="tpvSourceBadge" class="cc-preview-source"></span>
+                <span id="tpvNumber" class="cc-preview-number"></span>
+                <a id="tpvExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="cc-preview-open">Open &#8599;</a>
+            </div>
+            <div class="cc-preview-header-actions">
+                <button class="cc-preview-export" type="button" data-cross-link-export="html">HTML</button>
+                <button class="cc-preview-export" type="button" data-cross-link-export="docx">Word</button>
+                <button class="cc-preview-export" type="button" data-cross-link-export="pdf">PDF</button>
+                <button class="cc-preview-export" type="button" data-cross-link-export="xlsx">Excel</button>
+                <button class="cc-preview-close" type="button" onclick="CrossLinkPreview.close()" aria-label="Close details">&#10005;</button>
+            </div>
+        </div>
+        <div class="cc-preview-body" id="tpvBody"><div class="cc-preview-loading">Loading&hellip;</div></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+{# Inject all Jinja data into window globals — JS reads these for filtering/re-rendering #}
+<script>
+    window.supportData  = {{ support_data  | tojson }};
+    window.failureData  = {{ failure_data  | tojson }};
+    window.incidentData = {{ incident_data | tojson }};
+    window.azureData    = {{ azure_data    | tojson }};
+    window.ptcData      = {{ ptc_data      | tojson }};
+    window.dataSummary  = {{ summary       | tojson }};
+    window.dataAges     = {{ data_ages     | tojson }};
+    window.OPS_DATA_LOADING = true;
+
+    // Collect Support Emails / Collect Integration Failures / Refresh Power
+    // Query require full_control (live Outlook/Excel automation) — read-only
+    // accounts only ever see whatever an admin session last collected. Set
+    // before operations_center.js runs so its KPI-click handler, scheduler,
+    // and collector buttons can gate on this instead of getting a 403.
+    window.OPS_CAN_AUTOMATE = {{ 'true' if ops_can_automate else 'false' }};
+
+    // Shared gate for every live-automation trigger (opsCollect, refreshPowerQuery,
+    // the per-tracker scheduler) — read-only accounts get a clear message instead
+    // of a silently-swallowed 403. Defined before operations_center.js loads.
+    function opsAutomationBlocked(label) {
+        if (window.OPS_CAN_AUTOMATE !== false) return false;
+        if (typeof updateProcessingStatus === "function") {
+            updateProcessingStatus("Read-only account", `${label} requires an admin to run it.`, "warning");
+        }
+        return true;
+    }
+
+    /* ── PATCH: bypass 404 API calls for support & failure ──────────────
+       The JS loadSupportEmails() and loadIntegrationFailures() both fetch
+       routes that don't exist. We override them before the JS loads to use
+       the already-rendered Jinja rows instead.                          */
+    window._opsTablesPreloaded = true;
+
+    async function loadSupportEmails() {
+        /* Data already in DOM from Jinja — just run filters & KPIs */
+        buildFilters('support');
+        applyFilters();
+        updateKpis('support');
+    }
+
+    async function loadIntegrationFailures() {
+        /* Data already in DOM from Jinja — just run filters & KPIs */
+        populateFailureFiltersFromTable && populateFailureFiltersFromTable();
+        buildFilters('failure');
+        applyFilters();
+        updateKpis('failure');
+    }
+</script>
+<script>window.CROSS_LINK_CONSUMER = "operations_center";</script>
+<script src="{{ url_for('search.static', filename='cross_link_preferences.js') }}"></script>
+<script src="{{ url_for('search.static', filename='cross_link_preview.js') }}"></script>
+<script src="{{ url_for('operations_center.static', filename='operations_center.js', v='20261206-shared-cross-link-v1') }}"></script>
+<script src="{{ url_for('operations_center.static', filename='ops_power_query.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    /* Sidebar hidden on dashboard load — opens when a KPI card is clicked */
+
+    /* Disable live-automation buttons up front for read-only accounts,
+       instead of letting them be clicked and blocked (see opsAutomationBlocked). */
+    if (window.OPS_CAN_AUTOMATE === false) {
+        const tip = "Read-only account — ask an admin to run live automation.";
+        ["opsRunNowBtn", "collectSupportBtn", "collectFailureBtn", "refreshPowerQueryBtn"].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.disabled = true;
+            el.title = tip;
+            el.classList.add("ops-disabled");
+        });
+    }
+
+    /* Sync ops-tab.active with tracker-btn.active */
+    setInterval(() => {
+        const active = document.querySelector('.tracker-btn.active');
+        if (!active) return;
+        document.querySelectorAll('.ops-tab').forEach(t => t.classList.remove('active'));
+        const match = document.getElementById(active.id);
+        if (match && match.classList.contains('ops-tab')) match.classList.add('active');
+    }, 1000);
+
+});
+
+/* ── Data Sources helpers ──────────────────────────────────────────── */
+// silent=true is used by the scheduled background automation (see
+// scheduleOpsTracker in operations_center.js) — it still collects into the
+// CSV history, but skips the disruptive full-page reload so it doesn't
+// interrupt whatever the user is doing. The user sees the fresher data the
+// next time they manually refresh or reload that section.
+async function opsCollect(endpoint, btnId, label, silent) {
+    if (opsAutomationBlocked(label)) return;
+    const btn = document.getElementById(btnId);
+    const statusEl = document.getElementById('status' + btnId);
+    if (btn) { btn.disabled = true; }
+    if (statusEl) { statusEl.textContent = '⏳ Collecting…'; statusEl.className = 'collector-status status-run'; }
+    if (!silent) updateProcessingStatus(label, 'Connecting to Outlook…', 'processing');
+    try {
+        const r = await fetch('/api/operations-center/' + endpoint);
+        const d = await r.json();
+        if (d.success) {
+            if (statusEl) { statusEl.textContent = '✓ ' + (d.count || 0) + ' rows saved'; statusEl.className = 'collector-status status-ok'; }
+            // Stamp this card from the server's successful completion marker;
+            // KPI clicks, scheduled runs, and Run Now all share this path.
+            const tracker = endpoint === 'integration-failures' ? 'failure' : 'support';
+            // The response contains the freshly reloaded, deduplicated
+            // history. Run Now uses silent=true, so without updating the
+            // browser state here the CSV/cache changed but the visible table
+            // remained on its pre-run snapshot.
+            if (tracker === 'support') window.supportData = d.data || [];
+            else window.failureData = d.data || [];
+            updateDashboardCounts();
+            if (document.querySelector(".operations-section[data-active='true']")?.id === tracker + 'Section') {
+                _opsRenderTable(tracker, OPS_DATA_MAP[tracker] ? OPS_DATA_MAP[tracker]() : null);
+                renderKpiBar(tracker);
+                applyFilters();
+            }
+            if (_opsCurrentDetail === tracker) opsOpenDetail(tracker);
+            setOpsFooterTime(tracker, d.completed_at);
+            if (silent) {
+                console.log(`[AutoRefresh:${endpoint}] ${d.count || 0} rows collected at ` + new Date().toLocaleTimeString());
+            } else {
+                updateProcessingStatus('Completed', (d.count || 0) + ' ' + label.toLowerCase() + ' collected', 'completed');
+                window.location.reload();
+            }
+        } else {
+            if (statusEl) { statusEl.textContent = '✗ ' + (d.message || 'Failed'); statusEl.className = 'collector-status status-err'; }
+            if (!silent) updateProcessingStatus('Failed', d.message || 'Collection failed', 'failed');
+        }
+        return d.success === true;
+    } catch (e) {
+        if (statusEl) { statusEl.textContent = '✗ ' + String(e); statusEl.className = 'collector-status status-err'; }
+        if (!silent) updateProcessingStatus('Failed', String(e), 'failed');
+        return false;
+    } finally {
+        if (btn) { btn.disabled = false; }
+    }
+}
+
+async function opsUpload(input, dest) {
+    if (!input.files || !input.files[0]) return;
+    const statusEl = document.getElementById('statusUpload');
+    const fd = new FormData();
+    fd.append('file', input.files[0]);
+    fd.append('dest', dest);
+    if (statusEl) { statusEl.textContent = '⏳ Uploading ' + dest + '…'; statusEl.className = 'collector-status status-run'; }
+    updateProcessingStatus('Upload', 'Saving ' + dest + '…', 'processing');
+    try {
+        const r = await fetch('/api/operations-center/upload-data', { method: 'POST', body: fd });
+        const d = await r.json();
+        if (d.success) {
+            if (statusEl) { statusEl.textContent = '✓ ' + dest + ' saved'; statusEl.className = 'collector-status status-ok'; }
+            updateProcessingStatus('Completed', dest + ' uploaded', 'completed');
+        } else {
+            if (statusEl) { statusEl.textContent = '✗ ' + (d.message || 'Failed'); statusEl.className = 'collector-status status-err'; }
+            updateProcessingStatus('Failed', d.message || 'Upload failed', 'failed');
+        }
+    } catch (e) {
+        if (statusEl) { statusEl.textContent = '✗ ' + String(e); statusEl.className = 'collector-status status-err'; }
+        updateProcessingStatus('Failed', String(e), 'failed');
+    }
+    input.value = '';
+}
+
+async function launchEdgeDebug() {
+    updateProcessingStatus('Edge Debug', 'Launching…', 'processing');
+    try {
+        const r = await fetch('/api/operations-center/launch-edge-debug', { method: 'POST' });
+        const d = await r.json();
+        if (d.success) {
+            updateProcessingStatus('Edge Launched', d.message || 'Edge opened', 'completed');
+        } else {
+            updateProcessingStatus('Failed', d.message || 'Launch failed', 'failed');
+        }
+    } catch (e) {
+        updateProcessingStatus('Failed', String(e), 'failed');
+    }
+}
+
+function openUploadModal() {
+    if (document.getElementById('_uploadModalBackdrop')) return;
+    const rows = [
+        { label: 'Incidents',        dest: 'Snow.xlsx',            icon: '📋', ext: '.xlsx' },
+        { label: 'Azure',            dest: 'Azure.csv',            icon: '☁️',  ext: '.csv'  },
+        { label: 'PTC',              dest: 'Ptc.csv',              icon: '🔧', ext: '.csv'  },
+        { label: 'AOM User Stories', dest: 'AOM_user_stories.csv', icon: '📝', ext: '.csv'  },
+    ];
+    const fileInputs = {};
+
+    const backdrop = document.createElement('div');
+    backdrop.id = '_uploadModalBackdrop';
+    backdrop.className = 'upload-modal-backdrop';
+    backdrop.onclick = e => { if (e.target === backdrop) backdrop.remove(); };
+
+    const modal = document.createElement('div');
+    modal.className = 'upload-modal';
+    modal.onclick = e => e.stopPropagation();
+
+    const header = document.createElement('div');
+    header.className = 'upload-modal-header';
+    header.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="#0f6cbd" stroke-width="2" width="20" height="20">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+    </svg><span class="upload-modal-title">Upload Latest Data Files</span>`;
+
+    const sub = document.createElement('div');
+    sub.className = 'upload-modal-sub';
+    sub.textContent = 'Files are saved to data/ with the correct names automatically.';
+
+    const body = document.createElement('div');
+    body.className = 'upload-modal-body';
+
+    rows.forEach(({ label, dest, icon, ext }) => {
+        const row = document.createElement('div');
+        row.className = 'upload-row';
+
+        const iconEl = document.createElement('div');
+        iconEl.className = 'upload-row-icon';
+        iconEl.textContent = icon;
+
+        const info = document.createElement('div');
+        info.className = 'upload-row-info';
+
+        const lbl = document.createElement('div');
+        lbl.className = 'upload-row-label';
+        lbl.textContent = label;
+
+        const destEl = document.createElement('div');
+        destEl.className = 'upload-row-dest';
+        destEl.textContent = '→ data/' + dest;
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'upload-file-name';
+        nameEl.id = '_upName_' + dest;
+        nameEl.textContent = 'No file chosen';
+
+        info.appendChild(lbl);
+        info.appendChild(destEl);
+        info.appendChild(nameEl);
+
+        const inp = document.createElement('input');
+        inp.type = 'file';
+        inp.accept = ext;
+        inp.style.display = 'none';
+        inp.id = '_upInput_' + dest;
+        inp.onchange = () => {
+            nameEl.textContent = inp.files[0] ? inp.files[0].name : 'No file chosen';
+        };
+        fileInputs[dest] = inp;
+
+        const btn = document.createElement('button');
+        btn.className = 'upload-choose-btn';
+        btn.textContent = 'Choose File';
+        btn.onclick = () => inp.click();
+
+        row.appendChild(iconEl);
+        row.appendChild(info);
+        row.appendChild(btn);
+        row.appendChild(inp);
+        body.appendChild(row);
+    });
+
+    const footer = document.createElement('div');
+    footer.className = 'upload-modal-footer';
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.className = 'upload-cancel-btn';
+    cancelBtn.textContent = 'Cancel';
+    cancelBtn.onclick = () => backdrop.remove();
+
+    const submitBtn = document.createElement('button');
+    submitBtn.className = 'upload-submit-btn';
+    submitBtn.textContent = 'Upload Selected Files';
+    submitBtn.onclick = async () => {
+        const statusEl = document.getElementById('statusUpload');
+        let uploaded = 0, failed = 0;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Uploading…';
+        for (const [dest, inp] of Object.entries(fileInputs)) {
+            if (!inp.files || !inp.files[0]) continue;
+            const fd = new FormData();
+            fd.append('file', inp.files[0]);
+            fd.append('dest', dest);
+            try {
+                const r = await fetch('/api/operations-center/upload-data', { method: 'POST', body: fd });
+                const d = await r.json();
+                if (d.success) uploaded++;
+                else { failed++; console.warn('Upload failed:', dest, d.message); }
+            } catch (e) { failed++; console.error('Upload error:', dest, e); }
+        }
+        backdrop.remove();
+        if (statusEl) {
+            if (uploaded > 0 && failed === 0) {
+                statusEl.textContent = '✓ ' + uploaded + ' file' + (uploaded > 1 ? 's' : '') + ' uploaded';
+                statusEl.className = 'collector-status status-ok';
+            } else if (uploaded > 0) {
+                statusEl.textContent = '⚠ ' + uploaded + ' ok, ' + failed + ' failed';
+                statusEl.className = 'collector-status status-run';
+            } else {
+                statusEl.textContent = uploaded === 0 && failed === 0 ? 'No files selected' : '✗ All uploads failed';
+                statusEl.className = 'collector-status status-err';
+            }
+        }
+        if (uploaded > 0) updateProcessingStatus('Completed', uploaded + ' file(s) uploaded', 'completed');
+    };
+
+    footer.appendChild(cancelBtn);
+    footer.appendChild(submitBtn);
+    modal.appendChild(header);
+    modal.appendChild(sub);
+    modal.appendChild(body);
+    modal.appendChild(footer);
+    backdrop.appendChild(modal);
+    document.body.appendChild(backdrop);
+}
+
+async function loadModuleHelpData() {
+    const ip = document.getElementById('helpModalIndexPane');
+    const cp = document.getElementById('helpModalContentPane');
+    if (!ip || !cp) return;
+    ip.innerHTML = "<div style='font-size:12px;color:#a19f9d;padding:12px;'>Loading…</div>";
+    try {
+        const r = await fetch('/api/help/operations-center'); const d = await r.json();
+        document.getElementById('helpModuleTitle').innerText = d.module_title;
+        ip.innerHTML = '';
+        d.topics.forEach(t => {
+            const b = document.createElement('button'); b.className = 'help-index-item'; b.innerText = t.title;
+            b.onclick = () => { document.querySelectorAll('.help-index-item').forEach(x=>x.classList.remove('active-help-topic')); b.classList.add('active-help-topic'); cp.innerHTML=t.content; };
+            ip.appendChild(b);
+        });
+        if (d.topics.length) ip.firstChild.click();
+    } catch(e) { ip.innerHTML = "<div style='font-size:12px;color:#ef4444;padding:12px;'>Failed.</div>"; }
+}
+</script>
+{% endblock %}

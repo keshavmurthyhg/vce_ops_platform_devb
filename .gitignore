@@ -1,0 +1,70 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+
+# Environment variables
+.env
+
+# Per-company account settings (URLs/usernames/org/project overrides)
+data/company_config.json
+
+# Environment-local operational state and downloaded/reference datasets.
+# Keep these files on the workstation, but never publish them in source Git.
+data/
+release_manager/data/
+windchill_monitoring/data/
+
+# Auth: account store (password hashes), invite code, lockouts, login IPs
+data/users.json
+data/auth_settings.json
+data/login_lockouts.json
+data/.locks/
+data/login_audit.jsonl
+
+# Data cleanup snapshots may contain the runtime files above
+unused/data/data_snapshot_*.zip
+
+# HTTPS certificate + private key
+data/certs/
+
+# Logs
+logs/
+
+# Temporary files
+temp_downloads/
+
+# Debug Studio — staged fix working copies (never the real codebase files)
+debug_studio/workspace_store/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# VS Code
+.vscode/
+
+# Output folders / user-uploaded data
+outputs/
+uploads/
+
+# Investigation Center runtime SQLite files (schema lives in source code)
+data/investigation_center/database_sqlite/*.sqlite3
+data/investigation_center/database_sqlite/*.sqlite3-shm
+data/investigation_center/database_sqlite/*.sqlite3-wal
+
+# Downloaded NLTK corpus data (fetch via nltk.download(), not committed)
+nltk_data/
+
+# Release manager backup archives
+release_manager/data/backups/
+release_manager/data/reports/
+
+# PyInstaller desktop-app build artifacts
+build/
+dist/
+*.spec.bak
+
+# Ops Platform Help Center — generated site (rebuild with
+# ops_platform_help_center/tools/build_site.py); content/ and assets/ are tracked
+ops_platform_help_center/site/

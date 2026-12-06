@@ -1,0 +1,158 @@
+{% extends "main.html" %}
+{% block page_title %}Event Viewer — Ops Platform{% endblock %}
+{% block module_name %}Event Viewer{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('event_viewer.static', filename='event_viewer.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="ev-page">
+
+    <button class="ev-back-btn" onclick="EventViewer.goBack()" title="Return to the page you came from">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+            <path d="M12 4l-6 6 6 6"/>
+        </svg>
+        Back
+    </button>
+
+    <!-- ══════════════════ EVENT LOG VIEW ══════════════════ -->
+    <div class="ev-view active" id="ev-view-log">
+
+        <div class="ev-filterbar">
+            <div class="ev-filter-group ev-modpicker-wrap">
+                <label class="ev-filter-label">Modules</label>
+                <div class="ev-modpicker" id="evModulePicker">
+                    <div class="ev-modpicker-chips" id="evModuleChips">
+                        <span class="ev-chip-all" id="evAllModulesChip">All Modules</span>
+                    </div>
+                    <input type="text" id="evModuleSearch" class="ev-modpicker-input"
+                           placeholder="Add module…" autocomplete="off"
+                           onfocus="EventViewer.openModulePicker()"
+                           oninput="EventViewer.filterModulePicker(this.value)">
+                    <div class="ev-modpicker-list hidden" id="evModuleList"></div>
+                </div>
+            </div>
+
+            <div class="ev-filter-group">
+                <label class="ev-filter-label">Level</label>
+                <div class="ev-level-chips" id="evLevelChips">
+                    <button class="ev-lvl-chip" data-level="DEBUG" onclick="EventViewer.toggleLevel('DEBUG', this)">DEBUG</button>
+                    <button class="ev-lvl-chip" data-level="INFO" onclick="EventViewer.toggleLevel('INFO', this)">INFO</button>
+                    <button class="ev-lvl-chip" data-level="WARNING" onclick="EventViewer.toggleLevel('WARNING', this)">WARNING</button>
+                    <button class="ev-lvl-chip" data-level="ERROR" onclick="EventViewer.toggleLevel('ERROR', this)">ERROR</button>
+                    <button class="ev-lvl-chip" data-level="CRITICAL" onclick="EventViewer.toggleLevel('CRITICAL', this)">CRITICAL</button>
+                </div>
+            </div>
+
+            <div class="ev-filter-group">
+                <label class="ev-filter-label">User</label>
+                <input type="text" id="evUserFilter" class="ev-input" placeholder="OS user…" oninput="EventViewer.onFilterChange()">
+            </div>
+
+            <div class="ev-filter-group">
+                <label class="ev-filter-label">Machine</label>
+                <input type="text" id="evHostFilter" class="ev-input" placeholder="Hostname…" oninput="EventViewer.onFilterChange()">
+            </div>
+
+            <div class="ev-filter-group ev-filter-grow">
+                <label class="ev-filter-label">Keyword</label>
+                <input type="text" id="evKeywordFilter" class="ev-input" placeholder="Search message text…" oninput="EventViewer.onFilterChange()">
+            </div>
+
+            <div class="ev-filter-group">
+                <label class="ev-filter-label">From</label>
+                <input type="datetime-local" id="evStartFilter" class="ev-input" onchange="EventViewer.onFilterChange()">
+            </div>
+
+            <div class="ev-filter-group">
+                <label class="ev-filter-label">To</label>
+                <input type="datetime-local" id="evEndFilter" class="ev-input" onchange="EventViewer.onFilterChange()">
+            </div>
+
+            <div class="ev-filter-group ev-filter-checkbox">
+                <label class="ev-checkbox-label">
+                    <input type="checkbox" id="evIncludeArchived" onchange="EventViewer.onFilterChange()">
+                    Include archived logs
+                </label>
+            </div>
+        </div>
+
+        <div class="ev-toolbar">
+            <span class="ev-result-count" id="evResultCount">—</span>
+            <div class="ev-toolbar-actions">
+                <button class="ev-btn" onclick="EventViewer.refresh()">Refresh</button>
+                <button class="ev-btn" onclick="EventViewer.download('csv')">Download CSV</button>
+                <button class="ev-btn" onclick="EventViewer.download('txt')">Download TXT</button>
+            </div>
+        </div>
+
+        <div class="ev-table-wrap">
+            <table class="ev-table">
+                <thead>
+                    <tr>
+                        <th class="ev-col-ts">Timestamp</th>
+                        <th class="ev-col-lvl">Level</th>
+                        <th class="ev-col-mod">Module</th>
+                        <th class="ev-col-user">User</th>
+                        <th class="ev-col-host">Machine</th>
+                        <th>Message</th>
+                    </tr>
+                </thead>
+                <tbody id="evTableBody">
+                    <tr><td colspan="6" class="ev-empty">Loading…</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ══════════════════ ENVIRONMENT VARIABLES VIEW ══════════════════ -->
+</div>
+
+<!-- Row-detail overlay for long/multi-line messages -->
+<div class="ev-detail-backdrop hidden" id="evDetailBackdrop" onclick="EventViewer.closeDetail(event)">
+    <div class="ev-detail-modal">
+        <div class="ev-detail-header">
+            <span id="evDetailTitle"></span>
+            <button class="ev-detail-close" onclick="EventViewer.closeDetail()">✕</button>
+        </div>
+        <pre class="ev-detail-body" id="evDetailBody"></pre>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script src="{{ url_for('event_viewer.static', filename='event_viewer.js') }}"></script>
+<script>
+/* ── Connect Help button to Event Viewer help topics ── */
+async function loadModuleHelpData() {
+    const ip = document.getElementById('helpModalIndexPane');
+    const cp = document.getElementById('helpModalContentPane');
+    const mt = document.getElementById('helpModuleTitle');
+    if (!ip || !cp) return;
+    ip.innerHTML = "<div style='padding:14px;font-size:12px;color:#888'>Loading help…</div>";
+    try {
+        const r = await fetch('/api/help/event_viewer');
+        const d = await r.json();
+        if (mt) mt.textContent = d.module_title || 'Event Viewer Help';
+        ip.innerHTML = '';
+        (d.topics || []).forEach(t => {
+            const b = document.createElement('button');
+            b.className = 'help-index-item';
+            b.textContent = t.title;
+            b.onclick = () => {
+                document.querySelectorAll('.help-index-item').forEach(x => x.classList.remove('active-help-topic'));
+                b.classList.add('active-help-topic');
+                cp.innerHTML = t.content || '';
+            };
+            ip.appendChild(b);
+        });
+        if (d.topics && d.topics.length) ip.firstChild.click();
+    } catch(e) {
+        ip.innerHTML = "<div style='padding:14px;font-size:12px;color:#ef4444'>Help failed to load.</div>";
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => EventViewer.init());
+</script>
+{% endblock %}

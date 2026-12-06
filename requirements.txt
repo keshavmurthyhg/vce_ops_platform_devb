@@ -1,0 +1,102 @@
+# =====================================================
+#  Ops Platform v1.4 — Python Dependencies
+# =====================================================
+#
+#  Quick install (run from project root):
+#
+#    pip install -r requirements.txt
+#
+#  This file was rebuilt by scanning every module's
+#  actual `import` / `from ... import` statements
+#  (excluding venv/, unused/, __pycache__/, *.bak).
+#  Each entry below shows the pip package name, the
+#  name it's imported under in code, and which
+#  module(s) use it.
+#
+#  Windows-only packages (pywin32 → win32com, pythoncom)
+#  are listed at the bottom — required only if you run
+#  the COM-automation features (PowerPoint/Word/Excel
+#  refresh, Outlook collectors) on Windows.
+# =====================================================
+
+# ── Web framework ─────────────────────────────────────
+flask>=3.0.0                 # import flask                | combined app, shared auth/admin/help, and all module blueprints
+werkzeug>=3.0.0               # from werkzeug.utils import secure_filename | excel_compare, gz_reader, word_compare
+
+# ── AI-assisted code analysis ────────────────────────────
+anthropic>=0.40.0             # import anthropic             | debug_studio (root-cause analysis + fix generation via Claude API)
+pip-system-certs>=4.0         # (patches ssl on import)       | debug_studio (trusts the Windows cert store so the Anthropic API call works behind a corporate TLS-inspecting proxy)
+
+# ── Data / Excel / CSV ─────────────────────────────────
+pandas>=2.0.0                 # import pandas               | used across nearly every module for data handling
+openpyxl>=3.1.0               # import openpyxl              | Excel read/write (styles, Workbook, PatternFill, etc.)
+xlrd>=2.0.1                   # engine="xlrd" (pandas)       | excel_compare/module/logic.py — reading legacy .xls files
+
+# ── Word documents ──────────────────────────────────────
+python-docx>=1.1.0            # import docx                  | converter, excel_merge, report, word_compare
+
+# ── PowerPoint ───────────────────────────────────────────
+python-pptx>=0.6.23           # import pptx                  | converter, report (ppt_creator, ppt_slide_renderer, rca pptx builder)
+
+# ── PDF generation ───────────────────────────────────────
+reportlab>=4.0.0              # import reportlab              | report, converter (PDF descriptions/headers, SimpleDocTemplate)
+PyMuPDF>=1.24.0               # import fitz                   | Investigation Center RAPID/Windchill title-block comparison
+pypdf>=5.0.0                  # import pypdf                  | PDF inspection, metadata, forms, merging, and validation
+pdfplumber>=0.11.0            # import pdfplumber             | layout-aware PDF text and table extraction
+
+# ── PDF → image (used by converter slide preview) ───────
+pdf2image>=1.17.0             # import pdf2image              | converter/module (slide preview rendering)
+# NOTE: pdf2image also requires poppler installed on the OS:
+#   Windows → https://github.com/oschwartz10612/poppler-windows/releases
+#             then add the bin/ folder to your PATH
+#   Mac     → brew install poppler
+#   Linux   → sudo apt install poppler-utils
+
+# ── Image processing ─────────────────────────────────────
+Pillow>=10.0.0                # import PIL                    | converter, report, gantt (image manipulation for slide/doc previews)
+
+# ── XML / HTML parsing ───────────────────────────────────
+lxml>=5.0.0                   # import lxml (etree, nsdecls, qn) | converter/module/ppt_creator.py, ppt_slide_renderer.py, report/module/ppt_creator.py
+beautifulsoup4>=4.12.0        # import bs4                    | windchill_monitoring/module (WVS queue/stats scrapers)
+
+# ── Natural language processing ──────────────────────────
+nltk>=3.8.0                   # import nltk                   | report/module/services/rca_service.py (sentence tokenization)
+# NOTE: requires the "punkt" tokenizer data — this repo ships a local copy
+#       in nltk_data/, or download via: python -m nltk.downloader punkt
+
+# ── HTTP / API calls ──────────────────────────────────────
+requests>=2.31.0              # import requests                | operations_center, Windchill_automation, windchill_monitoring, dcn_analytics
+
+# ── Environment variables / .env file ────────────────────
+python-dotenv>=1.0.0          # import dotenv                  | common/config.py and module-level environment setup
+
+# ── Process monitoring (Admin → Process Monitor) ─────────
+psutil>=5.9.0                 # import psutil                  | common/utils/process_monitor.py
+
+# ── Browser automation (Windchill / PTC scraping) ────────
+selenium>=4.18.0              # import selenium (webdriver, By, Keys, expected_conditions, ...) | windchill_monitoring, Windchill_automation, operations_center, Help Center screenshot capture
+websocket-client>=1.8.0       # import websocket              | PROD Edge environment-banner CDP worker
+webdriver-manager>=4.0.0      # import webdriver_manager        | operations_center/module/ops_ptc_auto_download.py (auto-downloads msedgedriver)
+# NOTE: Also requires Microsoft Edge and msedgedriver in drivers/
+
+# ── Windows-only (COM automation: PowerPoint/Word/Excel, Outlook) ──
+# Required if you use:
+#   - converter/module/ppt_slide_renderer_word.py   (Word/PowerPoint COM rendering)
+#   - jobs/refresh_power_query.py                   (Excel Power Query refresh)
+#   - operations_center/module/ops_center_excel_refresh.py
+#   - operations_center/module/ops_support_email_collector*.py   (Outlook)
+#   - operations_center/module/ops_integration_failure_collector*.py (Outlook)
+# These only work on Windows with the relevant Office apps installed.
+pywin32>=306                  # import win32com, pythoncom
+
+# ── Desktop app packaging (Excel Merge standalone .exe) ──
+pywebview>=5.0                 # import webview                | excel_merge/app_desktop.py (desktop window shell)
+
+# ── Build-only tool (not imported at runtime — CLI only) ──
+# pyinstaller>=6.0.0           # used to build excel_merge/excel_merge_desktop.spec into a standalone .exe
+#                               # install only if you need to rebuild the desktop exe:
+#                               #   pip install pyinstaller
+#                               #   pyinstaller excel_merge/excel_merge_desktop.spec --noconfirm
+
+# ── Test runner ──
+pytest>=9.1.1                 # test runner; cache/temp files are routed to ./test_cache by pytest.ini

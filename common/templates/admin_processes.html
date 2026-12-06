@@ -1,0 +1,396 @@
+{% extends "main.html" %}
+
+{% block page_title %}Process Monitor — Ops Platform{% endblock %}
+{% block module_name %}Admin Preferences / {{ admin_title|default('Process Monitor') }}{% endblock %}
+
+{% block page_css %}
+<style>
+    .admin-wrap { padding: 20px 24px; max-width: 1200px; box-sizing: border-box; }
+    .admin-section {
+        background: var(--ds-bg-surface); border: 1px solid var(--ds-border);
+        border-radius: 8px; padding: 18px 20px; margin-bottom: 20px;
+    }
+    .admin-section h2 { font-size: 15px; margin: 0 0 12px; color: var(--ds-text-heading); }
+    .admin-btn {
+        padding: 6px 12px; border-radius: 5px; border: 1px solid var(--ds-border-medium);
+        background: var(--ds-bg-surface); color: var(--ds-text-primary); font-size: 12px; cursor: pointer;
+    }
+    .admin-btn:hover { background: var(--ds-bg-inset); }
+    .admin-btn.danger { color: #b3261e; border-color: #f5c2bd; }
+    .admin-btn.danger:hover { background: #fdecea; }
+    .admin-status-msg { font-size: 12px; margin-left: 8px; }
+
+    .pm-env-heading {
+        font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+        color: var(--ds-text-secondary); margin: 18px 0 8px;
+    }
+    .pm-env-heading:first-child { margin-top: 0; }
+    table.pm-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 6px; }
+    table.pm-table th, table.pm-table td {
+        text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--ds-border-subtle); vertical-align: top;
+    }
+    table.pm-table th { color: var(--ds-text-muted); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+    .pm-cmdline { font-family: Consolas, monospace; font-size: 10.5px; color: var(--ds-text-secondary); word-break: break-all; max-width: 340px; }
+    .pm-badge {
+        display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 10.5px; font-weight: 600;
+    }
+    .pm-badge.orphan { background: #fdecea; color: #b3261e; }
+    .pm-badge.ok { background: #e8f5e9; color: #1e7e34; }
+    .pm-empty { font-size: 12.5px; color: var(--ds-text-muted); padding: 8px 0; }
+
+    /* Keep all three environments visible together on a standard laptop viewport. */
+    .admin-section.pm-section { padding: 12px 16px; margin-bottom: 0; }
+    .pm-section h2 { margin-bottom: 5px; }
+    .pm-intro { font-size: 11.5px; color: var(--ds-text-muted); margin: 0 0 6px; line-height: 1.25; }
+    .pm-toolbar { margin-bottom: 5px; }
+    .pm-section .admin-btn { padding: 4px 10px; }
+    .pm-section .pm-env-heading { margin: 6px 0 2px; line-height: 16px; }
+    .pm-section .pm-env-heading:first-child { margin-top: 0; }
+    .pm-section table.pm-table { table-layout: fixed; margin-bottom: 0; font-size: 11px; }
+    .pm-section table.pm-table th,
+    .pm-section table.pm-table td { padding: 3px 6px; line-height: 18px; }
+    .pm-section table.pm-table th { font-size: 10px; white-space: nowrap; }
+    .pm-section table.pm-table th:nth-child(1), .pm-section table.pm-table td:nth-child(1) { width: 6%; }
+    .pm-section table.pm-table th:nth-child(2), .pm-section table.pm-table td:nth-child(2) { width: 6%; }
+    .pm-section table.pm-table th:nth-child(3), .pm-section table.pm-table td:nth-child(3) { width: 13%; }
+    .pm-section table.pm-table th:nth-child(4), .pm-section table.pm-table td:nth-child(4) { width: 6%; }
+    .pm-section table.pm-table th:nth-child(5), .pm-section table.pm-table td:nth-child(5) { width: 8%; }
+    .pm-section table.pm-table th:nth-child(6), .pm-section table.pm-table td:nth-child(6) { width: 7%; }
+    .pm-section table.pm-table th:nth-child(7), .pm-section table.pm-table td:nth-child(7) { width: 8%; }
+    .pm-section table.pm-table th:nth-child(8), .pm-section table.pm-table td:nth-child(8) { width: 40%; }
+    .pm-section table.pm-table th:nth-child(9), .pm-section table.pm-table td:nth-child(9) { width: 6%; }
+    .pm-section .pm-cmdline {
+        max-width: none; overflow: hidden; overflow-wrap: anywhere; line-height: 14px;
+        display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    }
+    .pm-section .pm-badge { padding: 0 5px; }
+
+    @media (max-width: 900px) {
+        .admin-wrap { padding: 12px; width: 100%; }
+        .pm-section table.pm-table th:nth-child(2), .pm-section table.pm-table td:nth-child(2),
+        .pm-section table.pm-table th:nth-child(4), .pm-section table.pm-table td:nth-child(4),
+        .pm-section table.pm-table th:nth-child(6), .pm-section table.pm-table td:nth-child(6) { display: none; }
+        .pm-section table.pm-table th:nth-child(8), .pm-section table.pm-table td:nth-child(8) { width: 46%; }
+    }
+
+    .ss-options { display: flex; gap: 10px; margin-bottom: 12px; }
+    .ss-option {
+        flex: 1; border: 1px solid var(--ds-border-medium); border-radius: 6px; padding: 10px 12px;
+        cursor: pointer; font-size: 12.5px;
+    }
+    .ss-option input { margin-right: 6px; }
+    .ss-option.active { border-color: var(--ds-accent); background: var(--ds-bg-inset); }
+    .ss-option .ss-desc { font-size: 11px; color: var(--ds-text-muted); margin: 3px 0 0 18px; }
+    .ss-message {
+        width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--ds-border-medium);
+        border-radius: 6px; font-size: 12.5px; background: var(--ds-bg-inset); color: var(--ds-text-primary);
+        resize: vertical; min-height: 54px; margin-bottom: 12px; font-family: inherit;
+    }
+    .ss-current { font-size: 11.5px; color: var(--ds-text-muted); margin-bottom: 12px; }
+    .ss-badge { padding: 1px 8px; border-radius: 9px; font-size: 10.5px; font-weight: 600; }
+    .ss-badge.online { background: #e8f5e9; color: #1e7e34; }
+    .ss-badge.offline { background: #fdecea; color: #b3261e; }
+    .ss-badge.maintenance { background: #fff4e0; color: #a3660c; }
+    .ss-window { display:flex; gap:12px; align-items:flex-end; margin:0 0 12px; flex-wrap:wrap; }
+    .ss-window[hidden] { display:none; }
+    .ss-window label { display:flex; flex-direction:column; gap:5px; color:var(--ds-text-muted); font-size:11.5px; }
+    .ss-window input, .ss-window select { min-height:36px; border:1px solid var(--ds-border); border-radius:6px; padding:6px 9px; background:var(--ds-bg-surface); color:var(--ds-text-primary); }
+    .ss-window-note { font-size:11px; color:var(--ds-text-muted); padding-bottom:8px; }
+    .ss-history { margin-top:22px; }
+    .ss-history table { width:100%; border-collapse:collapse; font-size:11.5px; }
+    .ss-history th, .ss-history td { padding:8px; border-bottom:1px solid var(--ds-border); text-align:left; vertical-align:top; }
+    .ss-history th { color:var(--ds-text-muted); font-weight:600; }
+
+    .hs-row { font-size: 12.5px; margin-bottom: 8px; }
+    .hs-label { color: var(--ds-text-muted); margin-right: 6px; }
+    .hs-row code { background: var(--ds-bg-inset); padding: 1px 6px; border-radius: 4px; font-size: 11.5px; }
+    .hs-ip-stale { color: #b3261e; font-weight: 700; }
+    .hs-badge { padding: 1px 8px; border-radius: 9px; font-size: 10.5px; font-weight: 600; margin-left: 8px; }
+    .hs-badge.ok { background: #e8f5e9; color: #1e7e34; }
+    .hs-badge.stale { background: #fdecea; color: #b3261e; }
+</style>
+{% endblock %}
+
+{% block toolbar_left %}
+{% include '_admin_platform_health_nav.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="admin-wrap">
+
+    <div class="admin-section" {% if admin_view != 'site_status' %}hidden{% endif %}>
+        <h2>Site Status</h2>
+        <p style="font-size:11.5px;color:var(--ds-text-muted);margin:0 0 12px;">
+            Controls whether ordinary users can reach the application. The server keeps running either way —
+            switching away from Online just shows every non-admin visitor a down/maintenance page until you
+            switch it back. Admins are never blocked, so you can always get back in here to undo it.
+        </p>
+        <div class="ss-current" id="ssCurrent">Loading current status…</div>
+        <div class="ss-options" id="ssOptions">
+            <label class="ss-option" data-value="online">
+                <input type="radio" name="ssStatus" value="online">Online
+                <div class="ss-desc">Normal operation.</div>
+            </label>
+            <label class="ss-option" data-value="maintenance">
+                <input type="radio" name="ssStatus" value="maintenance">Scheduled Maintenance
+                <div class="ss-desc">Planned, expected to come back.</div>
+            </label>
+            <label class="ss-option" data-value="offline">
+                <input type="radio" name="ssStatus" value="offline">Offline
+                <div class="ss-desc">Unplanned outage / down.</div>
+            </label>
+        </div>
+        <div class="ss-window" id="ssWindow" hidden>
+            <label>Maintenance ends
+                <input type="datetime-local" id="ssMaintenanceEnd" step="60">
+            </label>
+            <label>Timezone
+                <select id="ssMaintenanceTimezone">
+                    <option value="Europe/Stockholm">CET / CEST (Europe)</option>
+                    <option value="Asia/Kolkata">IST (India)</option>
+                    <option value="UTC">UTC</option>
+                </select>
+            </label>
+            <span class="ss-window-note">The site returns online and scheduled automations resume automatically.</span>
+        </div>
+        <textarea class="ss-message" id="ssMessage" placeholder="Optional message shown to users (defaults to a generic message for the selected status)"></textarea>
+        <div class="admin-row">
+            <button class="admin-btn" onclick="saveSiteStatus()">Save</button>
+            <span class="admin-status-msg" id="ssStatusMsg"></span>
+        </div>
+        <div class="ss-history">
+            <h3>Maintenance history</h3>
+            <div id="ssHistory">No maintenance windows recorded.</div>
+        </div>
+    </div>
+
+    <div class="admin-section pm-section" {% if admin_view != 'processes' %}hidden{% endif %}>
+        <h2>Process Monitor</h2>
+        <p class="pm-intro">
+            Shows this platform's own <code>python app.py</code> server processes across all 3 environments
+            (dev/test/prod) — including orphaned worker children a venv's launcher can leave behind if only
+            the parent gets stopped. Only processes running inside one of those 3 folders are ever listed or
+            killable here — this is not a general task manager.
+        </p>
+        <div class="admin-row pm-toolbar">
+            <button class="admin-btn" onclick="loadProcesses()">Refresh</button>
+            <span class="admin-status-msg" id="pmStatus"></span>
+        </div>
+        <div id="pmBody">Loading…</div>
+    </div>
+
+    <div class="admin-section" {% if admin_view != 'host_id' %}hidden{% endif %}>
+        <h2>Host ID</h2>
+        <p style="font-size:11.5px;color:var(--ds-text-muted);margin:0 0 12px;">
+            This machine's current LAN address, compared against the fallback list hardcoded into the
+            standalone desktop clients (<code>client/client_prod.py</code>, <code>client/client_picker.py</code>).
+            If it's changed and isn't in that list, already-distributed clients can't reach this server
+            anymore until the client is rebuilt and redistributed — see <code>client/README.md</code>.
+        </p>
+        <div class="admin-row" style="margin-bottom:12px;">
+            <button class="admin-btn" onclick="loadHostStatus()">Refresh</button>
+        </div>
+        <div id="hostStatusBody">Loading…</div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script>
+async function api(url, opts) {
+    const r = await fetch(url, Object.assign({headers: {"Content-Type": "application/json"}}, opts || {}));
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || ("Request failed (" + r.status + ")"));
+    return data;
+}
+
+function fmtUptime(sec) {
+    if (sec < 60) return `${sec}s`;
+    if (sec < 3600) return `${Math.floor(sec / 60)}m ${sec % 60}s`;
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+    return `${h}h ${m}m`;
+}
+
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+}
+
+async function loadProcesses() {
+    const body = document.getElementById("pmBody");
+    try {
+        const data = await api("/api/admin/processes");
+        const byEnv = {};
+        (data.processes || []).forEach(p => (byEnv[p.environment] = byEnv[p.environment] || []).push(p));
+
+        const envs = ["dev", "test", "prod"];
+        let html = "";
+        envs.forEach(env => {
+            const rows = byEnv[env] || [];
+            html += `<div class="pm-env-heading">${env} ${rows.length ? `(${rows.length})` : ""}</div>`;
+            if (!rows.length) {
+                html += `<div class="pm-empty">No server process detected for ${env}.</div>`;
+                return;
+            }
+            html += `<table class="pm-table"><thead><tr>
+                <th>PID</th><th>PPID</th><th>Status</th><th>CPU%</th><th>Mem (MB)</th>
+                <th>Threads</th><th>Uptime</th><th>Command</th><th></th>
+            </tr></thead><tbody>`;
+            rows.forEach(p => {
+                const safeCmdline = escapeHtml(p.cmdline || "");
+                const orphanBadge = p.is_orphan
+                    ? '<span class="pm-badge orphan" title="Parent process is gone or not python — likely a leftover venv worker child">orphan</span>'
+                    : '<span class="pm-badge ok">normal</span>';
+                html += `<tr>
+                    <td>${p.pid}</td>
+                    <td>${p.ppid}</td>
+                    <td>${p.status} ${orphanBadge}</td>
+                    <td>${p.cpu_percent}</td>
+                    <td>${p.memory_mb}</td>
+                    <td>${p.num_threads}</td>
+                    <td>${fmtUptime(p.uptime_seconds)}</td>
+                    <td><span class="pm-cmdline" title="${safeCmdline}">${safeCmdline}</span></td>
+                    <td><button class="admin-btn danger" onclick="killProcess(${p.pid}, '${env}')">Kill</button></td>
+                </tr>`;
+            });
+            html += `</tbody></table>`;
+        });
+        body.innerHTML = html;
+    } catch (e) {
+        body.innerHTML = `<div class="pm-empty">Failed to load: ${e.message}</div>`;
+    }
+}
+
+async function loadHostStatus() {
+    const body = document.getElementById("hostStatusBody");
+    try {
+        const data = await api("/api/admin/host-status");
+        if (!data.current_ip) {
+            body.innerHTML = `<div class="pm-empty">Could not determine this machine's current IP.</div>`;
+            return;
+        }
+        const hosts = data.fallback_hosts;
+        const badge = data.stale
+            ? `<span class="hs-badge stale">Not in client fallback list</span>`
+            : `<span class="hs-badge ok">Matches client fallback list</span>`;
+        const hostsText = hosts && hosts.length
+            ? hosts.map(h => `<code>${h}</code>`).join(", ")
+            : "unavailable (couldn't read client_prod.py)";
+        body.innerHTML = `
+            <div class="hs-row">
+                <span class="hs-label">Current IP:</span>
+                <code class="${data.stale ? "hs-ip-stale" : ""}">${data.current_ip}</code>${badge}
+            </div>
+            <div class="hs-row"><span class="hs-label">Client fallback list:</span> ${hostsText}</div>
+        `;
+    } catch (e) {
+        body.innerHTML = `<div class="pm-empty">Failed to load: ${e.message}</div>`;
+    }
+}
+
+async function killProcess(pid, env) {
+    if (!confirm(`Kill PID ${pid} in ${env}? This stops that server process immediately.`)) return;
+    const statusEl = document.getElementById("pmStatus");
+    try {
+        const result = await api(`/api/admin/processes/${pid}/kill`, {method: "POST"});
+        statusEl.textContent = result.message;
+        setTimeout(() => statusEl.textContent = "", 4000);
+        loadProcesses();
+    } catch (e) {
+        alert(e.message);
+    }
+}
+
+function fmtTs(iso) {
+    if (!iso) return "never";
+    return new Date(iso).toLocaleString();
+}
+
+function markActiveOption(value) {
+    document.querySelectorAll(".ss-option").forEach(el => {
+        el.classList.toggle("active", el.dataset.value === value);
+    });
+    document.getElementById("ssWindow").hidden = value !== "maintenance";
+}
+
+function dateTimeInZone(iso, timeZone) {
+    if (!iso) return "";
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+        timeZone, year:"numeric", month:"2-digit", day:"2-digit",
+        hour:"2-digit", minute:"2-digit", hourCycle:"h23"
+    }).formatToParts(new Date(iso)).filter(p => p.type !== "literal").map(p => [p.type, p.value]));
+    return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+}
+
+function renderMaintenanceHistory(history) {
+    const host = document.getElementById("ssHistory");
+    if (!history || !history.length) {
+        host.textContent = "No maintenance windows recorded.";
+        return;
+    }
+    const rows = history.map(item => `<tr>
+        <td>${fmtTs(item.started_at)}</td><td>${fmtTs(item.planned_end_at)}</td>
+        <td>${item.ended_at ? fmtTs(item.ended_at) : "Active"}</td>
+        <td>${escapeHtml(item.message || "-")}</td><td>${escapeHtml(item.created_by || "-")}</td>
+        <td>${escapeHtml(item.outcome || "-")}</td>
+    </tr>`).join("");
+    host.innerHTML = `<table><thead><tr><th>Started</th><th>Planned end</th><th>Actual end</th><th>Message</th><th>Scheduled by</th><th>Outcome</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+async function loadSiteStatus() {
+    try {
+        const data = await api("/api/admin/site-status");
+        document.querySelector(`input[name="ssStatus"][value="${data.status}"]`).checked = true;
+        markActiveOption(data.status);
+        document.getElementById("ssMessage").value = data.message || "";
+        const zone = data.maintenance_timezone || "Europe/Stockholm";
+        document.getElementById("ssMaintenanceTimezone").value = zone;
+        document.getElementById("ssMaintenanceEnd").value = dateTimeInZone(data.maintenance_end_at, zone);
+        renderMaintenanceHistory(data.history);
+        document.getElementById("ssCurrent").innerHTML =
+            `Current: <span class="ss-badge ${data.status}">${data.status}</span>` +
+            (data.updated_by ? ` — set by ${escapeHtml(data.updated_by)} on ${fmtTs(data.updated_at)}` : "") +
+            (data.status === "maintenance" && data.maintenance_end_at
+                ? ` — ends ${fmtTs(data.maintenance_end_at)}; scheduled automations paused` : "");
+    } catch (e) {
+        document.getElementById("ssCurrent").textContent = "Failed to load: " + e.message;
+    }
+}
+
+document.querySelectorAll('input[name="ssStatus"]').forEach(input => {
+    input.addEventListener("change", () => markActiveOption(input.value));
+});
+
+async function saveSiteStatus() {
+    const status = document.querySelector('input[name="ssStatus"]:checked').value;
+    const message = document.getElementById("ssMessage").value;
+    const maintenanceEnd = document.getElementById("ssMaintenanceEnd").value;
+    const maintenanceTimezone = document.getElementById("ssMaintenanceTimezone").value;
+    if (status === "maintenance" && !maintenanceEnd) {
+        alert("Select when the maintenance window ends.");
+        return;
+    }
+    if (status !== "online" && !confirm(
+        `Switch the site to "${status}"? Every non-admin user will immediately see a ${status} page instead of the app.`
+    )) return;
+
+    const statusEl = document.getElementById("ssStatusMsg");
+    try {
+        await api("/api/admin/site-status", {method: "POST", body: JSON.stringify({
+            status, message, maintenance_end_at: maintenanceEnd,
+            maintenance_timezone: maintenanceTimezone
+        })});
+        statusEl.textContent = "Saved.";
+        setTimeout(() => statusEl.textContent = "", 4000);
+        loadSiteStatus();
+    } catch (e) {
+        alert(e.message);
+    }
+}
+
+loadSiteStatus();
+loadProcesses();
+loadHostStatus();
+</script>
+{% endblock %}

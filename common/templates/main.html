@@ -1,0 +1,1279 @@
+{% from "macros/icons.html" import common_icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block page_title %}Ops Platform{% endblock %}</title>
+    <link rel="icon" href="{{ url_for('auth.brand_asset', kind='icon') if brand_has_icon else url_for('common_static.static', filename='images/ops-platform-logo.svg') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('common_static.static', filename='css/design-system.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('common_static.static', filename='css/common.css') }}">
+    <!-- Per-theme stylesheets: always loaded, inert unless the matching
+         data-theme is active (see common_snow.css header for why). Add a
+         common_<name>.css + <link> here for each new theme. -->
+    <link rel="stylesheet"
+          href="{{ url_for('common_static.static', filename='css/common_snow.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('common_static.static', filename='css/common_wc.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('common_static.static', filename='css/common_badges.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('common_static.static', filename='css/event_viewer_float.css') }}">
+
+    {% block page_css %}{% endblock %}
+    <link rel="stylesheet"
+          href="{{ url_for('common_static.static', filename='css/dashboard_components.css', v='20261001-layout4') }}">
+</head>
+<body>
+
+<!-- ================================================================
+     APP SHELL
+     Structure: top-bar (fixed) → body-row → icon-rail | fly-panel | main
+================================================================ -->
+<div class="app-shell">
+
+    <!-- ══════════════════════════════════════════════
+         TOP BAR  (dark, full-width, 48px)
+    ══════════════════════════════════════════════ -->
+    <header class="top-bar">
+
+        <!-- Left: waffle + brand -->
+        <div class="top-bar-left">
+            <button class="waffle-btn" id="waffleBtn"
+                    onclick="toggleWaffleMenu()" title="Switch module">
+                <svg viewBox="0 0 16 16" fill="currentColor" width="16" height="16">
+                    <rect x="0" y="0" width="4" height="4" rx="0.5"/>
+                    <rect x="6" y="0" width="4" height="4" rx="0.5"/>
+                    <rect x="12" y="0" width="4" height="4" rx="0.5"/>
+                    <rect x="0" y="6" width="4" height="4" rx="0.5"/>
+                    <rect x="6" y="6" width="4" height="4" rx="0.5"/>
+                    <rect x="12" y="6" width="4" height="4" rx="0.5"/>
+                    <rect x="0" y="12" width="4" height="4" rx="0.5"/>
+                    <rect x="6" y="12" width="4" height="4" rx="0.5"/>
+                    <rect x="12" y="12" width="4" height="4" rx="0.5"/>
+                </svg>
+            </button>
+
+            <a href="/" class="brand-link">
+                <img class="brand-logo" src="{{ url_for('auth.brand_asset', kind='logo') if brand_has_logo else url_for('common_static.static', filename='images/ops-platform-logo.svg') }}" alt="">
+                <span class="brand-name">{{ brand.product_name }}</span>
+                <span class="brand-client-badge">{{ brand.client_label }}</span>
+                <span class="brand-env-badge env-{{ platform_env|lower }}">{{ platform_env }}</span>
+            </a>
+
+            {% if platform_release.show_prerelease_badge %}
+            {% if current_user and current_user.role == 'admin' %}
+            <button class="version-badge-btn" id="versionBadgeBtn"
+                    onclick="toggleVersionPopover(event)"
+                    title="Platform version — click for release notes">
+                {{ platform_release.prerelease_label }}
+            </button>
+            <div class="version-popover hidden" id="versionPopover">
+                <div class="version-popover-header">
+                    <strong>v{{ platform_release.core_version }}-{{ platform_release.prerelease_label }}</strong>
+                    <span class="version-popover-env">{{ platform_env }}</span>
+                </div>
+                {% if platform_release.released_at %}
+                <div class="version-popover-meta">
+                    Released {{ platform_release.released_at }}{% if platform_release.released_by %} by {{ platform_release.released_by }}{% endif %}
+                </div>
+                {% endif %}
+                {% if platform_release.modules_changed %}
+                <div class="version-popover-modules">
+                    {% for m in platform_release.modules_changed %}
+                    <span class="version-popover-module-chip">{{ m.module_id }} v{{ m.version }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                <div class="version-popover-notes">{{ platform_release.notes }}</div>
+                <a class="version-popover-link" href="/release-manager">Open Release Manager →</a>
+            </div>
+            {% else %}
+            <span class="version-badge-btn version-badge-static"
+                  title="{{ platform_env }} prerelease">
+                {{ platform_release.prerelease_label }}
+            </span>
+            {% endif %}
+            {% endif %}
+
+            <span class="brand-divider">|</span>
+
+            <span class="module-label" onclick="location.reload()" title="Refresh page" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();location.reload();}">
+                {% block module_name %}Dashboard{% endblock %}
+            </span>
+            {% if current_user and current_user.role != 'admin' and current_module_id and current_user.temp_grants and current_module_id in current_user.temp_grants %}
+            <span class="module-access-timer" id="moduleAccessTimer"
+                  data-expires="{{ current_user.temp_grants[current_module_id].expires_at }}"
+                  title="Temporary Full Control access — reverts to your normal access automatically when this reaches 0:00">
+                ⏱ <span id="moduleAccessTimerText">--:--</span>
+            </span>
+            {% endif %}
+        </div>
+
+        <!-- Center: global search bar (Light/Dark) OR module title pill (Snow — see below) -->
+        <div class="top-bar-center">
+            <div class="module-title-pill" onclick="location.reload()" title="Refresh page" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();location.reload();}">{{ self.module_name() }}</div>
+            <div class="global-search-bar">
+                <svg class="search-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+                     stroke-width="2" width="14" height="14">
+                    <circle cx="8.5" cy="8.5" r="5.5"/>
+                    <line x1="13" y1="13" x2="18" y2="18"/>
+                </svg>
+                <input type="text" id="globalSearchInput"
+                       class="global-search-input"
+                       placeholder="Search incidents, reports, and modules..."
+                       autocomplete="off" readonly onfocus="this.removeAttribute('readonly')"
+                       onkeyup="executePageSearch(this.value)">
+            </div>
+        </div>
+
+        <!-- Right: action icons + avatar -->
+        <div class="top-bar-right">
+
+            <!-- Collapsible search trigger (Snow theme only — global-search-bar
+                 above covers Light/Dark) -->
+            <div class="top-search-wrapper" id="snowSearchWrapper">
+                <button class="search-trigger-btn" onclick="toggleSnowSearch()" title="Search Page">
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor"
+                         stroke-width="2" width="14" height="14">
+                        <circle cx="8.5" cy="8.5" r="5.5"/>
+                        <line x1="13" y1="13" x2="18" y2="18"/>
+                    </svg>
+                </button>
+                <input type="text" id="snowSearchInput"
+                       class="top-search-input"
+                       placeholder="Search page content..."
+                       autocomplete="off" readonly onfocus="this.removeAttribute('readonly')"
+                       oninput="executePageSearch(this.value)"
+                       onkeydown="if(event.key==='Escape') toggleSnowSearch();">
+            </div>
+
+            <!-- Help — circular button, Explorer-style dropdown -->
+            <button class="top-icon-btn help-trigger-btn" id="helpTriggerBtn"
+                    onclick="toggleHelpDropdown(event)" title="Help"
+                    aria-label="Open help" aria-haspopup="dialog"
+                    aria-controls="helpDropdown" aria-expanded="false">
+                    {{ common_icon('help', '', 20) }}
+            </button>
+
+            <!-- Settings gear — general, app-level settings only (Appearance /
+                 Files & Paths / Data Sources). Module-specific settings live
+                 behind the rail's Module Settings icon instead. -->
+            <button class="top-icon-btn" onclick="openSettingsModal('appearance','general')"
+                    title="Settings &amp; Preferences" aria-label="Settings and preferences">
+                {{ common_icon('settings', 'settings-gear-icon', 18) }}
+            </button>
+
+            <!-- Event Viewer — opens as a floating window over whatever page
+                 you're on, so nothing underneath reloads or loses state. -->
+            <button class="top-icon-btn" onclick="EventViewerFloat.toggle()" title="Event Viewer — Logs">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor"
+                     stroke-width="1.8" width="18" height="18">
+                    <rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/>
+                    <path d="M5.5 12l2.5-3 2 2 3-4"/>
+                </svg>
+            </button>
+
+            {% if current_user and current_user.role == 'admin' %}
+            <!-- Package download — admin only -->
+            <button class="top-icon-btn" onclick="openDownloadPanel()" title="Download Module Package">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor"
+                     stroke-width="1.8" width="17" height="17">
+                    <path d="M10 2v10"/>
+                    <polyline points="6 8 10 12 14 8"/>
+                    <path d="M4 14v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2"/>
+                </svg>
+            </button>
+            {% endif %}
+
+            {% block top_bar_right %}{% endblock %}
+
+            {% if current_user %}
+            <div class="avatar-chip-wrapper" id="avatarChipWrapper">
+                <button class="avatar-chip" id="avatarChipBtn"
+                        title="{{ current_user.display_name }} ({{ current_user.role }})"
+                        onclick="document.getElementById('avatarMenu').classList.toggle('hidden')">
+                    {% if current_user.avatar %}
+                    <img id="avatarChipImg" src="{{ url_for('account.get_avatar', username=current_user.username) }}" alt="">
+                    {% else %}
+                    <span id="avatarChipInitials">{{ current_user.display_name[:2].upper() }}</span>
+                    {% endif %}
+                </button>
+                <div class="avatar-menu hidden" id="avatarMenu">
+                    <div class="avatar-menu-name" id="avatarMenuName">{{ current_user.display_name }}</div>
+                    <div class="avatar-menu-role">{{ current_user.role|capitalize }}{% if current_user.role != 'admin' %} — read only{% endif %}</div>
+                    <a class="avatar-menu-profile" href="javascript:void(0)" onclick="openProfileModal(); document.getElementById('avatarMenu').classList.add('hidden');">Edit profile</a>
+                    <a class="avatar-menu-profile" href="javascript:void(0)" onclick="openProfileModal('password'); document.getElementById('avatarMenu').classList.add('hidden');">Change password</a>
+                    {% if current_user.role == 'admin' %}
+                    <a class="avatar-menu-admin" href="{{ url_for('admin.admin_preferences_page') }}">Admin Preferences</a>
+                    {% endif %}
+                    <a class="avatar-menu-logout" href="{{ url_for('auth.logout') }}">Sign out</a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+    </header>
+
+    <!-- ══════════════════════════════════════════════
+         BODY ROW  (icon-rail + fly-panel + main)
+    ══════════════════════════════════════════════ -->
+    <div class="body-row">
+
+        <!-- ── Icon Rail (48 px, always visible) ── -->
+        <nav class="icon-rail" id="iconRail">
+
+            {% block rail_icons %}
+            <!-- Default stub — modules override this block -->
+            {% endblock %}
+
+            <!-- Rail bottom: settings placeholder -->
+            <div class="rail-spacer"></div>
+
+            {% set _module_settings_items %}{% block module_settings_toc_items %}{% endblock %}{% endset %}
+            {# Viewers get a reduced TOC (Dashboard tile visibility only — each
+               module's module_settings_toc_items block hides its own
+               Automation/Filtering/Reports entries for non-admins), so this
+               only needs to check the block actually rendered something. #}
+            {% if _module_settings_items.strip() and current_user %}
+            <button class="rail-btn" title="Module Settings" aria-label="Module Settings"
+                    onclick="openFlyPanel('panel-settings-toc', this, 'Module Settings')">
+                {{ common_icon('settings', 'settings-gear-icon', 18) }}
+            </button>
+            {% endif %}
+
+            <a class="rail-btn" title="Help Center — full documentation, opens in a new tab"
+               href="/help-center/" target="_blank" rel="noopener">
+                {{ common_icon('book', '', 18) }}
+            </a>
+
+            <button class="rail-btn rail-btn-clear" title="Clear workspace"
+                    aria-label="Clear workspace" onclick="clearWorkspace()">
+                {{ common_icon('reset', '', 21) }}
+            </button>
+
+            <!-- Windchill-style rotated "Navigator" label — wc theme only
+                 (see common_wc.css); identifies the icon rail the way
+                 Windchill's own collapsed nav tab does. -->
+            <div class="rail-navigator-label">Navigator</div>
+
+        </nav>
+
+        <!-- ── Fly Panel (240 px, slides in on icon click) ── -->
+        <aside class="fly-panel" id="flyPanel">
+
+            <div class="fly-panel-header" id="flyPanelHeader">
+                <span class="fly-panel-title" id="flyPanelTitle">Actions</span>
+                <button class="fly-panel-close" onclick="closeFlyPanel()"
+                        title="Close panel">
+                    {{ common_icon('close', '', 12) }}
+                </button>
+            </div>
+
+            <!-- Windchill-style horizontal action toolbar inside the tray —
+                 visible only under the "wc" theme (see common_wc.css); a
+                 generic refresh/search-filter/download row that works
+                 against whichever .panel-section is currently open, with
+                 no per-module wiring needed. Inert (display:none) for
+                 every other theme. -->
+            <div class="fly-panel-toolbar" id="flyPanelToolbar">
+                <button class="fly-toolbar-icon-btn" onclick="refreshActiveFlyPanel()" title="Refresh">
+                    {{ common_icon('refresh', '', 15) }}
+                </button>
+                <div class="fly-toolbar-search-wrapper" id="flyToolbarSearchWrapper">
+                    <button class="fly-toolbar-icon-btn" onclick="toggleFlyPanelSearch()" title="Search / filter this panel">
+                        {{ common_icon('search', '', 15) }}
+                    </button>
+                    <input type="text" class="fly-toolbar-search-input" id="flyToolbarSearchInput"
+                           placeholder="Filter…" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')"
+                           oninput="filterActiveFlyPanel(this.value)"
+                           onkeydown="if(event.key==='Escape') toggleFlyPanelSearch(false);">
+                </div>
+                {% if current_user and current_user.role == 'admin' %}
+                <button class="fly-toolbar-icon-btn" onclick="openDownloadPanel()" title="Download">
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15">
+                        <path d="M10 2v10"/><polyline points="6 8 10 12 14 8"/>
+                        <path d="M4 14v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2"/>
+                    </svg>
+                </button>
+                {% endif %}
+            </div>
+
+            <!-- Module injects panel sections here -->
+            <div class="fly-panel-body" id="flyPanelBody">
+                {% block fly_panel %}{% endblock %}
+
+                {% if _module_settings_items.strip() and current_user %}
+                <!-- Module Settings TOC — lists only this module's own
+                     settings sections (general app-level settings live
+                     behind the top-bar gear instead — see openSettingsModal
+                     scope param). Clicking an entry jumps the shared
+                     #settingsModal to that section, scoped to 'module'.
+                     Viewers see a reduced list — see module_settings_toc_items
+                     in each module's template. -->
+                <div id="panel-settings-toc" class="panel-section">
+                    <div class="panel-heading">Module Settings</div>
+                    {{ _module_settings_items | safe }}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Processing status pinned at bottom -->
+            {% block processing_status %}
+            <div class="fly-panel-footer" id="flyPanelFooter">
+                <div class="status-label-row">
+                    <span class="status-dot" id="statusDot"></span>
+                    <span class="status-text" id="statusMessage">Ready</span>
+                </div>
+                <div id="progressWrapper" class="progress-wrap hidden">
+                    <div class="progress-track">
+                        <div class="progress-fill" id="progressFill" style="width:0%"></div>
+                    </div>
+                    <span class="progress-pct" id="progressText"></span>
+                </div>
+                <div id="segmentedProgressWrapper" class="segmented-progress-wrap hidden" aria-live="polite">
+                    <div id="segmentedProgressTrack" class="segmented-progress-track">
+                        <div id="segmentedProgressFill" class="segmented-progress-fill" style="width:0%"></div>
+                    </div>
+                    <span id="segmentedProgressText" class="progress-pct"></span>
+                </div>
+                {% block module_status %}{% endblock %}
+            </div>
+            {% endblock %}
+
+            <!-- Drag-to-resize handle — "wc" theme only (common_wc.css);
+                 wired in common.js, clamped + persisted per-user. -->
+            <div class="fly-panel-resize-handle" id="flyPanelResizeHandle" title="Drag to resize"></div>
+
+        </aside>
+
+        <!-- Dim scrim behind the fly-panel — only shown/positioned under
+             themes where the panel overlays content instead of pushing it
+             (currently "wc"; see common_wc.css). Visual dim only
+             (pointer-events:none) — outside-click-to-close is handled by
+             a document listener in common.js so clicks still reach the
+             content underneath instead of being swallowed here. -->
+        <div class="fly-panel-scrim" id="flyPanelScrim"></div>
+
+        <!-- ── Main content area ── -->
+        <div class="main-area" id="mainArea">
+
+            <!-- Sub-toolbar (white bar, module actions) -->
+            <div class="sub-toolbar" id="subToolbar">
+                <div class="sub-toolbar-left">
+                    {% block toolbar_left %}{% endblock %}
+                </div>
+                <div class="sub-toolbar-right">
+                    {% block toolbar_right %}{% endblock %}
+                </div>
+            </div>
+
+            <!-- Page content (scrolls) -->
+            <div class="page-scroll" id="pageScroll">
+                {% block content %}{% endblock %}
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ══════════════════════════════════════════════
+     WAFFLE MODULE SWITCHER
+══════════════════════════════════════════════ -->
+<div class="waffle-overlay hidden" id="waffleOverlay" onclick="closeWaffleMenu()"></div>
+<div class="waffle-menu hidden" id="waffleMenu">
+    <div class="waffle-menu-header">
+        <span>Ops Platform</span>
+        <span class="brand-env-badge env-{{ platform_env|lower }}">{{ platform_env }}</span>
+    </div>
+    {# Driven by common/home_tiles.py (single source of truth — same list
+       the home page and Manage Users use) instead of a hand-maintained
+       list here, so this can never drift out of sync with what modules
+       actually exist again. Two independent sections: Favorites (starred
+       via the ★ in the All Modules drawer) and Quick Launch (tiles with a
+       static quick_launch=True plus any pinned via the drawer's + button),
+       both minus hidden — the full module list lives one click away via
+       "Explore all modules" so it isn't duplicated here. #}
+
+    {% if waffle_favorite_tiles %}
+    <div class="waffle-app-label">Favorites</div>
+    <div class="waffle-grid waffle-grid-quick">
+        {% for tile in waffle_favorite_tiles %}
+        <a href="{{ tile.href }}" class="waffle-app">
+            <div class="waffle-icon" style="background:{{ tile.color.bg if tile.color else '#e8eaf0' }};color:{{ tile.color.fg if tile.color else '#3b4252' }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22">
+                    {{ tile.icon|safe }}
+                </svg>
+            </div>
+            <span>{{ tile.title }}</span>
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if waffle_quick_launch_tiles %}
+    <div class="waffle-app-label">Quick Launch</div>
+    <div class="waffle-grid waffle-grid-quick">
+        {% for tile in waffle_quick_launch_tiles %}
+        <a href="{{ tile.href }}" class="waffle-app">
+            <div class="waffle-icon" style="background:{{ tile.color.bg if tile.color else '#e8eaf0' }};color:{{ tile.color.fg if tile.color else '#3b4252' }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22">
+                    {{ tile.icon|safe }}
+                </svg>
+            </div>
+            <span>{{ tile.title }}</span>
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="waffle-menu-footer">
+        <a href="/" class="waffle-explore-link">Explore all modules →</a>
+    </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════
+     HELP DROPDOWN  (Windows Explorer-style flyout)
+     Topics list anchored top-right; content panel
+     slides LEFT when a topic is clicked / hovered.
+══════════════════════════════════════════════ -->
+<div id="helpDropdownOverlay" class="help-dropdown-overlay hidden"
+     onclick="closeHelpDropdown()"></div>
+
+<div id="helpDropdown" class="help-dropdown hidden" role="dialog"
+     aria-modal="true" aria-labelledby="helpModuleTitle" tabindex="-1">
+
+    <!-- Content panel (left) — slides in -->
+    <div class="help-dropdown-content" id="helpDropdownContent" aria-hidden="true">
+        <div class="help-content-header">
+            <span id="helpContentTitle">Topic</span>
+            <button class="help-content-close" onclick="closeHelpContent()"
+                    aria-label="Close help topic">✕</button>
+        </div>
+        <div class="help-content-body" id="helpModalContentPane"></div>
+    </div>
+
+    <!-- Topics list (right) -->
+    <div class="help-dropdown-topics">
+        <div class="help-dropdown-header">
+            <span id="helpModuleTitle">Documentation</span>
+            <button class="help-dropdown-close" onclick="closeHelpDropdown()"
+                    aria-label="Close help">✕</button>
+        </div>
+        <div class="help-topics-scroll" id="helpModalIndexPane"></div>
+    </div>
+
+</div>
+
+
+<!-- ══════════════════════════════════════════════
+     SETTINGS MODAL
+══════════════════════════════════════════════ -->
+<div id="settingsModal" class="settings-modal-backdrop hidden">
+    <div class="settings-modal">
+
+        <div class="settings-modal-header">
+            <h2>Settings &amp; Preferences</h2>
+            <button class="settings-close-btn" onclick="closeSettingsModal()">✕</button>
+        </div>
+
+        <div class="settings-modal-body">
+
+            <!-- Left nav -->
+            <nav class="settings-nav">
+                <button class="settings-nav-item active" data-scope="general"
+                        onclick="showSettingsSection('appearance',this)">Appearance</button>
+                {% if current_user and current_user.role == 'admin' %}
+                <button class="settings-nav-item" data-scope="general"
+                        onclick="showSettingsSection('files',this)">Files &amp; Paths</button>
+                <button class="settings-nav-item" data-scope="general"
+                        onclick="showSettingsSection('data',this)">Data Sources</button>
+                <button class="settings-nav-item" data-scope="general"
+                        onclick="showSettingsSection('account',this)">Account</button>
+                <button class="settings-nav-item" data-scope="general"
+                        onclick="showSettingsSection('dashboard-home',this)">Dashboard</button>
+                {% endif %}
+                {# Not nested in the admin check above — modules with a
+                   viewer-safe entry (e.g. windchill_monitoring/operations_center's
+                   Dashboard tile-visibility tab) self-filter per-button inside
+                   their own extra_settings_nav block instead; modules with
+                   nothing safe to expose wrap their whole block in the same
+                   admin check internally. See project_readonly_role_automation_gating. #}
+                {% block extra_settings_nav %}{% endblock %}
+            </nav>
+
+            <!-- Right content -->
+            <div class="settings-content">
+
+                <!-- ── Appearance ── -->
+                <div class="settings-section active" id="settings-appearance">
+                    <h3>Appearance</h3>
+
+                    <div class="settings-group">
+                        <label class="settings-label">Theme</label>
+                        <div class="settings-theme-options">
+                            <label class="settings-radio-option">
+                                <input type="radio" name="prefTheme" value="light"
+                                       onchange="applyTheme('light')"> Light
+                            </label>
+                            <label class="settings-radio-option">
+                                <input type="radio" name="prefTheme" value="dark"
+                                       onchange="applyTheme('dark')"> Dark
+                            </label>
+                            <label class="settings-radio-option">
+                                <input type="radio" name="prefTheme" value="system"
+                                       onchange="applyTheme('system')"> Use Windows Setting
+                            </label>
+                            <label class="settings-radio-option">
+                                <input type="radio" name="prefTheme" value="snow"
+                                       onchange="applyTheme('snow')"> Snow (navy)
+                            </label>
+                            <label class="settings-radio-option">
+                                <input type="radio" name="prefTheme" value="wc"
+                                       onchange="applyTheme('wc')"> Windchill (WC UI)
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="settings-group">
+                        <label class="settings-label">Accent Color</label>
+                        <div class="settings-color-swatches" id="accentSwatches"></div>
+                    </div>
+
+                    <div class="settings-group">
+                        <label class="settings-label">Font Size</label>
+                        <div class="settings-theme-options">
+                            <label class="settings-radio-option">
+                                <input type="radio" name="prefFontSize" value="small"
+                                       onchange="applyFontSize('small')"> Small
+                            </label>
+                            <label class="settings-radio-option">
+                                <input type="radio" name="prefFontSize" value="medium"
+                                       onchange="applyFontSize('medium')"> Medium
+                            </label>
+                            <label class="settings-radio-option">
+                                <input type="radio" name="prefFontSize" value="large"
+                                       onchange="applyFontSize('large')"> Large
+                            </label>
+                        </div>
+                        <span class="settings-hint">Scales all app text and UI proportionally (not just the body font) — takes effect immediately and applies on every theme.</span>
+                    </div>
+
+                    <div class="settings-group">
+                        <label class="settings-label">Font Style</label>
+                        <select class="settings-select" id="prefFontFamily"
+                                onchange="applyFontFamily(this.value)">
+                            <option value="default">Default (Segoe UI)</option>
+                            <option value="inter">Inter</option>
+                            <option value="roboto">Roboto</option>
+                            <option value="arial">Arial</option>
+                            <option value="georgia">Georgia (Serif)</option>
+                            <option value="mono">Monospace (Consolas)</option>
+                        </select>
+                    </div>
+
+                    <div class="settings-group">
+                        <label class="settings-label">Text Color</label>
+                        <div class="settings-color-swatches" id="fontColorSwatches"></div>
+                        <span class="settings-hint">Override text color across the app — useful for accessibility. Applies on every theme; first swatch resets to theme default.</span>
+                    </div>
+                </div>
+
+                {% if current_user and current_user.role == 'admin' %}
+                <!-- ── Files & Paths ── -->
+                <div class="settings-section" id="settings-files">
+                    <h3>Files &amp; Paths</h3>
+
+                    <div class="settings-group">
+                        <label class="settings-label">Upload Location</label>
+                        <input type="text" class="settings-input" id="prefUploadPath"
+                               placeholder="uploads/"
+                               oninput="savePref('uploadPath',this.value)">
+                    </div>
+                    <div class="settings-group">
+                        <label class="settings-label">Download / Output Location</label>
+                        <input type="text" class="settings-input" id="prefOutputPath"
+                               placeholder="outputs/"
+                               oninput="savePref('outputPath',this.value)">
+                    </div>
+                    <div class="settings-group">
+                        <label class="settings-label">Download File Naming</label>
+                        <div class="settings-theme-options">
+                            <label class="settings-radio-option">
+                                <input type="radio" name="prefNaming" value="default"
+                                       onchange="savePref('fileNaming','default'); toggleCustomNaming(false)">
+                                Default (auto-generated)
+                            </label>
+                            <label class="settings-radio-option">
+                                <input type="radio" name="prefNaming" value="custom"
+                                       onchange="savePref('fileNaming','custom'); toggleCustomNaming(true)">
+                                Custom template
+                            </label>
+                        </div>
+                        <div id="customNamingRow" class="hidden" style="margin-top:8px;">
+                            <input type="text" class="settings-input" id="prefNameTemplate"
+                                   placeholder="{module}_{date}"
+                                   oninput="savePref('nameTemplate',this.value)">
+                            <span class="settings-hint">Variables: {module} {date} {time}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Data Sources ── -->
+                <div class="settings-section" id="settings-data">
+                    <h3>Data Sources</h3>
+
+                    <div class="settings-group">
+                        <label class="settings-label">Fetching Mode</label>
+                        <div class="settings-theme-options">
+                            <label class="settings-radio-option">
+                                <input type="radio" name="prefDataMode" value="api"
+                                       onchange="savePref('dataMode','api')">
+                                Live API (ServiceNow / Azure / PTC)
+                            </label>
+                            <label class="settings-radio-option">
+                                <input type="radio" name="prefDataMode" value="local"
+                                       onchange="savePref('dataMode','local')">
+                                Local files
+                            </label>
+                        </div>
+                    </div>
+                    <div class="settings-group">
+                        <label class="settings-label">ServiceNow File</label>
+                        <input type="text" class="settings-input" id="prefSnowPath"
+                               placeholder="data/Snow.xlsx"
+                               oninput="savePref('snowPath',this.value)">
+                    </div>
+                    <div class="settings-group">
+                        <label class="settings-label">Azure DevOps File</label>
+                        <input type="text" class="settings-input" id="prefAzurePath"
+                               placeholder="data/Azure.csv"
+                               oninput="savePref('azurePath',this.value)">
+                    </div>
+                    <div class="settings-group">
+                        <label class="settings-label">PTC File</label>
+                        <input type="text" class="settings-input" id="prefPtcPath"
+                               placeholder="data/Ptc.csv"
+                               oninput="savePref('ptcPath',this.value)">
+                    </div>
+
+                    <div class="settings-group">
+                        <label class="settings-label">DCN Analytics File</label>
+                        <input type="text" class="settings-input" id="prefDcnAnalyticsPath"
+                               placeholder="data/DCN-analytics.xlsx"
+                               oninput="savePref('dcnAnalyticsPath',this.value)">
+                    </div>
+
+                    <div class="settings-group">
+                        <label class="settings-label">Azure AOM File</label>
+                        <input type="text" class="settings-input" id="prefAzureAomPath"
+                               placeholder="data/AOM_user_stories.csv"
+                               oninput="savePref('azureAomPath',this.value)">
+                    </div>
+                </div>
+
+                <!-- ── Account (company/credentials) ── -->
+                <div class="settings-section" id="settings-account">
+                    <h3>Account</h3>
+                    <span class="settings-hint">
+                        These values let the app point at a different
+                        company's ServiceNow/Azure DevOps/PTC/Windchill
+                        instance. Non-secret fields are saved to
+                        data/company_config.json; passwords/tokens are saved
+                        to .env. <strong>Restart the app after saving</strong>
+                        for changes to take effect.
+                    </span>
+
+                    <div class="settings-group">
+                        <label class="settings-label">ServiceNow Instance URL</label>
+                        <input type="text" class="settings-input" id="acctSnowInstance"
+                               placeholder="https://yourcompany.service-now.com/">
+                    </div>
+                    <div class="settings-group">
+                        <label class="settings-label">ServiceNow Username</label>
+                        <input type="text" class="settings-input" id="acctSnowUsername"
+                               placeholder="you@company.com">
+                    </div>
+                    <div class="settings-group">
+                        <label class="settings-label">ServiceNow Password</label>
+                        <input type="password" class="settings-input" id="acctSnowPassword"
+                               placeholder="leave blank to keep current">
+                        <span class="settings-hint" id="acctSnowPasswordStatus"></span>
+                    </div>
+
+                    <div class="settings-group">
+                        <label class="settings-label">Azure DevOps Org</label>
+                        <input type="text" class="settings-input" id="acctAzureOrg"
+                               placeholder="YourOrg">
+                    </div>
+                    <div class="settings-group">
+                        <label class="settings-label">Azure DevOps Project</label>
+                        <input type="text" class="settings-input" id="acctAzureProject"
+                               placeholder="YourProject">
+                    </div>
+                    <div class="settings-group">
+                        <label class="settings-label">Azure DevOps PAT</label>
+                        <input type="password" class="settings-input" id="acctAzurePat"
+                               placeholder="leave blank to keep current">
+                        <span class="settings-hint" id="acctAzurePatStatus"></span>
+                    </div>
+
+                    <div class="settings-group">
+                        <label class="settings-label">PTC Base URL</label>
+                        <input type="text" class="settings-input" id="acctPtcBaseUrl"
+                               placeholder="https://support.ptc.com">
+                    </div>
+                    <div class="settings-group">
+                        <label class="settings-label">PTC Username</label>
+                        <input type="text" class="settings-input" id="acctPtcUsername"
+                               placeholder="you@company.com">
+                    </div>
+                    <div class="settings-group">
+                        <label class="settings-label">PTC Password</label>
+                        <input type="password" class="settings-input" id="acctPtcPassword"
+                               placeholder="leave blank to keep current">
+                        <span class="settings-hint" id="acctPtcPasswordStatus"></span>
+                    </div>
+
+                    <div class="settings-group">
+                        <label class="settings-label">Windchill Test URL</label>
+                        <input type="text" class="settings-input" id="acctWindchillUrl"
+                               placeholder="https://testwindchill.yourcompany.com/Windchill">
+                    </div>
+                    <div class="settings-group">
+                        <label class="settings-label">Windchill Test Username</label>
+                        <input type="text" class="settings-input" id="acctWindchillUsername"
+                               placeholder="username">
+                    </div>
+
+                    <div class="settings-group">
+                        <button class="settings-save-btn" onclick="saveAccountSettings()">Save Account Settings</button>
+                        <span class="settings-hint" id="acctSaveStatus"></span>
+                    </div>
+                </div>
+
+                <!-- ── Dashboard (home page tiles) ── -->
+                <div class="settings-section" id="settings-dashboard-home">
+                    <h3>Dashboard</h3>
+                    <span class="settings-hint">
+                        Choose which tiles appear in Quick Launch. All
+                        modules are always listed in the All Modules panel
+                        regardless of this setting.
+                    </span>
+                    <div class="settings-group" id="homeTileManageList">
+                        <span class="settings-hint">Loading…</span>
+                    </div>
+                </div>
+                {% endif %}
+
+                {# Not nested in the admin check above — see the matching
+                   extra_settings_nav comment further up. #}
+                {% block extra_settings_sections %}{% endblock %}
+
+            </div><!-- /settings-content -->
+        </div><!-- /settings-modal-body -->
+
+        <div class="settings-modal-footer">
+            <button class="settings-reset-btn" onclick="resetPreferences()">Reset to Defaults</button>
+            <button class="settings-save-btn" onclick="closeSettingsModal()">Done</button>
+        </div>
+
+    </div><!-- /settings-modal -->
+</div>
+
+
+{% if current_user %}
+<!-- ══════════════════════════════════════════════
+     PROFILE MODAL  (edit my own display name/avatar/password)
+══════════════════════════════════════════════ -->
+<div id="profileModal" class="settings-modal-backdrop hidden">
+    <div class="settings-modal profile-modal">
+
+        <div class="settings-modal-header">
+            <h2>My Profile</h2>
+            <button class="settings-close-btn" onclick="closeProfileModal()">✕</button>
+        </div>
+
+        <div class="profile-modal-body">
+            <div class="profile-section">
+                <h3>Profile picture</h3>
+                <div class="profile-avatar-row">
+                    <div class="profile-avatar-preview" id="profileAvatarPreview">
+                        {% if current_user.avatar %}
+                        <img id="profileAvatarImg" src="{{ url_for('account.get_avatar', username=current_user.username) }}" alt="">
+                        {% else %}
+                        <span id="profileAvatarInitials">{{ current_user.display_name[:2].upper() }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="profile-avatar-controls">
+                        <input type="file" id="profileAvatarInput" accept="image/*" class="hidden">
+                        <div style="display:flex;gap:8px;">
+                            <button class="settings-save-btn" onclick="document.getElementById('profileAvatarInput').click()">Choose image…</button>
+                            <button class="settings-reset-btn" id="profileRemoveAvatarBtn"
+                                    onclick="removeAvatar()"
+                                    {% if not current_user.avatar %}style="display:none;"{% endif %}>Remove photo</button>
+                        </div>
+                        <span class="settings-hint" id="profileAvatarStatus"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="profile-section">
+                <h3>Display name</h3>
+                <div class="settings-group">
+                    <input type="text" class="settings-input" id="profileDisplayName" value="{{ current_user.display_name }}">
+                </div>
+                <div class="settings-group">
+                    <button class="settings-save-btn" onclick="saveProfileName()">Save name</button>
+                    <span class="settings-hint" id="profileNameStatus"></span>
+                </div>
+            </div>
+
+            <div class="profile-section" id="profileNotificationSection">
+                <h3>My alert emails &amp; digests</h3>
+                <p class="settings-desc">Choose which alerts and digests you receive at the email ID registered by an administrator. These choices apply only to your account.</p>
+                <div class="settings-group">
+                    <label class="settings-label" for="profileNotificationEmail">Registered email ID</label>
+                    <input type="email" class="settings-input" id="profileNotificationEmail" placeholder="name@company.com" autocomplete="email">
+                </div>
+                <div class="settings-group" id="profileNotificationChoices">
+                    <span class="settings-hint">Open this form to load your notification choices.</span>
+                </div>
+                <div class="settings-group">
+                    <button class="settings-save-btn" type="button" onclick="saveNotificationSubscription()">Save alert preferences</button>
+                    <span class="settings-hint" id="profileNotificationStatus"></span>
+                </div>
+            </div>
+            <div class="profile-section" id="profilePasswordSection">
+                <h3>Change password</h3>
+                <div class="settings-group">
+                    <label class="settings-label">Current password</label>
+                    <input type="password" class="settings-input" id="profileCurrentPassword" autocomplete="current-password">
+                </div>
+                <div class="settings-group">
+                    <label class="settings-label">New password</label>
+                    <input type="password" class="settings-input" id="profileNewPassword" autocomplete="new-password">
+                </div>
+                <div class="settings-group">
+                    <label class="settings-label">Confirm new password</label>
+                    <input type="password" class="settings-input" id="profileConfirmPassword" autocomplete="new-password">
+                </div>
+                <div class="settings-group">
+                    <button class="settings-save-btn" onclick="changeOwnPassword()">Change password</button>
+                    <span class="settings-hint" id="profilePasswordStatus"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="settings-modal-footer">
+            <button class="settings-save-btn" onclick="closeProfileModal()">Done</button>
+        </div>
+
+    </div><!-- /profile-modal -->
+</div>
+{% endif %}
+
+
+{% if current_user and current_user.role == 'admin' %}
+<!-- ══════════════════════════════════════════════
+     DOWNLOAD PANEL  (standalone package download) — admin only
+══════════════════════════════════════════════ -->
+<div id="downloadPanel" class="download-panel-backdrop hidden">
+    <div class="download-panel">
+
+        <div class="download-panel-header">
+            <h2>Download Package</h2>
+            <button class="settings-close-btn" onclick="closeDownloadPanel()">✕</button>
+        </div>
+
+        <div class="download-panel-body">
+            <p class="settings-desc" id="pkgFormatDesc">
+                Download a module as a self-contained ZIP for offline or
+                standalone installation. Includes the module code, common
+                framework, help files, and optionally data folders.
+            </p>
+
+            <div class="settings-group">
+                <label class="settings-label">Package Format</label>
+                <div class="settings-theme-options">
+                    <label class="settings-radio-option">
+                        <input type="radio" name="pkgFormat" value="zip" checked
+                               onchange="setPackageFormat('zip')"> Source ZIP (run with Python)
+                    </label>
+                    <label class="settings-radio-option">
+                        <input type="radio" name="pkgFormat" value="exe"
+                               onchange="setPackageFormat('exe')"> Windows Desktop App (.exe)
+                    </label>
+                </div>
+            </div>
+
+            <div class="settings-group">
+                <label class="settings-label">Module</label>
+                <select class="settings-select" id="packageModuleSelect">
+                    <option value="all">All Modules — Full Platform</option>
+                    <option value="operations_center">Operations Center</option>
+                    <option value="windchill_monitoring">Windchill Monitoring</option>
+                    <option value="windchill_automation">Windchill Automation</option>
+                    <option value="dcn_analytics">DCN Analytics</option>
+                    <option value="search">Search</option>
+                    <option value="report">RCA Report</option>
+                    <option value="bulk">Bulk Generator</option>
+                    <option value="gantt">Gantt Chart</option>
+                    <option value="converter">Converter</option>
+                    <option value="excel_compare">Excel Compare</option>
+                    <option value="excel_merge" data-desktop-app="1">Excel Merge</option>
+                    <option value="word_compare">Word Compare</option>
+                    <option value="log_analyzer">Log Analyzer</option>
+                    <option value="gz_reader">GZ Reader</option>
+                </select>
+            </div>
+
+            <div class="settings-group" id="pkgZipOptions">
+                <label class="settings-checkbox-option">
+                    <input type="checkbox" id="pkgIncludeData" checked> Include data files
+                </label>
+                <label class="settings-checkbox-option">
+                    <input type="checkbox" id="pkgIncludeHelp" checked> Include help modules
+                </label>
+                <label class="settings-checkbox-option">
+                    <input type="checkbox" id="pkgIncludeFolders" checked>
+                    Include upload/output folder stubs
+                </label>
+            </div>
+
+            <p class="settings-desc hidden" id="pkgExeNote">
+                Runs as a native Windows app window — no Python, pip, or
+                internet access needed on the target machine. The .exe is
+                unsigned, so Windows SmartScreen may show a warning on first
+                run ("More info" → "Run anyway").
+            </p>
+
+            <button class="settings-download-btn" id="pkgDownloadBtn"
+                    onclick="downloadModulePackage()">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor"
+                     stroke-width="2" width="15" height="15">
+                    <path d="M10 2v10"/>
+                    <polyline points="6 8 10 12 14 8"/>
+                    <path d="M4 14v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2"/>
+                </svg>
+                Download Package
+            </button>
+            <div id="packageDownloadStatus" class="hidden"></div>
+        </div>
+
+    </div>
+</div>
+{% endif %}
+
+
+<!-- ══════════════════════════════════════════════
+     EVENT VIEWER — floating window (draggable/resizable)
+     Keeps whatever page you're on untouched underneath; the iframe loads
+     /event-viewer once and stays alive across open/close toggles.
+══════════════════════════════════════════════ -->
+<div id="evfWindow" class="evf-window hidden">
+    <div class="evf-header" id="evfHeader">
+        <span class="evf-title">Event Viewer</span>
+        <div class="evf-header-actions">
+            <button class="evf-icon-btn" onclick="EventViewerFloat.openFullPage()" title="Open as full page">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="13" height="13">
+                    <path d="M8 4H4v12h12v-4"/>
+                    <path d="M12 3h5v5M9 11l8-8"/>
+                </svg>
+            </button>
+            <button class="evf-icon-btn" onclick="EventViewerFloat.close()" title="Close">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+                    <line x1="4" y1="4" x2="16" y2="16"/>
+                    <line x1="16" y1="4" x2="4" y2="16"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+    <iframe class="evf-iframe" id="evfIframe" title="Event Viewer"></iframe>
+    <div class="evf-resize-handle" id="evfResizeHandle"></div>
+</div>
+
+<script>
+window.WC_ENVIRONMENTS = {{ wc_environments | tojson }};
+window.IS_ADMIN = {{ (current_user.role == 'admin' if current_user else false) | tojson }};
+window.EVENT_VIEWER_DEFAULTS = {
+    user: {{ ('a447927' if current_user and current_user.username in ('keshava-admin', 'keshava-test') else '') | tojson }},
+    module: {{ (current_module_id or request.blueprint or '') | tojson }},
+};
+</script>
+<script>
+document.addEventListener('click', (e) => {
+    const menu = document.getElementById('avatarMenu');
+    const wrapper = document.getElementById('avatarChipWrapper');
+    if (!menu || menu.classList.contains('hidden')) return;
+    if (wrapper && wrapper.contains(e.target)) return;
+    menu.classList.add('hidden');
+});
+</script>
+{% if current_user %}
+<script>
+/* ── Profile modal: edit my own display name/avatar/password ───────── */
+function openProfileModal(focusSection) {
+    document.getElementById('profileModal')?.classList.remove('hidden');
+    loadNotificationSubscription();
+    if (focusSection === 'password') {
+        document.getElementById('profileCurrentPassword')?.focus();
+    }
+}
+
+async function loadNotificationSubscription() {
+    const choices = document.getElementById('profileNotificationChoices');
+    if (!choices) return;
+    const status = document.getElementById('profileNotificationStatus');
+    try {
+        const response = await fetch('/api/account/notification-subscription', {cache: 'no-store'});
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Could not load notification preferences.');
+        const preference = data.preference;
+        document.getElementById('profileNotificationEmail').value = preference.email || '';
+        choices.replaceChildren();
+        Object.entries(preference.notification_labels)
+          .sort(([left], [right]) => left === 'prod_access' ? -1 : right === 'prod_access' ? 1 : 0)
+          .forEach(([key, label]) => {
+            const option = document.createElement('label'); option.className = 'settings-checkbox-option';
+            const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.dataset.notification = key;
+            checkbox.checked = preference.notifications[key] === true;
+            checkbox.disabled = (preference.mandatory_notifications || []).includes(key);
+            if (checkbox.disabled) checkbox.title = 'Required so you receive OPS Platform PROD access and IP changes.';
+            option.append(checkbox, document.createTextNode(` ${label}`)); choices.append(option);
+        });
+        status.textContent = preference.registered ? 'Current subscriptions loaded.' : 'Enter an email ID already registered by your administrator.';
+    } catch (error) { status.textContent = error.message; }
+}
+
+async function saveNotificationSubscription() {
+    const status = document.getElementById('profileNotificationStatus');
+    const notifications = {};
+    document.querySelectorAll('#profileNotificationChoices [data-notification]').forEach(checkbox => {
+        notifications[checkbox.dataset.notification] = checkbox.disabled || checkbox.checked;
+    });
+    status.textContent = 'Submitting…';
+    try {
+        const response = await fetch('/api/account/notification-subscription', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({email: document.getElementById('profileNotificationEmail').value, notifications}),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Could not update notification preferences.');
+        status.textContent = 'Saved. The admin notification checkboxes now reflect your choices.';
+    } catch (error) { status.textContent = error.message; }
+}
+function closeProfileModal() {
+    document.getElementById('profileModal')?.classList.add('hidden');
+    ['profileNameStatus', 'profileAvatarStatus', 'profilePasswordStatus'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = '';
+    });
+    ['profileCurrentPassword', 'profileNewPassword', 'profileConfirmPassword'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+}
+
+function _applyDisplayName(name) {
+    const menuName = document.getElementById('avatarMenuName');
+    if (menuName) menuName.textContent = name;
+    const chipInitials = document.getElementById('avatarChipInitials');
+    if (chipInitials) chipInitials.textContent = name.slice(0, 2).toUpperCase();
+    const previewInitials = document.getElementById('profileAvatarInitials');
+    if (previewInitials) previewInitials.textContent = name.slice(0, 2).toUpperCase();
+}
+
+async function saveProfileName() {
+    const statusEl = document.getElementById('profileNameStatus');
+    const name = document.getElementById('profileDisplayName').value;
+    try {
+        const r = await fetch('/api/account/profile', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({display_name: name}),
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || 'Failed to save.');
+        _applyDisplayName(data.display_name);
+        statusEl.textContent = 'Saved.';
+        setTimeout(() => statusEl.textContent = '', 2000);
+    } catch (e) {
+        statusEl.textContent = e.message;
+    }
+}
+
+document.getElementById('profileAvatarInput')?.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const statusEl = document.getElementById('profileAvatarStatus');
+    statusEl.textContent = 'Uploading…';
+    const form = new FormData();
+    form.append('avatar', file);
+    try {
+        const r = await fetch('/api/account/avatar', {method: 'POST', body: form});
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || 'Upload failed.');
+        const src = '{{ url_for("account.get_avatar", username=current_user.username) }}?t=' + Date.now();
+        const preview = document.getElementById('profileAvatarPreview');
+        preview.innerHTML = `<img id="profileAvatarImg" src="${src}" alt="">`;
+        const chip = document.getElementById('avatarChipBtn');
+        chip.innerHTML = `<img id="avatarChipImg" src="${src}" alt="">`;
+        document.getElementById('profileRemoveAvatarBtn').style.display = '';
+        statusEl.textContent = 'Saved.';
+        setTimeout(() => statusEl.textContent = '', 2000);
+    } catch (e) {
+        statusEl.textContent = e.message;
+    } finally {
+        e.target.value = '';
+    }
+});
+
+async function removeAvatar() {
+    const statusEl = document.getElementById('profileAvatarStatus');
+    try {
+        const r = await fetch('/api/account/avatar', {method: 'DELETE'});
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || 'Failed to remove photo.');
+
+        const name = document.getElementById('profileDisplayName').value || '{{ current_user.display_name }}';
+        const initials = name.slice(0, 2).toUpperCase();
+        document.getElementById('profileAvatarPreview').innerHTML = `<span id="profileAvatarInitials">${initials}</span>`;
+        document.getElementById('avatarChipBtn').innerHTML = `<span id="avatarChipInitials">${initials}</span>`;
+        document.getElementById('profileRemoveAvatarBtn').style.display = 'none';
+        statusEl.textContent = 'Removed.';
+        setTimeout(() => statusEl.textContent = '', 2000);
+    } catch (e) {
+        statusEl.textContent = e.message;
+    }
+}
+
+async function changeOwnPassword() {
+    const statusEl = document.getElementById('profilePasswordStatus');
+    const current = document.getElementById('profileCurrentPassword').value;
+    const next = document.getElementById('profileNewPassword').value;
+    const confirm = document.getElementById('profileConfirmPassword').value;
+    if (next !== confirm) {
+        statusEl.textContent = 'New passwords do not match.';
+        return;
+    }
+    try {
+        const r = await fetch('/api/account/password', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({current_password: current, new_password: next}),
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || 'Failed to change password.');
+        ['profileCurrentPassword', 'profileNewPassword', 'profileConfirmPassword'].forEach(id => {
+            document.getElementById(id).value = '';
+        });
+        statusEl.textContent = 'Password changed.';
+        setTimeout(() => statusEl.textContent = '', 2000);
+    } catch (e) {
+        statusEl.textContent = e.message;
+    }
+}
+
+/* ── Presence heartbeat: stamps last_active so Manage Users can show an
+   online/away dot (common/utils/auth.py's presence_status). No websocket —
+   just a periodic ping, same polling convention as the rest of this app. */
+function _sendHeartbeat() {
+    fetch('/api/account/heartbeat', {method: 'POST'}).catch(() => {});
+}
+_sendHeartbeat();
+setInterval(_sendHeartbeat, 30000);
+</script>
+{% endif %}
+<script>
+function toggleVersionPopover(e) {
+    e.stopPropagation();
+    document.getElementById('versionPopover').classList.toggle('hidden');
+}
+document.addEventListener('click', (e) => {
+    const pop = document.getElementById('versionPopover');
+    const btn = document.getElementById('versionBadgeBtn');
+    if (!pop || pop.classList.contains('hidden')) return;
+    if (btn && btn.contains(e.target)) return;
+    pop.classList.add('hidden');
+});
+</script>
+<script>
+/* Live countdown for a temporary Full Control grant on the module the
+   user is currently viewing (see common/utils/auth.py's
+   TEMP_FULL_CONTROL_DURATION / _sync_temp_grants — granted from the admin
+   console, auto-reverts after 60 min). Purely a display — the actual
+   revert is enforced server-side (self-healing on the next request from
+   anyone, see _expire_temp_grants), this just keeps the user informed. */
+(function () {
+    const el = document.getElementById('moduleAccessTimer');
+    if (!el) return;
+    const textEl = document.getElementById('moduleAccessTimerText');
+    const expiresAt = new Date(el.dataset.expires).getTime();
+    let timerHandle = null;
+
+    function tick() {
+        const remainingMs = expiresAt - Date.now();
+        if (remainingMs <= 0) {
+            textEl.textContent = 'expired';
+            el.classList.add('module-access-timer-expired');
+            if (timerHandle) clearInterval(timerHandle);
+            return;
+        }
+        const totalSec = Math.floor(remainingMs / 1000);
+        const mm = Math.floor(totalSec / 60);
+        const ss = totalSec % 60;
+        textEl.textContent = `${mm}:${String(ss).padStart(2, '0')}`;
+        el.classList.toggle('module-access-timer-warn', remainingMs <= 5 * 60 * 1000);
+    }
+
+    tick();
+    timerHandle = setInterval(tick, 1000);
+})();
+</script>
+<script src="{{ url_for('common_static.static', filename='js/common.js') }}"></script>
+<script src="{{ url_for('common_static.static', filename='js/badges.js') }}"></script>
+<script src="{{ url_for('common_static.static', filename='js/dashboard_components.js', v='20261001-layout4') }}"></script>
+<script src="{{ url_for('common_static.static', filename='js/event_viewer_float.js') }}"></script>
+<script src="{{ url_for('common_static.static', filename='js/tracker_alert_feed.js', v='20261110-dismissible-centered') }}"></script>
+
+{% block page_js %}{% endblock %}
+
+<script>
+/* WebView2/Chromium's password manager will sometimes offer its saved
+   *username* (not just the password) as a suggestion into any plain text
+   input it heuristically considers "username-like" - not scoped to the
+   actual login form, and not something autocomplete="off" reliably stops
+   (Chromium has deliberately ignored autocomplete="off" for perceived
+   login-related fields for years). Observed here: right after saving
+   credentials via the desktop app's "Save your password?" prompt, the
+   global search box (and other plain text inputs) would show up already
+   filled with the saved username on the very next page load - nothing
+   the user typed. Rather than fight the browser's autofill heuristics
+   from the HTML side, just force these back to empty shortly after load
+   - a real user hasn't had time to type anything meaningful in either
+   window, so this can't clobber genuine input. Runs twice: immediately,
+   and once more after a short delay in case the autofill apply itself
+   lands slightly after DOMContentLoaded (observed happening asynchronously
+   right after the save-password dialog closes). */
+(function () {
+    const IDS = ["globalSearchInput", "snowSearchInput", "flyToolbarSearchInput", "searchInput", "incident_number"];
+    function clearAutofilledSearchBoxes() {
+        IDS.forEach((id) => {
+            const el = document.getElementById(id);
+            if (el && el.value) el.value = "";
+        });
+    }
+    clearAutofilledSearchBoxes();
+    setTimeout(clearAutofilledSearchBoxes, 400);
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,254 @@
+{% extends "main.html" %}
+{% block page_title %}GZ Reader — OPS Platform{% endblock %}
+{% block module_name %}GZ Reader{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('gz_reader.static', filename='gz_reader.css') }}">
+{% endblock %}
+
+{% block rail_icons %}
+<button class="rail-btn" id="railGZFile" title="Open File"
+        onclick="openFlyPanel('panel-gz-file', this, 'Open GZ File')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railGZSplit" title="Split File"
+        onclick="openFlyPanel('panel-gz-split', this, 'Split File')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <line x1="5" y1="12" x2="19" y2="12"/>
+        <polyline points="12 5 19 12 12 19"/>
+    </svg>
+</button>
+<button class="rail-btn" id="railGZFilter" title="Filter Records"
+        onclick="openFlyPanel('panel-gz-filter', this, 'Filter Records')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+</button>
+{% endblock %}
+
+{% block fly_panel %}
+{# FILE PANEL #}
+<div id="panel-gz-file" class="panel-section">
+    <div class="panel-heading">Open GZ File</div>
+    <div style="font-size:10px;background:#e8f0fb;color:#0f6cbd;padding:4px 8px;border-radius:3px;margin-bottom:8px;font-weight:600">
+        ⚡ No upload — reads locally in browser
+    </div>
+    <div class="gz-drop-zone" id="dropZone"
+         onclick="document.getElementById('fileInput').click()"
+         ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)"
+         style="border:2px dashed #c8c6c4;border-radius:4px;padding:16px;text-align:center;cursor:pointer;background:#f9f9f9;transition:border-color 0.15s">
+        <div style="font-size:24px;margin-bottom:4px">🗜️</div>
+        <div style="font-size:12px;font-weight:600;color:#242424">Click or drag a <strong>.gz</strong> file here</div>
+        <div style="font-size:11px;color:#616161;margin-top:3px">.gz file or plain decompressed JMXData</div>
+    </div>
+    <input type="file" id="fileInput" hidden onchange="handleFileSelect(this.files[0])">
+
+    <div class="gz-meta-box" id="fileMetaBox" style="display:none;margin-top:10px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px"><span style="color:#616161;font-weight:600">File</span><span id="metaFilename" style="color:#242424;text-align:right;word-break:break-word">—</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px"><span style="color:#616161;font-weight:600">Format</span><span id="metaFormat" style="color:#242424">—</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px"><span style="color:#616161;font-weight:600">Compressed</span><span id="metaCompressed" style="color:#242424">—</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px"><span style="color:#616161;font-weight:600">Decompressed</span><span id="metaDecompressed" style="color:#242424">—</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px"><span style="color:#616161;font-weight:600">Records</span><span id="metaRows" style="color:#242424">—</span></div>
+    </div>
+
+    <div id="splitUploadStatus" class="gz-server-sync" style="display:none"></div>
+    <button class="panel-btn accent" id="btnDownload" style="display:none;margin-top:8px" onclick="downloadDecompressed()">⬇ Download Decompressed</button>
+
+    <div style="border-top:1px solid #e1dfdd;margin:12px 0 8px"></div>
+    <button class="panel-btn" onclick="clearWorkspace()">Clear Workspace</button>
+</div>
+
+{# SPLIT PANEL #}
+<div id="panel-gz-split" class="panel-section">
+    <div class="panel-heading">Split Large File</div>
+
+    <div id="splitUploadZone">
+        <div class="gz-drop-zone gz-drop-zone-sm" id="dropZoneSplit"
+             onclick="document.getElementById('fileInputSplit').click()"
+             ondragover="onDragOver2(event)" ondragleave="onDragLeave2(event)" ondrop="onDrop2(event)"
+             style="border:2px dashed #c8c6c4;border-radius:4px;padding:10px;text-align:center;cursor:pointer;background:#f9f9f9;margin-bottom:8px">
+            <div style="font-size:18px">🗜️</div>
+            <div style="font-size:11px;color:#424242">Click or drag a <strong>.gz</strong> file</div>
+        </div>
+        <input type="file" id="fileInputSplit" accept=".gz" hidden
+               onchange="handleFileSelect(this.files[0]); switchDock('split')">
+    </div>
+
+    <div class="gz-split-file-chip hidden" id="splitFileChip" style="display:flex;align-items:center;gap:6px;background:#f3f2f1;border-radius:3px;padding:6px 8px;font-size:11px">
+        <span>🗜️</span>
+        <span class="gz-split-file-name" id="splitFileLabel" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</span>
+        <button onclick="switchDock('file')" title="Change file" style="border:none;background:transparent;cursor:pointer;font-size:12px">↩</button>
+    </div>
+
+    <p style="font-size:11px;color:#616161;line-height:1.5;margin:8px 0">
+        Splits into readable plain-text chunks saved to <code>outputs/</code> and previewed here as each one is written.
+    </p>
+
+    <div class="panel-heading">Chunk size (MB)</div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;margin:4px 0 8px">
+        <button class="gz-preset active panel-btn" style="flex:1;min-width:40px" onclick="setChunk(25,this)">25</button>
+        <button class="gz-preset panel-btn" style="flex:1;min-width:40px" onclick="setChunk(50,this)">50</button>
+        <button class="gz-preset panel-btn" style="flex:1;min-width:40px" onclick="setChunk(100,this)">100</button>
+        <button class="gz-preset panel-btn" style="flex:1;min-width:40px" onclick="setChunk(200,this)">200</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
+        <span style="font-size:11px;color:#616161;font-weight:600">Custom:</span>
+        <input type="number" id="customMb" class="panel-input" style="width:70px"
+               min="5" max="500" value="25" oninput="setCustomChunk(this.value)">
+        <span style="font-size:11px;color:#616161">MB</span>
+    </div>
+
+    <div class="gz-estimate" id="splitEstimate" style="font-size:11px;color:#616161;margin-bottom:8px">Upload a file first.</div>
+
+    <button class="panel-btn accent gz-split-btn" id="btnSplit" onclick="doSplit()" disabled>✂ Split &amp; Preview</button>
+    <div class="gz-split-hint hidden" id="splitNoFileHint" style="font-size:11px;color:#f59e0b;margin-top:6px">⚠ Upload a .gz file first.</div>
+</div>
+
+{# FILTER PANEL #}
+<div id="panel-gz-filter" class="panel-section">
+    <div class="panel-heading">Filter Records</div>
+
+    <label class="panel-label">⏱ Timestamp From</label>
+    <input type="text" id="fTs1" class="panel-input" placeholder="2025-11-10 01:49:00" oninput="applyFilters()">
+
+    <label class="panel-label">⏱ Timestamp To</label>
+    <input type="text" id="fTs2" class="panel-input" placeholder="2025-11-10 02:30:00" oninput="applyFilters()">
+
+    <label class="panel-label">👤 User / Principal</label>
+    <input type="text" id="fUser" class="panel-input" placeholder="e.g. wcadmin" oninput="applyFilters()">
+
+    <label class="panel-label">🔷 Component</label>
+    <input type="text" id="fComp" class="panel-input" placeholder="e.g. wt.fv, wt.util" oninput="applyFilters()">
+
+    <label class="panel-label">📦 MBean / Cache</label>
+    <input type="text" id="fAttr" class="panel-input" placeholder="e.g. ReplicaFolder" oninput="applyFilters()">
+
+    <label class="panel-label">💡 Value contains</label>
+    <input type="text" id="fVal" class="panel-input" placeholder="e.g. REMOVE_UNFER" oninput="applyFilters()">
+
+    <div class="panel-btn-row" style="margin-top:10px">
+        <button class="panel-btn accent" onclick="applyFilters()">Apply</button>
+        <button class="panel-btn" onclick="clearFilters()">Clear</button>
+    </div>
+    <div class="gz-filter-result" id="filterResult" style="font-size:11px;color:#616161;margin-top:6px"></div>
+
+    <div style="border-top:1px solid #e1dfdd;margin:12px 0 8px"></div>
+    <div class="panel-heading">Jump to Timestamp</div>
+    <input type="text" id="jumpTs" class="panel-input" placeholder="2025-11-10 01:49:55" style="margin-bottom:6px">
+    <button class="panel-btn accent" onclick="jumpToTimestamp()">⏩ Jump to Row</button>
+    <div class="gz-filter-result" id="jumpResult" style="font-size:11px;color:#616161;margin-top:6px"></div>
+</div>
+{% endblock %}
+
+{% block module_status %}{% endblock %}
+
+{% block toolbar_left %}
+<input type="text" id="searchInput" class="toolbar-search-input"
+       placeholder="Search all columns…" oninput="quickSearch(this.value)" style="display:none">
+<button class="secondary-btn hidden" id="btnSummary" onclick="downloadSummary()">📄 Summary</button>
+{% endblock %}
+
+{% block toolbar_right %}
+<span id="rowCountBadge"  class="gz-count-badge"     style="display:none"></span>
+<span id="formatPill"     class="gz-format-pill"      style="display:none"></span>
+<span id="pageIndicator"  class="gz-page-indicator"   style="display:none"></span>
+<button id="btnNextPage"  class="tbar-next-btn"        style="display:none" onclick="loadNextPage()">⏩ Load Next 500k Rows</button>
+<div class="gz-view-toggle hidden" id="viewToggleGroup">
+    <button class="gz-view-btn active" id="btnViewTable"  onclick="setView('table')">Table</button>
+    <button class="gz-view-btn"        id="btnViewRaw"    onclick="setView('raw')">Raw Text</button>
+    <button class="gz-view-btn"        id="btnViewChunks" onclick="setView('chunks')" style="display:none">Chunks</button>
+</div>
+<a href="/log-analyzer/" class="tbar-summary-btn" title="Switch to Log Analyzer" style="text-decoration:none">📋 Log Analyzer</a>
+{% endblock %}
+
+{% block content %}
+<div class="gz-layout">
+    <div class="gz-jmx-bar hidden" id="jmxBar">
+        <span>ℹ️</span>
+        <span id="jmxBarText">JMX binary detected.</span>
+        <span class="gz-jmx-trunc" id="jmxTruncNote"></span>
+    </div>
+    <div class="gz-error-banner hidden" id="errorBanner"></div>
+    <div class="gz-reading-overlay" id="readingOverlay" style="display:none">
+        <div class="gz-reading-card">
+            <div class="gz-reading-icon">🗜️</div>
+            <div class="gz-reading-title">Reading file locally…</div>
+            <div class="gz-reading-name" id="readingFileName"></div>
+            <div class="gz-reading-stats">
+                <span>Size: <strong id="readingFileSize">—</strong></span>
+                <span>Decompressed: <strong id="readingDecomp">0 MB</strong></span>
+                <span>Lines read: <strong id="readingLines">0</strong></span>
+            </div>
+            <div class="gz-reading-bar-bg"><div class="gz-reading-bar-fill"></div></div>
+            <div class="gz-reading-note">
+                No upload needed — file is decompressed directly in your browser.<br>
+                The table will appear as soon as reading is complete.
+            </div>
+        </div>
+    </div>
+    <div class="gz-empty-state" id="emptyState">
+        <div class="gz-empty-icon">🗜️</div>
+        <div class="gz-empty-title">No File Loaded</div>
+        <div class="gz-empty-sub">
+            Upload a Windchill <strong>.gz</strong> export using the sidebar.<br>
+            JMX, XML, CSV, JSON and text exports are all supported.
+        </div>
+    </div>
+    <div class="gz-virt-wrapper hidden" id="tableView"></div>
+    <div class="gz-raw-wrapper hidden" id="rawView">
+        <div class="gz-raw-toolbar">
+            <span class="gz-raw-hint">Binary framing stripped — readable text segments only</span>
+            <button class="gz-raw-wrap-btn" id="rawWrapBtn" onclick="toggleWrap()">Wrap: ON</button>
+        </div>
+        <pre class="gz-raw-pre" id="rawPre"></pre>
+    </div>
+    <div class="gz-chunk-area hidden" id="chunksView">
+        <div class="gz-chunk-tabs" id="chunkTabs"></div>
+        <div class="gz-chunk-viewer" id="chunkViewer">
+            <div class="gz-chunk-progress" id="chunkProgress">
+                <div>Splitting file — chunks appear here as they are written…</div>
+                <div class="gz-chunk-progress-bar"><div class="gz-chunk-progress-fill"></div></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script src="{{ url_for('gz_reader.static', filename='gz_reader.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('railGZFile');
+    if (btn) openFlyPanel('panel-gz-file', btn, 'Open GZ File');
+});
+
+async function loadModuleHelpData() {
+    const idx = document.getElementById("helpModalIndexPane");
+    const content = document.getElementById("helpModalContentPane");
+    if (!idx || !content) return;
+    idx.innerHTML = "<div style='font-size:12px;color:#94a3b8;padding:12px;'>Loading…</div>";
+    try {
+        const r = await fetch("/api/help/gz-reader");
+        const data = await r.json();
+        document.getElementById("helpModuleTitle").innerText = data.module_title;
+        idx.innerHTML = "";
+        data.topics.forEach(topic => {
+            const btn = document.createElement("button");
+            btn.className = "help-index-item";
+            btn.innerText = topic.title;
+            btn.onclick = () => {
+                document.querySelectorAll(".help-index-item").forEach(b => b.classList.remove("active-help-topic"));
+                btn.classList.add("active-help-topic");
+                content.innerHTML = topic.content;
+            };
+            idx.appendChild(btn);
+        });
+        if (data.topics.length > 0) idx.firstChild.click();
+    } catch(err) {
+        idx.innerHTML = "<div style='color:#ef4444;padding:12px;font-size:12px;'>Failed to load help.</div>";
+    }
+}
+</script>
+{% endblock %}
