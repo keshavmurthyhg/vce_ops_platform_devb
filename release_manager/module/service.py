@@ -40,6 +40,8 @@ from release_manager.module import backup_manager, validate as validate_mod
 
 logger = setup_logger("release_manager")
 
+SELF_PROMOTION_ENVS = {"DEVA", "DEVB"}
+
 LOCK_DIR = Path("release_manager/data")
 LOCK_STALE_AFTER = timedelta(minutes=30)
 
@@ -219,6 +221,20 @@ def _baseline_entry(source_env, version):
 def _resolve_release_commit(source_env, version, entry=None):
     """Return recorded lineage, or recover it from an older release commit."""
     entry = entry or _baseline_entry(source_env, version)
+    if source_env == "DEVB":
+        # DEVB was bootstrapped from a release snapshot, so inherited DEVA
+        # SHAs are not members of its independent Git repository. Prefer the
+        # local release commit whose subject names this version.
+        git_root = _require_root(source_env)
+        log = subprocess.run(
+            ["git", "log", "--all", "--format=%H%x09%s"], cwd=git_root,
+            capture_output=True, text=True, timeout=30,
+        )
+        suffix = f": v{version}"
+        match = next((line for line in log.stdout.splitlines()
+                      if "\t" in line and line.split("\t", 1)[1].endswith(suffix)), None)
+        if match:
+            return match.split("\t", 1)[0]
     if entry.get("source_commit"):
         return entry["source_commit"]
     # TEST/PROD releases retain the version they originated from. Follow that
@@ -265,7 +281,12 @@ def _release_branch_name(prefix, version):
         raise ValueError("Branch prefix must be 'bug-fix' or 'feature'.")
     if not is_valid_version(version):
         raise ValueError(f"Release version {version!r} is not valid SemVer.")
-    return f"{prefix}/v{version}"
+    # Manifests retain strict SemVer (alpha.3); branches use the established
+    # URL-friendly prerelease spelling (alpha-3).
+    branch_version = version.replace("-alpha.", "-alpha-")
+    branch_version = branch_version.replace("-beta.", "-beta-")
+    branch_version = branch_version.replace("-rc.", "-rc-")
+    return f"{prefix}/v{branch_version}"
 
 
 def _current_release_entry(manifest):
@@ -330,11 +351,17 @@ def _target_release_commit(target_env):
 
 def _release_commit_diff(source_env, target_env, version):
     """Build target differences from a finalized release's complete state."""
-    _require_root(source_env)
+    source_root = _require_root(source_env)
     target_root = _require_root(target_env)
     entry = _baseline_entry(source_env, version)
-    git_root = _require_root("DEVA")
+    git_root = source_root if source_env == "DEVB" else _require_root("DEVA")
     commit = _resolve_release_commit(source_env, version, entry)
+    if source_env == "DEVB":
+        rows = diff_scans(scan_environment_code(source_root), scan_environment_code(target_root))
+        for row in rows:
+            row["is_data_or_history"] = is_data_or_history_path(row["path"])
+        prefix = _resolve_release_prefix(entry, commit)
+        return rows, commit, entry, prefix
     base_commit = _target_release_commit(target_env)
     diff_args = (["git", "diff", "--name-status", f"{base_commit}..{commit}"]
                  if base_commit else
@@ -561,8 +588,8 @@ def suggested_promotion_version(source_version, target_env, target_version):
         raise ValueError(f"Source version {source_version!r} is not valid SemVer.")
     core_tuple = (source["major"], source["minor"], source["patch"])
     core = ".".join(str(part) for part in core_tuple)
-    stage = {"DEVA": "alpha", "TEST": "beta", "PROD": None}.get(target_env)
-    if target_env not in ("DEVA", "TEST", "PROD"):
+    stage = {"DEVA": "alpha", "DEVB": "alpha", "TEST": "beta", "PROD": None}.get(target_env)
+    if target_env not in ("DEVA", "DEVB", "TEST", "PROD"):
         raise ValueError(f"No release channel is configured for {target_env}.")
     if stage is None:
         return core
@@ -579,8 +606,8 @@ def promotion_version_options(source_version, target_env, target_version):
     parsed = parse_semver(source_version)
     if not parsed:
         raise ValueError(f"Source version {source_version!r} is not valid SemVer.")
-    stage = {"DEVA": "alpha", "TEST": "beta", "PROD": None}.get(target_env)
-    if target_env not in ("DEVA", "TEST", "PROD"):
+    stage = {"DEVA": "alpha", "DEVB": "alpha", "TEST": "beta", "PROD": None}.get(target_env)
+    if target_env not in ("DEVA", "DEVB", "TEST", "PROD"):
         raise ValueError(f"No release channel is configured for {target_env}.")
 
     def candidate(major, minor, patch):
@@ -598,8 +625,8 @@ def finalize_self_promotion(env_name, selected_paths, excluded_paths, version_mo
                             notes, actor, manual_signoff, baseline_version=None,
                             full_scan=False):
     """Snapshot and version already-running DEVA code without copying files."""
-    if env_name != "DEVA":
-        raise ValueError("Self promotion is currently supported only for DEVA.")
+    if env_name not in SELF_PROMOTION_ENVS:
+        raise ValueError("Self promotion is supported only for alpha development environments.")
     if version_mode not in ("continue", "bug-fix", "feature"):
         raise ValueError("version_mode must be 'continue', 'bug-fix', or 'feature'.")
     if not manual_signoff:
@@ -712,14 +739,14 @@ def commit_self_promotion(env_name, selected_paths, version_mode, prefix,
                           version, confirm_message, notes="", baseline_version=None,
                           full_scan=False):
     """Commit only selected self-promotion paths, leaving other work untouched."""
-    if env_name != "DEVA":
-        raise ValueError("Self-promotion commits are currently supported only for DEVA.")
+    if env_name not in SELF_PROMOTION_ENVS:
+        raise ValueError("Self-promotion commits are supported only for alpha development environments.")
     if prefix not in ("bug-fix", "feature"):
         raise ValueError("Commit prefix must be 'bug-fix' or 'feature'.")
     current = self_diff(env_name, baseline_version=baseline_version, full_scan=full_scan)
     expected_version = current["suggested_versions"].get(version_mode)
     if not expected_version or version != expected_version:
-        raise ValueError("The proposed release version changed; reload DEVA changes.")
+        raise ValueError(f"The proposed release version changed; reload {env_name} changes.")
     message = f"{prefix}: v{version}"
     if confirm_message != message:
         raise ValueError("Commit confirmation did not match.")
@@ -763,11 +790,11 @@ def commit_self_promotion(env_name, selected_paths, version_mode, prefix,
 
 def publish_release_branch(env_name, prefix, version, confirm_branch):
     """Create and push a release branch from committed HEAD only."""
-    if env_name != "DEVA":
-        raise ValueError("Git publishing is currently supported only for DEVA.")
+    if env_name not in SELF_PROMOTION_ENVS:
+        raise ValueError("Git publishing is supported only for alpha development environments.")
     manifest = load_versions(env_name)
     if version != manifest.get("platform_version"):
-        raise ValueError("The requested version is not DEVA's current finalized release.")
+        raise ValueError(f"The requested version is not {env_name}'s current finalized release.")
     branch = _release_branch_name(prefix, version)
     if confirm_branch != branch:
         raise ValueError("Branch confirmation did not match.")
@@ -844,17 +871,20 @@ def publish_promoted_release_branch(env_name, prefix, version):
     if not commit:
         raise ValueError(f"Release v{version} has no source Git commit lineage.")
     prefix = prefix if prefix in ("feature", "bug-fix") else _resolve_release_prefix(entry, commit)
-    return _push_promoted_release_branch(env_name, prefix, version, commit)
+    return _push_promoted_release_branch(
+        env_name, prefix, version, commit,
+        source_env=entry.get("source_environment") or "DEVA",
+    )
 
 
-def _push_promoted_release_branch(env_name, prefix, version, commit):
+def _push_promoted_release_branch(env_name, prefix, version, commit, source_env="DEVA"):
     """Push a known DEVA commit to a target release branch.
 
     Kept separate from manifest lookup so finalize can make publication a
     required step before it records the release and releases the target lock.
     """
     branch = _release_branch_name(prefix, version)
-    source_root = _require_root("DEVA")
+    source_root = _require_root(source_env)
     target_root = _require_root(env_name)
     check = subprocess.run(["git", "check-ref-format", "--branch", branch], cwd=source_root,
                            capture_output=True, text=True, timeout=15)
@@ -1324,6 +1354,7 @@ def finalize_release(target_env, version_type, explicit_version, notes, actor,
             "source_commit": lock.get("source_commit"),
             "source_release_version": lock.get("source_release_version"),
             "source_prefix": lock.get("source_prefix"),
+            "source_environment": lock.get("source_env"),
         }
         target_manifest["history"][-1].update(lineage)
         entry.update(lineage)

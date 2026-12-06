@@ -36,6 +36,13 @@ def _default_manifest():
 
 def load_versions(env, root=None):
     path = _versions_path(env, root)
+    # DEVB was split from DEVA with the existing alpha history. Until DEVB
+    # records its first independent release, retain that history as the local
+    # baseline instead of displaying 1.0 and making self-promotion unusable.
+    if not os.path.exists(path) and str(env).upper() == "DEVB":
+        legacy_path = _versions_path("DEVA", root)
+        if os.path.exists(legacy_path):
+            path = legacy_path
     if not os.path.exists(path):
         return _default_manifest()
     try:

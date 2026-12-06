@@ -19,17 +19,26 @@ import json
 import os
 from pathlib import Path
 
+from common.config import ENV
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 ENV_PATHS_FILE = "data/environment_paths.json"
 
 # Canonical environment keys this feature understands. DEVA is a second dev
 # instance (per user's own naming), distinct from the DEV this process runs
 # as.
-KNOWN_ENVS = ("DEV", "TEST", "PROD", "DEVA")
+LOCAL_ENV = ENV.upper()
+KNOWN_ENVS = tuple(dict.fromkeys(("DEV", LOCAL_ENV, "TEST", "PROD", "DEVA")))
 
 
 def _defaults():
-    return {"DEV": str(PROJECT_ROOT), "TEST": "", "PROD": "", "DEVA": ""}
+    return {
+        "DEV": str(PROJECT_ROOT),
+        LOCAL_ENV: str(PROJECT_ROOT),
+        "TEST": "",
+        "PROD": "",
+        "DEVA": "",
+    }
 
 
 def load_environment_paths():
@@ -46,6 +55,7 @@ def load_environment_paths():
     # DEV is always this running process's own root — never let a stale
     # saved value point somewhere else out from under it.
     merged["DEV"] = str(PROJECT_ROOT)
+    merged[LOCAL_ENV] = str(PROJECT_ROOT)
     return merged
 
 
@@ -54,7 +64,7 @@ def save_environment_paths(updates):
     registry and write back. DEV is not user-editable."""
     current = load_environment_paths()
     for env, path in updates.items():
-        if env not in KNOWN_ENVS or env == "DEV":
+        if env not in KNOWN_ENVS or env in ("DEV", LOCAL_ENV):
             continue
         current[env] = (path or "").strip()
 

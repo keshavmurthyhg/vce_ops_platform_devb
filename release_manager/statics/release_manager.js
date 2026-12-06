@@ -1,5 +1,6 @@
 /* Release Manager — Promote/Deploy/Validate/Finalize + Version History + Settings. */
 const RM = (() => {
+    const selfEnvironment = (window.RELEASE_MANAGER_CURRENT_ENV || 'DEVA').toUpperCase();
     let currentRows = [];
     let selection = new Set();
     let filter = 'all';
@@ -134,7 +135,7 @@ const RM = (() => {
                     sel.appendChild(new Option(label, env.name));
                 });
             });
-            document.getElementById('rmSource').value = 'DEVA';
+            document.getElementById('rmSource').value = selfEnvironment;
             document.getElementById('rmTarget').value = 'TEST';
             document.getElementById('rmHistoryEnv').value = 'TEST';
         } catch (e) {
@@ -143,7 +144,7 @@ const RM = (() => {
     }
 
     async function loadBaselines() {
-        const source = document.getElementById('rmSource')?.value || 'DEVA';
+        const source = document.getElementById('rmSource')?.value || selfEnvironment;
         const select = document.getElementById('rmSourceRelease');
         if (!select) return;
         select.innerHTML = '<option value="">Select finalized release</option>';
@@ -155,7 +156,7 @@ const RM = (() => {
                 select.appendChild(new Option(`v${release.version}${date ? ` - ${date}` : ''}`, release.version));
             });
             if ((d.releases || []).length) select.value = d.releases[0].version;
-            if (source === 'DEVA') populateSelfBaselines(d.releases || []);
+            if (source === selfEnvironment) populateSelfBaselines(d.releases || []);
         } catch (e) {
             showMessage('Previous promotion list could not be loaded.', 'error');
         }
@@ -315,7 +316,7 @@ const RM = (() => {
         hideMessage();
         const baseline = document.getElementById('rmSelfSourceRelease')?.value || '__full__';
         const body = document.getElementById('rmSelfTableBody');
-        body.innerHTML = '<tr><td colspan="5" class="rm-empty">Comparing DEVA with its current release…</td></tr>';
+        body.innerHTML = `<tr><td colspan="5" class="rm-empty">Comparing ${selfEnvironment} with its current release…</td></tr>`;
         selfSelection = new Set();
         selfExcluded = new Set();
         selfNotesAutomatic = true;
@@ -341,7 +342,7 @@ const RM = (() => {
             artifactBtn.classList.toggle('hidden', artifactCount === 0);
             artifactBtn.textContent = `Exclude data/history files (${artifactCount})`;
             document.getElementById('rmSelfBaselineHint').textContent =
-                `DEVA v${d.current_version}; ${d.full_scan ? 'full scan against' : 'showing new changes after'} v${d.baseline.version}` +
+                `${d.environment} v${d.current_version}; ${d.full_scan ? 'full scan against' : 'showing new changes after'} v${d.baseline.version}` +
                 `${d.ignored_previous_exclusions ? `; ${d.ignored_previous_exclusions} previously skipped path(s) ignored` : ''}` +
                 `${d.baseline.mode === 'timestamp' ? ' (release-time fallback)' : ''}.`;
             renderSelfRows();
@@ -361,7 +362,7 @@ const RM = (() => {
         const body = document.getElementById('rmSelfTableBody');
         const rows = (selfDiff?.rows || []).filter(row => selfFilter === 'all' || row.status === selfFilter);
         if (!rows.length) {
-            body.innerHTML = '<tr><td colspan="5" class="rm-empty">No DEVA changes detected after the current release.</td></tr>';
+            body.innerHTML = `<tr><td colspan="5" class="rm-empty">No ${selfEnvironment} changes detected after the current release.</td></tr>`;
         } else {
             body.innerHTML = rows.map(row => `
                 <tr>
@@ -425,7 +426,7 @@ const RM = (() => {
             selfSelection.delete(row.path);
         });
         renderSelfRows();
-        setSelfStatus('rmSelfReviewStatus', `${selfExcluded.size} DEVA data/history artifact(s) excluded.`, 'success');
+        setSelfStatus('rmSelfReviewStatus', `${selfExcluded.size} ${selfEnvironment} data/history artifact(s) excluded.`, 'success');
     }
 
     function excludeSelfReleaseManager() {
@@ -458,7 +459,7 @@ const RM = (() => {
         const kind = document.querySelector('input[name="rmSelfKind"]:checked')?.value || 'continue';
         const version = selfDiff.suggested_versions?.[kind] || selfDiff.current_version;
         const markers = { added: '+', removed: '-', modified: '~' };
-        const header = `Self-promote DEVA to v${version} — ${selectedRows.length} change(s) across ${modules.length} module(s)`;
+        const header = `Self-promote ${selfEnvironment} to v${version} — ${selectedRows.length} change(s) across ${modules.length} module(s)`;
         const sections = modules.map(mod => {
             const lines = byModule[mod].slice().sort((a, b) => a.path.localeCompare(b.path)).map(row =>
                 `  ${markers[row.status] || '~'} ${row.path} (${row.status || 'modified'})`);
@@ -498,7 +499,7 @@ const RM = (() => {
         const kind = document.querySelector('input[name="rmSelfKind"]:checked').value;
         const version = selfDiff.suggested_versions[kind];
         document.getElementById('rmSelfVersionHint').textContent =
-            `Will promote DEVA from v${selfDiff.current_version} to v${version}.`;
+            `Will promote ${selfEnvironment} from v${selfDiff.current_version} to v${version}.`;
         if (kind === 'bug-fix' || kind === 'feature') {
             document.getElementById('rmGitPrefix').value = kind;
         }
@@ -561,9 +562,9 @@ const RM = (() => {
         const notes = document.getElementById('rmSelfNotes').value.trim();
         const signoff = document.getElementById('rmSelfSignoff').checked;
         if (!signoff) { setSelfStatus('rmSelfFinalizeStatus', 'Manual sign-off is required.', 'error'); return; }
-        openConfirm('Finalize DEVA Self Promotion',
-            `Record v${version} from ${selfSelection.size} selected change(s) and snapshot DEVA.`,
-            'DEVA', async () => {
+        openConfirm(`Finalize ${selfEnvironment} Self Promotion`,
+            `Record v${version} from ${selfSelection.size} selected change(s) and snapshot ${selfEnvironment}.`,
+            selfEnvironment, async () => {
                 closeConfirm();
                 const selected = Array.from(selfSelection);
                 const excluded = (selfDiff.rows || []).filter(row => !selfSelection.has(row.path)).map(row => row.path);
@@ -573,7 +574,7 @@ const RM = (() => {
                 signoffControl.disabled = true;
                 finalizeBtn.textContent = 'Finalizing...';
                 setSelfStatus('rmSelfFinalizeStatus',
-                    `Finalizing DEVA v${version}. Please keep this page open and do not click other release actions until this finishes.`,
+                    `Finalizing ${selfEnvironment} v${version}. Please keep this page open and do not click other release actions until this finishes.`,
                     'working');
                 try {
                     const r = await fetch('/api/release-manager/self-promotion/finalize', {
@@ -584,7 +585,7 @@ const RM = (() => {
                     });
                     const d = await r.json();
                     if (!r.ok) { setSelfStatus('rmSelfFinalizeStatus', d.error || 'Self promotion failed.', 'error'); return; }
-                    setSelfStatus('rmSelfFinalizeStatus', `Self-promoted DEVA to v${d.release.version}. Continue to Push.`, 'success');
+                    setSelfStatus('rmSelfFinalizeStatus', `Self-promoted ${selfEnvironment} to v${d.release.version}. Continue to Push.`, 'success');
                     document.getElementById('rmSelfSignoff').checked = false;
                     await loadSelfDiff();
                     await loadGitStatus();
@@ -611,16 +612,21 @@ const RM = (() => {
         } catch (e) { setSelfStatus('rmGitStatus', 'Git status failed - see console.', 'error'); }
     }
 
+    function releaseBranchName(prefix, version) {
+        const branchVersion = String(version).replace(/-(alpha|beta|rc)\.(\d+)$/, '-$1-$2');
+        return `${prefix}/v${branchVersion}`;
+    }
+
     function updateGitBranchPreview() {
         const prefix = document.getElementById('rmGitPrefix').value;
-        if (gitStatus) document.getElementById('rmGitBranchPreview').textContent = `${prefix}/v${gitStatus.version}`;
+        if (gitStatus) document.getElementById('rmGitBranchPreview').textContent = releaseBranchName(prefix, gitStatus.version);
         updateSelfCommitState();
     }
 
     function pushReleaseBranch() {
         if (!gitStatus) return;
         const prefix = document.getElementById('rmGitPrefix').value;
-        const branch = `${prefix}/v${gitStatus.version}`;
+        const branch = releaseBranchName(prefix, gitStatus.version);
         openConfirm('Push committed release to Git',
             `Create and push ${branch} from committed HEAD ${gitStatus.short_head}. ${gitStatus.uncommitted_count} uncommitted file(s) will not be included.`,
             branch, async () => {
@@ -642,7 +648,7 @@ const RM = (() => {
                     if (!r.ok) { setSelfStatus('rmGitStatus', d.error || 'Git push failed.', 'error'); return; }
                     const note = d.reconciled ? ' Remote branch verified after the push response timed out or failed.' : '';
                     setSelfStatus('rmGitStatus', `Pushed ${d.branch} at ${d.short_head}.${note}`, 'success');
-                    showRestartPrompt('DEVA', 'rmSelfRestartPrompt');
+                    showRestartPrompt(selfEnvironment, 'rmSelfRestartPrompt');
                 } catch (e) { setSelfStatus('rmGitStatus', 'Git push failed - see console.', 'error'); }
                 finally {
                     pushBtn.textContent = 'Push committed release';
@@ -1154,7 +1160,7 @@ const RM = (() => {
             button.disabled = true;
             return;
         }
-        const branch = `${promotedGitStatus.prefix}/v${promotedGitStatus.version}`;
+        const branch = releaseBranchName(promotedGitStatus.prefix, promotedGitStatus.version);
         status.textContent = `Finalized ${promotedGitStatus.target} v${promotedGitStatus.version} is ready to push.`;
         preview.textContent = branch;
         button.disabled = false;
@@ -1163,7 +1169,7 @@ const RM = (() => {
     function pushPromotedReleaseBranch() {
         if (!promotedGitStatus) return;
         const { target, prefix, version } = promotedGitStatus;
-        const branch = `${prefix}/v${version}`;
+        const branch = releaseBranchName(prefix, version);
         openConfirm('Push finalized release to Git',
             `Push ${branch} to ${target} origin.`, branch, async () => {
                 closeConfirm();
@@ -1196,7 +1202,7 @@ const RM = (() => {
     // The separate launcher tool this proxies through (see
     // release_manager_routes.py's LAUNCHER_ENV_KEYS) only manages DEV/TEST/PROD —
     // DEVA gets the text-only prompt since there's nothing to click.
-    const RESTARTABLE_ENVS = ['DEV', 'DEVA', 'TEST', 'PROD'];
+    const RESTARTABLE_ENVS = ['DEV', 'DEVA', 'DEVB', 'TEST', 'PROD'];
 
     function showRestartPrompt(target, elementId = 'rmRestartPrompt') {
         const el = document.getElementById(elementId);

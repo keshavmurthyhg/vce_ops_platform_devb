@@ -89,14 +89,14 @@
     <!-- Self Promotion tab -->
     <div class="rm-panel" id="rmPanelSelf">
         <div class="rm-wizard-section">
-            <h4>1. Review DEVA changes</h4>
-            <p class="rm-hint" id="rmSelfBaselineHint">Load changes made after DEVA's current finalized alpha release.</p>
+            <h4>1. Review {{ current_env }} changes</h4>
+            <p class="rm-hint" id="rmSelfBaselineHint">Load changes made after {{ current_env }}'s current finalized alpha release.</p>
             <div class="rm-toolbar">
                 <div class="rm-env-picker">
                     <label>Source release</label>
                     <select id="rmSelfSourceRelease"><option value="__full__">Full scan</option></select>
                 </div>
-                <button class="rm-btn rm-btn-primary" type="button" onclick="RM.loadSelfDiff()">Load DEVA changes</button>
+                <button class="rm-btn rm-btn-primary" type="button" onclick="RM.loadSelfDiff()">Load {{ current_env }} changes</button>
                 <button class="rm-btn hidden" type="button" id="rmSelfExcludeDataBtn" onclick="RM.excludeSelfDataHistory()">Exclude data/history files</button>
                 <button class="rm-btn hidden" type="button" id="rmSelfExcludeReleaseManagerBtn" onclick="RM.excludeSelfReleaseManager()">Exclude Release Manager</button>
                 <div class="rm-filters" id="rmSelfFilters">
@@ -111,14 +111,14 @@
                     <th class="rm-th-check"><input type="checkbox" id="rmSelfSelectAll" onclick="RM.toggleSelfSelectAll(this.checked)"></th>
                     <th>Path</th><th>Module</th><th>Status</th><th>Modified</th>
                 </tr></thead>
-                <tbody id="rmSelfTableBody"><tr><td colspan="5" class="rm-empty">Load DEVA changes to begin.</td></tr></tbody>
+                <tbody id="rmSelfTableBody"><tr><td colspan="5" class="rm-empty">Load {{ current_env }} changes to begin.</td></tr></tbody>
             </table></div>
             <div class="rm-actionbar"><span class="rm-selected-count" id="rmSelfSelectedCount">0 selected</span></div>
             <div id="rmSelfReviewStatus" class="rm-git-status" role="status" aria-live="polite"></div>
         </div>
 
         <div class="rm-wizard-section">
-            <h4>2. Choose the next DEVA version</h4>
+            <h4>2. Choose the next {{ current_env }} version</h4>
             <div class="rm-version-type">
                 <label class="rm-radio-option"><input type="radio" name="rmSelfKind" value="continue" checked onchange="RM.updateSelfVersion()"> Continue current alpha (.2, .3, ...)</label>
                 <label class="rm-radio-option"><input type="radio" name="rmSelfKind" value="bug-fix" onchange="RM.updateSelfVersion()"> New bug-fix version (next patch alpha.1)</label>
@@ -147,8 +147,8 @@
         </div>
 
         <div class="rm-wizard-section">
-            <h4>4. Finalize DEVA self promotion</h4>
-            <label class="rm-checkbox-option"><input type="checkbox" id="rmSelfSignoff"> I have manually verified the selected DEVA changes</label>
+            <h4>4. Finalize {{ current_env }} self promotion</h4>
+            <label class="rm-checkbox-option"><input type="checkbox" id="rmSelfSignoff"> I have manually verified the selected {{ current_env }} changes</label>
             <div class="rm-wizard-actions">
                 <button class="rm-btn rm-btn-primary" id="rmSelfFinalizeBtn" onclick="RM.finalizeSelfPromotion()" disabled>Finalize Self Promotion</button>
             </div>
@@ -330,7 +330,8 @@
 {% endblock %}
 
 {% block page_js %}
-<script src="{{ url_for('release_manager.static', filename='release_manager.js', v='20261115-restart-status-2') }}"></script>
+<script>window.RELEASE_MANAGER_CURRENT_ENV = {{ current_env | tojson }};</script>
+<script src="{{ url_for('release_manager.static', filename='release_manager.js', v='20261207-devb-promotion') }}"></script>
 <script>
 async function loadModuleHelpData() {
     const ip = document.getElementById('helpModalIndexPane');

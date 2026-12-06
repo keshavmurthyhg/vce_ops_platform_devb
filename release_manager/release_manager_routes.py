@@ -52,7 +52,8 @@ from release_manager.module import service, ignore_rules
 from release_manager.module.scope import MODULE_IDS
 
 logger = setup_logger("release_manager")
-RELEASE_ENVIRONMENTS = ("DEVA", "TEST", "PROD")
+SELF_PROMOTION_ENV = CURRENT_ENV.upper()
+RELEASE_ENVIRONMENTS = tuple(dict.fromkeys((SELF_PROMOTION_ENV, "DEVA", "TEST", "PROD")))
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE_DIR = os.path.join(BASE_DIR, "templates")
@@ -184,7 +185,7 @@ def api_self_promotion_diff():
     try:
         baseline = request.args.get("baseline") or None
         return jsonify(service.self_diff(
-            "DEVA", baseline_version=None if baseline == "__full__" else baseline,
+            SELF_PROMOTION_ENV, baseline_version=None if baseline == "__full__" else baseline,
             full_scan=baseline == "__full__",
         ))
     except (service.EnvironmentNotConfigured, ValueError) as exc:
@@ -198,7 +199,7 @@ def api_self_promotion_finalize():
     payload = request.get_json(silent=True) or {}
     try:
         release = service.finalize_self_promotion(
-            "DEVA", payload.get("paths") or [], payload.get("excluded_paths") or [],
+            SELF_PROMOTION_ENV, payload.get("paths") or [], payload.get("excluded_paths") or [],
             payload.get("version_mode"), payload.get("notes", ""), _actor(),
             bool(payload.get("manual_signoff")),
             baseline_version=None if payload.get("baseline") == "__full__" else payload.get("baseline"),
@@ -214,7 +215,7 @@ def api_git_publish_status():
     if not is_admin():
         return _forbidden()
     try:
-        return jsonify(service.git_publish_status("DEVA"))
+        return jsonify(service.git_publish_status(SELF_PROMOTION_ENV))
     except (service.EnvironmentNotConfigured, ValueError) as exc:
         return jsonify({"error": str(exc)}), 400
 
@@ -226,7 +227,7 @@ def api_git_commit_selected():
     payload = request.get_json(silent=True) or {}
     try:
         result = service.commit_self_promotion(
-            "DEVA", payload.get("paths") or [], payload.get("version_mode"),
+            SELF_PROMOTION_ENV, payload.get("paths") or [], payload.get("version_mode"),
             payload.get("prefix"), payload.get("version"),
             payload.get("confirm_message"), payload.get("notes", ""),
             baseline_version=None if payload.get("baseline") == "__full__" else payload.get("baseline"),
@@ -244,7 +245,7 @@ def api_git_push_release():
     payload = request.get_json(silent=True) or {}
     try:
         result = service.publish_release_branch(
-            "DEVA", payload.get("prefix"), payload.get("version"),
+            SELF_PROMOTION_ENV, payload.get("prefix"), payload.get("version"),
             payload.get("confirm_branch"),
         )
     except (service.EnvironmentNotConfigured, ValueError) as exc:
