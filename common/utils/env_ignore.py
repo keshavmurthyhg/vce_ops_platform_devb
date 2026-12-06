@@ -143,7 +143,12 @@ def _dot_run_call_spans(lines):
 # configuration, not application code — e.g. root app.py's `port_map` in
 # _make_standalone_app(), which lists a different port per module for EVERY
 # environment. Add more names here as they come up.
-_ENV_SPECIFIC_ASSIGNMENT_NAMES = {"port_map"}
+# Keep the complete environment-to-port mapping with the target as well as
+# the app.run(...) call that consumes it. Preserving only the run call can
+# leave an expression such as environment_ports.get(...) behind after the
+# source release removes the mapping, which makes the promoted app fail at
+# startup with NameError.
+_ENV_SPECIFIC_ASSIGNMENT_NAMES = {"port_map", "environment_ports"}
 
 
 def _named_assignment_spans(lines, names):

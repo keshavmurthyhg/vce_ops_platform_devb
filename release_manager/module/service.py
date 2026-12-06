@@ -173,8 +173,11 @@ def _snapshot_scan(backup_ref):
             if info.is_dir():
                 continue
             rel_path = Path(info.filename).as_posix()
-            if rel_path.startswith("Windchill_automation/"):
-                rel_path = "windchill_automation/" + rel_path.split("/", 1)[1]
+            # The module registry and live scans use the on-disk directory
+            # spelling. Normalize legacy snapshots that used the lowercase
+            # module id to that same canonical path before scope filtering.
+            if rel_path.lower().startswith("windchill_automation/"):
+                rel_path = "Windchill_automation/" + rel_path.split("/", 1)[1]
             if not is_promotable_code_path(rel_path):
                 continue
             raw = zf.read(info)
@@ -357,7 +360,16 @@ def _release_commit_diff(source_env, target_env, version):
     git_root = source_root if source_env == "DEVB" else _require_root("DEVA")
     commit = _resolve_release_commit(source_env, version, entry)
     if source_env == "DEVB":
-        rows = diff_scans(scan_environment_code(source_root), scan_environment_code(target_root))
+        # A versioned promotion must compare the same immutable state that
+        # deploy() copies below. Comparing DEVB's live tree here meant files
+        # changed after Finalize were selected from the live tree, copied from
+        # the older release snapshot, then reported as unexpectedly different
+        # by the post-deploy completeness check.
+        snapshot_ref = entry.get("backup_ref")
+        source_scan = (_snapshot_scan(snapshot_ref)
+                       if snapshot_ref and Path(snapshot_ref).is_file()
+                       else scan_environment_code(source_root))
+        rows = diff_scans(source_scan, scan_environment_code(target_root))
         for row in rows:
             row["is_data_or_history"] = is_data_or_history_path(row["path"])
         prefix = _resolve_release_prefix(entry, commit)
@@ -1202,6 +1214,7 @@ def deploy(source_env, target_env, selected_paths, actor, steps=None, excluded_p
         "remaining_excluded": remaining,
         "unexpected_remaining": sorted(set(remaining) - excluded),
         "missing_exclusions": sorted(excluded - set(remaining)),
+        "skipped": copy_result["skipped"],
     }
 
     deployed_paths = copy_result["copied"] + copy_result["removed"]
@@ -1290,7 +1303,26 @@ def finalize_release(target_env, version_type, explicit_version, notes, actor,
     if not lock.get("validation", {}).get("ok"):
         raise ValueError("Static validation has not passed; cancel or correct the deployment before finalizing.")
     if not lock.get("completeness", {}).get("ok"):
-        raise ValueError("Deployment completeness checks have not passed; cancel and redeploy a complete plan.")
+        completeness = lock.get("completeness", {})
+        details = []
+        unexpected = completeness.get("unexpected_remaining", [])
+        missing = completeness.get("missing_exclusions", [])
+        skipped = completeness.get("skipped", [])
+        if unexpected:
+            details.append("still different after deploy: " + ", ".join(unexpected))
+        if missing:
+            details.append("excluded paths no longer differ: " + ", ".join(missing))
+        if skipped:
+            details.append("copy/remove skipped: " + ", ".join(
+                f"{item.get('path', 'unknown')} ({item.get('reason', 'unknown reason')})"
+                for item in skipped
+            ))
+        suffix = " " + "; ".join(details) + "." if details else ""
+        raise ValueError(
+            "Deployment completeness checks have not passed."
+            + suffix
+            + " Cancel and redeploy a complete plan."
+        )
 
     target_root = _require_root(target_env)
     copied_paths = lock.get("copied_paths", lock.get("deployed_paths", []))

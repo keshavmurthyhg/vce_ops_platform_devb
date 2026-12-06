@@ -121,6 +121,21 @@ const RM = (() => {
         document.getElementById(id)?.classList.add('hidden');
     }
 
+    function completenessFailureText(complete) {
+        const details = [];
+        const unexpected = complete.unexpected_remaining || [];
+        const missing = complete.missing_exclusions || [];
+        const skipped = complete.skipped || [];
+        if (unexpected.length) details.push(`Still different after deploy: ${unexpected.join(', ')}`);
+        if (missing.length) details.push(`Excluded paths no longer differ: ${missing.join(', ')}`);
+        if (skipped.length) {
+            details.push(`Skipped: ${skipped.map(item => `${item.path || 'unknown'} (${item.reason || 'unknown reason'})`).join(', ')}`);
+        }
+        return details.length
+            ? `Deployment completeness failed. ${details.join('. ')}. Cancel and redeploy after resolving these items.`
+            : 'Deployment completeness failed. Cancel and redeploy a complete plan.';
+    }
+
     // ── Environments ──────────────────────────────────────
     async function loadEnvironments() {
         try {
@@ -919,6 +934,20 @@ const RM = (() => {
         `).join('');
         const complete = lastDeploy.completeness || {};
         valList.innerHTML += `<li class="rm-val-${complete.ok ? 'ok' : 'fail'}">${complete.ok ? '✓' : '✗'} Deployment completeness</li>`;
+        if (!complete.ok) {
+            (complete.unexpected_remaining || []).forEach(path => {
+                valList.innerHTML += `<li class="rm-val-fail">Still different after deploy: ${escapeHtml(path)}</li>`;
+            });
+            (complete.missing_exclusions || []).forEach(path => {
+                valList.innerHTML += `<li class="rm-val-fail">Excluded path no longer differs: ${escapeHtml(path)}</li>`;
+            });
+            (complete.skipped || []).forEach(item => {
+                valList.innerHTML += `<li class="rm-val-fail">Skipped: ${escapeHtml(item.path || 'unknown')} — ${escapeHtml(item.reason || 'unknown reason')}</li>`;
+            });
+            showWizardMessage('finalize', completenessFailureText(complete));
+        } else {
+            clearWizardMessage('finalize');
+        }
 
         try {
             const r = await fetch(`/api/release-manager/lock?env=${encodeURIComponent(lastDeploy.target)}`);
