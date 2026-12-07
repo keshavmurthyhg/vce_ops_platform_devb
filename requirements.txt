@@ -40,7 +40,6 @@ python-pptx>=0.6.23           # import pptx                  | converter, report
 
 # ── PDF generation ───────────────────────────────────────
 reportlab>=4.0.0              # import reportlab              | report, converter (PDF descriptions/headers, SimpleDocTemplate)
-PyMuPDF>=1.24.0               # import fitz                   | Investigation Center RAPID/Windchill title-block comparison
 pypdf>=5.0.0                  # import pypdf                  | PDF inspection, metadata, forms, merging, and validation
 pdfplumber>=0.11.0            # import pdfplumber             | layout-aware PDF text and table extraction
 
@@ -65,7 +64,7 @@ nltk>=3.8.0                   # import nltk                   | report/module/se
 #       in nltk_data/, or download via: python -m nltk.downloader punkt
 
 # ── HTTP / API calls ──────────────────────────────────────
-requests>=2.31.0              # import requests                | operations_center, Windchill_automation, windchill_monitoring, dcn_analytics
+requests>=2.31.0              # import requests                | operations_center, windchill_monitoring, dcn_analytics
 
 # ── Environment variables / .env file ────────────────────
 python-dotenv>=1.0.0          # import dotenv                  | common/config.py and module-level environment setup
@@ -74,7 +73,7 @@ python-dotenv>=1.0.0          # import dotenv                  | common/config.p
 psutil>=5.9.0                 # import psutil                  | common/utils/process_monitor.py
 
 # ── Browser automation (Windchill / PTC scraping) ────────
-selenium>=4.18.0              # import selenium (webdriver, By, Keys, expected_conditions, ...) | windchill_monitoring, Windchill_automation, operations_center, Help Center screenshot capture
+selenium>=4.18.0              # import selenium (webdriver, By, Keys, expected_conditions, ...) | windchill_monitoring, operations_center, Help Center screenshot capture
 websocket-client>=1.8.0       # import websocket              | PROD Edge environment-banner CDP worker
 webdriver-manager>=4.0.0      # import webdriver_manager        | operations_center/module/ops_ptc_auto_download.py (auto-downloads msedgedriver)
 # NOTE: Also requires Microsoft Edge and msedgedriver in drivers/

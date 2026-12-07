@@ -35,7 +35,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 SCOPE_DIRS = [
     "bulk", "converter", "dcn_analytics", "excel_compare",
     "excel_merge", "operations_center", "report", "search", "word_compare",
-    "windchill_monitoring", "gz_reader", "log_analyzer", "Windchill_automation",
+    "windchill_monitoring", "gz_reader", "log_analyzer",
     "gantt", "checklist", "event_viewer", "incident_closure", "module_map", "common",
     "env_data_sync", "release_manager", "debug_studio", "leave_tracker", "rca_diagram",
     "command_center", "automation_controls", "notification_controls",

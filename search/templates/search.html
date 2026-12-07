@@ -4,7 +4,7 @@
 
 {% block page_css %}
 <link rel="stylesheet" href="{{ url_for('command_center.static', filename='command_center.css') }}">
-<link rel="stylesheet" href="{{ url_for('search.static', filename='search.css') }}">
+<link rel="stylesheet" href="{{ url_for('search.static', filename='search.css', v='20261207-theme-counts3') }}">
 {% endblock %}
 
 {% block rail_icons %}
@@ -350,7 +350,7 @@
 {% block page_js %}
 <script>window.CROSS_LINK_CONSUMER = "search";</script>
 <script src="{{ url_for('search.static', filename='cross_link_preferences.js') }}"></script>
-<script src="{{ url_for('search.static', filename='search.js') }}"></script>
+<script src="{{ url_for('search.static', filename='search.js', v='20261207-theme-counts2') }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const btn = document.getElementById('railSource');

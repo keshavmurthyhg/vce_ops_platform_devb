@@ -646,14 +646,20 @@
 [data-theme="dark"] .results-count,
 [data-theme="dark"] .page-info,
 [data-theme="dark"] .search-refresh-status { color: #e5e7eb; }
-[data-theme="dark"] .results-count--empty { color: #fca5a5; }
-[data-theme="dark"] .results-count--found { color: #4ade80; }
+[data-theme="dark"] .results-count--empty,
+[data-theme="dark"] .results-count--empty span { color: #fca5a5 !important; }
+[data-theme="dark"] .results-count--found,
+[data-theme="dark"] .results-count--found span { color: #4ade80 !important; }
 [data-theme="dark"] .results-breakdown { color: #cbd5e1; }
 [data-theme="dark"] .source-count-separator { color: #64748b; }
-[data-theme="dark"] .source-count-filter[data-source="SNOW"]  { color: #38bdf8; }
-[data-theme="dark"] .source-count-filter[data-source="AZURE"] { color: #c4b5fd; }
-[data-theme="dark"] .source-count-filter[data-source="PTC"]   { color: #facc15; }
-[data-theme="dark"] .source-count-filter[data-source="AOM"]   { color: #34d399; }
+[data-theme="dark"] .source-count-filter[data-source="SNOW"],
+[data-theme="dark"] .source-count-filter[data-source="SNOW"] span { color: #38bdf8 !important; }
+[data-theme="dark"] .source-count-filter[data-source="AZURE"],
+[data-theme="dark"] .source-count-filter[data-source="AZURE"] span { color: #c4b5fd !important; }
+[data-theme="dark"] .source-count-filter[data-source="PTC"],
+[data-theme="dark"] .source-count-filter[data-source="PTC"] span { color: #facc15 !important; }
+[data-theme="dark"] .source-count-filter[data-source="AOM"],
+[data-theme="dark"] .source-count-filter[data-source="AOM"] span { color: #34d399 !important; }
 [data-theme="dark"] .source-count-filter:hover,
 [data-theme="dark"] .source-count-filter.is-active { background: #24324a; }
 [data-theme="dark"] .rows-select,
@@ -2818,6 +2824,102 @@
 
 .sidebar-group-member:last-child {
     border-bottom: none;
+}
+
+/* Keep every part of the generated group rows readable in Dark.  In
+   particular, the global font preference targets nested spans directly and
+   otherwise turns the count text light gray on a near-white pill. */
+[data-theme="dark"] .fly-panel-body .sidebar-group-btn,
+[data-theme="dark"] .fly-panel-body .sidebar-group-name,
+[data-theme="dark"] .fly-panel-body .sidebar-group-arrow {
+    color: #e5e7eb !important;
+}
+
+[data-theme="dark"] .fly-panel-body .sidebar-group-count {
+    background: #475569 !important;
+    color: #ffffff !important;
+}
+
+[data-theme="dark"] .fly-panel-body .sidebar-group-btn.sidebar-group-active,
+[data-theme="dark"] .fly-panel-body .sidebar-group-btn.sidebar-group-active .sidebar-group-name,
+[data-theme="dark"] .fly-panel-body .sidebar-group-btn.sidebar-group-active .sidebar-group-arrow {
+    color: #7dd3fc !important;
+}
+
+[data-theme="dark"] .fly-panel-body .sidebar-group-panel {
+    background: #111827 !important;
+    border-color: #374151 !important;
+}
+
+[data-theme="dark"] .fly-panel-body .sidebar-group-member {
+    color: #e5e7eb !important;
+    border-color: #374151 !important;
+}
+
+/* Snow's fly-panel safety net colors every nested span white.  These group
+   controls deliberately keep a light surface, so restore readable foregrounds
+   with selectors specific enough to beat that theme-wide rule. */
+[data-theme="snow"] .fly-panel-body .sidebar-group-btn,
+[data-theme="snow"] .fly-panel-body .sidebar-group-name,
+[data-theme="snow"] .fly-panel-body .sidebar-group-arrow {
+    color: #242424 !important;
+}
+
+[data-theme="snow"] .fly-panel-body .sidebar-group-count {
+    background: #d6d3d1;
+    color: #292524 !important;
+}
+
+[data-theme="snow"] .fly-panel-body .sidebar-group-btn.sidebar-group-active,
+[data-theme="snow"] .fly-panel-body .sidebar-group-btn.sidebar-group-active .sidebar-group-name,
+[data-theme="snow"] .fly-panel-body .sidebar-group-btn.sidebar-group-active .sidebar-group-arrow {
+    color: #075985 !important;
+}
+
+[data-theme="snow"] .fly-panel-body .sidebar-group-panel {
+    background: #f9fafb;
+}
+
+[data-theme="snow"] .fly-panel-body .sidebar-group-member {
+    color: #374151 !important;
+}
+
+/* Result state colors must remain semantic and visible even when the global
+   font-color preference injects an !important page-wide foreground. */
+[data-theme="snow"] .results-count--empty,
+[data-theme="snow"] .results-count--empty span { color: #fca5a5 !important; }
+[data-theme="snow"] .results-count--found,
+[data-theme="snow"] .results-count--found span { color: #4ade80 !important; }
+[data-theme="snow"] .source-count-filter[data-source="SNOW"],
+[data-theme="snow"] .source-count-filter[data-source="SNOW"] span { color: #38bdf8 !important; }
+[data-theme="snow"] .source-count-filter[data-source="AZURE"],
+[data-theme="snow"] .source-count-filter[data-source="AZURE"] span { color: #a78bfa !important; }
+[data-theme="snow"] .source-count-filter[data-source="PTC"],
+[data-theme="snow"] .source-count-filter[data-source="PTC"] span { color: #facc15 !important; }
+[data-theme="snow"] .source-count-filter[data-source="AOM"],
+[data-theme="snow"] .source-count-filter[data-source="AOM"] span { color: #34d399 !important; }
+
+[data-theme="snow"] .page-info,
+[data-theme="snow"] .page-info span {
+    color: #e5edf8 !important;
+}
+
+[data-theme="snow"] .rows-select,
+[data-theme="snow"] .page-btn {
+    border-color: #64748b;
+    background: #f8fafc;
+    color: #172b46 !important;
+}
+
+[data-theme="snow"] .page-btn:hover:not(:disabled) {
+    background: #dbeafe;
+}
+
+[data-theme="snow"] .page-btn:disabled {
+    border-color: #64748b;
+    background: #475569;
+    color: #dbe4f0 !important;
+    opacity: 1;
 }
 
 

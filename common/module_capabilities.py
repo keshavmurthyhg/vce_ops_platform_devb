@@ -7,7 +7,7 @@ common/access_control.py.
 
 Only routes in modules going to PROD have been individually audited (per
 user direction, 2026-07-10; excel_merge added 2026-07-12; leave_tracker added
-2026-07-15): operations_center, windchill_monitoring, windchill_automation,
+2026-07-15): operations_center and windchill_monitoring,
 gantt, checklist, dcn_analytics, search, report, bulk, converter,
 excel_compare, excel_merge, word_compare, log_analyzer, gz_reader,
 event_viewer, leave_tracker. Modules NOT going to PROD yet
@@ -144,9 +144,6 @@ MODIFY_ENDPOINTS = {
     "checklist.update_item",
     "rca_diagram.save_diagram",
     "rca_diagram.reseed_diagram",
-    "windchill_automation.set_environment_api",
-    "windchill_automation.add_environment_api",
-    "windchill_automation.seed_default_environments_api",
     "leave_tracker.add_member",
     "leave_tracker.update_member",
     "leave_tracker.deactivate_member",

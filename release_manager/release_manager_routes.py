@@ -71,13 +71,13 @@ release_manager_bp = Blueprint(
 # — a different, unrelated codebase from this one, runs on this same machine)
 # already owns real start/stop/restart process control. Release Manager calls
 # into it rather than reimplementing process management. Its legacy ``prod``
-# route controls DEVA on port 6020, while ``dev`` controls PROD on port 5000.
+# route controls DEVA on port 6020, ``devb`` controls DEVB on port 6100,
+# while ``dev`` controls PROD on port 5000.
 LAUNCHER_BASE_URL = "http://127.0.0.1:8090"
-LAUNCHER_ENV_KEYS = {"DEVA": "prod", "TEST": "test", "PROD": "dev"}
-RESTART_ENV_PORTS = {"DEVA": 6020, "TEST": 7020, "PROD": 5000}
+LAUNCHER_ENV_KEYS = {"DEVA": "prod", "DEVB": "devb", "TEST": "test", "PROD": "dev"}
+RESTART_ENV_PORTS = {"DEVA": 6020, "DEVB": 6100, "TEST": 7020, "PROD": 5000}
 
 # In-memory job registry for Deploy's requirements.txt-install path (mirrors
-# Windchill_automation/windchill_automation_routes.py's _jobs/_new_job/_run_bg
 # pattern — a pip install can take a while, so it runs off-request and the
 # frontend polls status instead of blocking the POST).
 _jobs = {}

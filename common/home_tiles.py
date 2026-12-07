@@ -62,13 +62,6 @@ HOME_TILES = [
         "color": {"bg": "#e0f2f1", "fg": "#087b75"}, "category": "Analytics", "quick_launch": True, "featured": False,
     },
     {
-        "id": "windchill_automation", "href": "/windchill-automation",
-        "title": "Windchill Automation",
-        "desc": "Search TEST Windchill for parts, run Where Used, and create Change Notices to reproduce PROD issues",
-        "icon": '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
-        "color": {"bg": "#e0f7fa", "fg": "#00695c"}, "category": "Operations", "quick_launch": True, "featured": False,
-    },
-    {
         "id": "gantt", "href": "/gantt",
         "title": "Gantt Chart",
         "desc": "Track daily progress on incidents, Azure, PTC, integration failures and support emails — export as Gantt report",

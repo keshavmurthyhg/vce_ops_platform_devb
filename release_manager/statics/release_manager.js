@@ -836,7 +836,6 @@ const RM = (() => {
 
     // requirements.txt-involving deploys run as a background job (pip
     // install can take a while) — poll job status and stream its `steps`
-    // into the log the same way windchill_automation.js's pollJob() does.
     function pollDeployJob(jobId) {
         const progress = document.getElementById('rmDeployProgress');
         const log = document.getElementById('rmDeployProgressLog');
@@ -1246,8 +1245,8 @@ const RM = (() => {
     }
 
     // The separate launcher tool this proxies through (see
-    // release_manager_routes.py's LAUNCHER_ENV_KEYS) only manages DEV/TEST/PROD —
-    // DEVA gets the text-only prompt since there's nothing to click.
+    // release_manager_routes.py's LAUNCHER_ENV_KEYS) manages the deployed
+    // DEVA/DEVB/TEST/PROD environments.
     const RESTARTABLE_ENVS = ['DEV', 'DEVA', 'DEVB', 'TEST', 'PROD'];
 
     function showRestartPrompt(target, elementId = 'rmRestartPrompt') {

@@ -26,7 +26,13 @@ from common.utils.env_ignore import has_env_specific_rule, masked_sha256
 # eligible to be diffed/promoted/rehosted — each environment's copy is
 # expected to stay in lockstep with its own deployment, not with another
 # environment's. Per user direction, 2026-07-12.
-NON_PROMOTABLE_MODULE_IDS = {"env_data_sync", "module_map"}
+NON_PROMOTABLE_MODULE_IDS = {
+    "env_data_sync",
+    "module_map",
+    "new_look",
+    "investigation_center",
+    "windchill_automation",
+}
 
 MODULE_IDS = sorted((set(_DEP_SCOPE_DIRS) | {"release_manager", "env_data_sync"}) - NON_PROMOTABLE_MODULE_IDS)
 
@@ -49,9 +55,10 @@ CODE_EXCLUDE_EXTS = {".log", ".pyc", ".pyo", ".tmp", ".db", ".md", ".bak"}
 # content view.
 TEXT_EXTS = {".py", ".html", ".js", ".css", ".txt", ".json"}
 
-# Root-level files (not inside any module folder) that are still part of
-# the promotable codebase.
-ROOT_FILES = ["app.py", "requirements.txt"]
+# Each environment owns a deliberately different root app.py composition.
+# Comparing or promoting DEVA's entry point would reintroduce DEVA-only
+# modules into DEVB/TEST/PROD, so only shared root files are in release scope.
+ROOT_FILES = ["requirements.txt"]
 
 
 def _text_content_sha256(lines):
@@ -91,10 +98,7 @@ def scan_environment_code(env_root, module_ids=None):
     result = {}
 
     for module_id in sorted(wanted & set(MODULE_IDS)):
-        # "Windchill_automation" is the one module dir whose folder name
-        # doesn't match its blueprint/module id casing (see root app.py's
-        # own mod_dir_name handling in download_module_package).
-        dir_name = "Windchill_automation" if module_id == "windchill_automation" else module_id
+        dir_name = module_id
         module_root = root / dir_name
         if not module_root.is_dir():
             continue

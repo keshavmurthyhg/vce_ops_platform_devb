@@ -402,7 +402,7 @@
 
     {% if waffle_favorite_tiles %}
     <div class="waffle-app-label">Favorites</div>
-    <div class="waffle-grid waffle-grid-quick">
+    <div class="waffle-grid waffle-grid-favorites">
         {% for tile in waffle_favorite_tiles %}
         <a href="{{ tile.href }}" class="waffle-app">
             <div class="waffle-icon" style="background:{{ tile.color.bg if tile.color else '#e8eaf0' }};color:{{ tile.color.fg if tile.color else '#3b4252' }}">
@@ -919,7 +919,6 @@
                     <option value="all">All Modules — Full Platform</option>
                     <option value="operations_center">Operations Center</option>
                     <option value="windchill_monitoring">Windchill Monitoring</option>
-                    <option value="windchill_automation">Windchill Automation</option>
                     <option value="dcn_analytics">DCN Analytics</option>
                     <option value="search">Search</option>
                     <option value="report">RCA Report</option>

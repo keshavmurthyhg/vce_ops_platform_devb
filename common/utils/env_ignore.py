@@ -275,27 +275,17 @@ def ignorable_line_indices(rel_path, lines):
 
 
 def masked_sha256(rel_path, lines):
-    """sha256 of `lines` with every environment-specific line replaced by a
-    fixed placeholder — two files identical except for those lines hash the
-    same, so a diff built from this hash treats them as unchanged.
+    """sha256 of `lines` with environment-specific lines omitted.
 
-    Consecutive placeholder lines are collapsed into a single one before
-    hashing: two environments' own copies of the "same" ignorable block
-    (a hand-written banner comment, a docstring) routinely span a different
-    NUMBER of physical lines even when every one of those lines is
-    individually flagged ignorable — without collapsing, that line-count
-    difference alone would keep the file count differing and the file would
-    still hash as "modified" even though nothing but ignorable content
-    differs."""
+    Ignored content must not contribute either its value or its position to
+    the digest. Replacing ignored blocks with placeholders still made an
+    added comment or environment-only assignment shift the digest even when
+    every meaningful code line was identical.
+    """
     ignorable = ignorable_line_indices(rel_path, lines)
-    masked = ["<<ENV-SPECIFIC-LINE>>" if i in ignorable else line for i, line in enumerate(lines)]
-    collapsed = []
-    for line in masked:
-        if line == "<<ENV-SPECIFIC-LINE>>" and collapsed and collapsed[-1] == "<<ENV-SPECIFIC-LINE>>":
-            continue
-        collapsed.append(line)
+    comparable = [line for i, line in enumerate(lines) if i not in ignorable]
     h = hashlib.sha256()
-    h.update("\n".join(collapsed).encode("utf-8", errors="replace"))
+    h.update("\n".join(comparable).encode("utf-8", errors="replace"))
     return h.hexdigest()
 
 

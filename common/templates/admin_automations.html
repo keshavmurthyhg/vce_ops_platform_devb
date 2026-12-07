@@ -179,8 +179,6 @@
             <button class="timing-tab active" id="timingTab-windchill" type="button" role="tab" data-module="windchill" aria-controls="timingPanel-windchill" aria-selected="true">Windchill Monitoring</button>
             <button class="timing-tab" id="timingTab-operations" type="button" role="tab" data-module="operations" aria-controls="timingPanel-operations" aria-selected="false">Operations Center</button>
             <button class="timing-tab" id="timingTab-dcn" type="button" role="tab" data-module="dcn" aria-controls="timingPanel-dcn" aria-selected="false">DCN Analytics</button>
-            <button class="timing-tab" id="timingTab-investigation" type="button" role="tab" data-module="investigation" aria-controls="timingPanel-investigation" aria-selected="false">Investigation Center</button>
-            <button class="timing-tab" id="timingTab-wc-automation" type="button" role="tab" data-module="wc-automation" aria-controls="timingPanel-wc-automation" aria-selected="false">WC Automation</button>
         </nav>
         <div id="timingBody" class="timing-body">Loading...</div>
         <div class="timing-actions">
@@ -537,9 +535,6 @@ async function removeCredential(site, custom) {
 }
 
 const timingTrackerLabels = {
-    windchill_automation: "Windchill DCN Workflow - Shared (Methods 1 and 2)",
-    windchill_method2: "Windchill DCN Workflow - Method 2 Search Results",
-    windchill_method3: "Windchill DCN Workflow - Method 3 Folder Selection",
     transactions: "Transaction List (Failures)", wvs: "WVS Jobs Queue (Detailed)",
     wvs_ready_jobs: "WVS Ready Jobs Summary",
     wvs_executing_jobs: "WVS Executing Jobs Summary",
@@ -550,9 +545,6 @@ const timingTrackerLabels = {
     ops_ptc: "Operations Center - PTC Cases",
     ops_azure: "Operations Center - Azure Bugs & Features",
     ops_aom: "Operations Center - AOM User Stories",
-    ic_servicenow: "ServiceNow Incident Prefill",
-    ic_rapid: "RAPID Preliminary Investigation",
-    ic_rapid_wc: "RAPID / Windchill PDF Comparison",
     dcn_yesterday: "DCN Analytics - Yesterday",
     dcn_today: "DCN Analytics - Today",
     dcn_full_range: "DCN Analytics - Full Range",
@@ -562,16 +554,12 @@ let trackerTimingDefaults = {};
 let activeTimingModule = sessionStorage.getItem("adminTrackerTimingModule") || "windchill";
 
 const timingTrackerModules = {
-    windchill_automation: "wc-automation",
-    windchill_method2: "wc-automation",
-    windchill_method3: "wc-automation",
     transactions: "windchill", wvs: "windchill", wvs_ready_jobs: "windchill",
     wvs_executing_jobs: "windchill", worker: "windchill",
     cadadmin: "windchill", change_report: "windchill",
     distribution_targets: "windchill", onr_doc: "windchill",
     ops_snow: "operations", ops_ptc: "operations",
     ops_azure: "operations", ops_aom: "operations",
-    ic_servicenow: "investigation", ic_rapid: "investigation", ic_rapid_wc: "investigation",
     dcn_yesterday: "dcn", dcn_today: "dcn", dcn_full_range: "dcn",
     dcn_catchup: "dcn"
 };
@@ -582,7 +570,7 @@ function timingLabel(key) {
 
 function renderTrackerTimings(timings) {
     const body = document.getElementById("timingBody");
-    const modules = ["windchill", "operations", "dcn", "investigation", "wc-automation"];
+    const modules = ["windchill", "operations", "dcn"];
     if (!modules.includes(activeTimingModule)) activeTimingModule = "windchill";
     body.innerHTML = modules.map(module => `
         <div class="timing-panel" id="timingPanel-${module}" data-panel="${module}" role="tabpanel" aria-labelledby="timingTab-${module}" ${module === activeTimingModule ? "" : "hidden"}>

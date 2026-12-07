@@ -717,28 +717,31 @@ function updatePageInfo() {
 
 function updateSummary() {
 
-    document.getElementById("resultCount").innerText = currentResults.length;
+    const visibleResults = Array.isArray(currentResults) ? currentResults : [];
+    const completeResults = Array.isArray(allSearchResults) ? allSearchResults : [];
+    const sourceCounts = completeResults.reduce((counts, item) => {
+        const source = String(item && item.source || "").trim().toUpperCase();
+        if (Object.prototype.hasOwnProperty.call(counts, source)) counts[source] += 1;
+        return counts;
+    }, { AZURE: 0, SNOW: 0, PTC: 0, AOM: 0 });
+
+    document.getElementById("resultCount").innerText = visibleResults.length;
     const countLabel = document.getElementById("resultsCountLabel");
     if (countLabel) {
-        countLabel.classList.toggle("results-count--empty", currentResults.length === 0);
-        countLabel.classList.toggle("results-count--found", currentResults.length > 0);
+        countLabel.classList.toggle("results-count--empty", visibleResults.length === 0);
+        countLabel.classList.toggle("results-count--found", visibleResults.length > 0);
     }
 
-    document.getElementById("azureCount").innerText =
-        allSearchResults.filter(x => x.source === "AZURE").length;
-
-    document.getElementById("snowCount").innerText =
-        allSearchResults.filter(x => x.source === "SNOW").length;
-
-    document.getElementById("ptcCount").innerText =
-        allSearchResults.filter(x => x.source === "PTC").length;
+    document.getElementById("azureCount").innerText = sourceCounts.AZURE;
+    document.getElementById("snowCount").innerText = sourceCounts.SNOW;
+    document.getElementById("ptcCount").innerText = sourceCounts.PTC;
 
     const aomEl = document.getElementById("aomCount");
-    if (aomEl) aomEl.innerText = allSearchResults.filter(x => x.source === "AOM").length;
+    if (aomEl) aomEl.innerText = sourceCounts.AOM;
 
     document.querySelectorAll(".source-count-filter").forEach(button => {
         const source = button.dataset.source;
-        const count = allSearchResults.filter(x => x.source === source).length;
+        const count = sourceCounts[source] || 0;
         const isActive = activeSourceFilter === source;
         button.classList.toggle("is-active", isActive);
         button.setAttribute("aria-pressed", String(isActive));
@@ -1157,7 +1160,7 @@ async function loadExistingGroups() {
 
         Object.keys(groups).sort().forEach(groupName => {
 
-            const members = groups[groupName];
+            const members = Array.isArray(groups[groupName]) ? groups[groupName] : [];
             const safeId  = groupName.replace(/\W/g, "_");
             const btnId   = "grp-btn-"   + safeId;
             const panelId = "grp-panel-" + safeId;
@@ -1692,6 +1695,15 @@ async function runCollectUsers() {
         // Also refresh the main user list so new users appear immediately
         ugmAllUsers = data.users || [];
 
+        // Collection can change UNASSIGNED and other group totals. Refresh both
+        // existing-group views immediately instead of leaving stale counts until
+        // the panel or modal is reopened.
+        await loadExistingGroups();
+        const existingTab = document.getElementById("panel-existing");
+        if (existingTab && !existingTab.classList.contains("ugm-tab-hidden")) {
+            await loadUgmExistingGroups();
+        }
+
     } catch(error) {
 
         status.className = "ugm-refresh-status ugm-status-error";
@@ -1730,7 +1742,7 @@ async function loadUgmExistingGroups() {
 
         Object.keys(groups).sort().forEach(groupName => {
 
-            const members = groups[groupName];
+            const members = Array.isArray(groups[groupName]) ? groups[groupName] : [];
 
             const card = document.createElement("div");
             card.className = "ugm-existing-card";
