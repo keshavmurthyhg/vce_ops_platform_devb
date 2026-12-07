@@ -77,13 +77,17 @@ search_bp = Blueprint(
 def search_page():
     try:
         logger.info("Search page loaded")
-        df, last_refresh = load_data()
-        kpi = calculate_kpi(df)
-        logger.info(f"Data loaded — {len(df)} records | KPI total={kpi.get('total',0)}")
+        # Render the page shell before touching the unified workbook.  The
+        # filter-options request fills these values after navigation completes.
+        empty_bucket = {"total": 0, "open": 0, "closed": 0, "cancelled": 0}
+        kpi = {
+            **empty_bucket,
+            "sources": {source: dict(empty_bucket) for source in ("azure", "snow", "ptc", "aom")},
+        }
 
         return render_template(
             "search.html",
-            last_refresh=last_refresh,
+            last_refresh="Loading…",
             kpi=kpi
         )
 
@@ -100,7 +104,7 @@ def search_filter_options():
 
     try:
         logger.debug("Filter options requested")
-        df, _ = load_data()
+        df, last_refresh = load_data()
 
         status = sorted(
             df["Status"]
@@ -123,7 +127,9 @@ def search_filter_options():
         return jsonify({
             "status": status,
             "priority": priority,
-            "groups": groups
+            "groups": groups,
+            "last_refresh": last_refresh,
+            "kpi": calculate_kpi(df),
         })
 
     except Exception as e:

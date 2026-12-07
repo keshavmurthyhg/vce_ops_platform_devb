@@ -78,7 +78,7 @@ def _inject_platform_version():
         release["core_version"] = release["platform_version"]
         release["prerelease_label"] = None
     release["show_prerelease_badge"] = (
-        ENV.upper() in {"TEST", "DEVA"}
+        ENV.upper() in {"TEST", "DEVA", "DEVB"}
         and release["prerelease_label"] is not None
     )
     release["release_date"] = None

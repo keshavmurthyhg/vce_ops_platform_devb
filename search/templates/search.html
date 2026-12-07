@@ -185,9 +185,9 @@
 {% endblock %}
 
 {% block toolbar_right %}
-<div class="search-refresh-status" role="status" aria-label="Data last refreshed {{ last_refresh }} IST">
+<div class="search-refresh-status" id="searchRefreshStatus" role="status" aria-label="Data last refreshed {{ last_refresh }} IST">
     <span class="search-refresh-label">Last refreshed:</span>
-    <strong>{{ last_refresh }}</strong>
+    <strong id="searchLastRefresh">{{ last_refresh }}</strong>
     <span class="search-refresh-timezone">IST</span>
 </div>
 {% endblock %}
@@ -234,6 +234,11 @@
     </div>
 </div>
 <div class="search-results-container">
+    <div class="search-table-loading" id="searchTableLoading" role="status" aria-live="polite">
+        <div class="search-loading-spinner" aria-hidden="true"></div>
+        <div class="search-loading-heading" id="searchLoadingHeading">Loading Search data</div>
+        <div class="search-loading-note">Reading the unified search history…</div>
+    </div>
     <div class="table-scroll-wrapper">
         <table id="searchResultsTable">
             <colgroup>
@@ -350,7 +355,7 @@
 {% block page_js %}
 <script>window.CROSS_LINK_CONSUMER = "search";</script>
 <script src="{{ url_for('search.static', filename='cross_link_preferences.js') }}"></script>
-<script src="{{ url_for('search.static', filename='search.js', v='20261207-theme-counts2') }}"></script>
+<script src="{{ url_for('search.static', filename='search.js', v='20261207-immediate-load') }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const btn = document.getElementById('railSource');

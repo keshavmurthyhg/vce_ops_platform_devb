@@ -36,7 +36,7 @@ from search.module.cross_link_preferences import (
 
 def _setup_logger():
     log_dir = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "..", "..", "logs"
+        os.path.dirname(os.path.abspath(__file__)), "logs"
     )
     os.makedirs(log_dir, exist_ok=True)
 

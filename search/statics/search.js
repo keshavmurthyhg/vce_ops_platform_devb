@@ -45,6 +45,8 @@ async function loadFilterOptions() {
         const data =
             await response.json();
 
+        if (!response.ok || data.error) throw new Error(data.error || response.statusText);
+
 
         populateDropdown(
             "statusFilter",
@@ -70,13 +72,44 @@ async function loadFilterOptions() {
             "Select Group"
         );
 
+        updateInitialSearchSummary(data);
+        setSearchTableLoading(false);
+
     }
 
     catch(error) {
 
         console.error(error);
 
+        setSearchTableLoading(true, "Search data could not be loaded", true);
+
     }
+}
+
+function setSearchTableLoading(loading, message = "Loading Search data", isError = false) {
+    const panel = document.getElementById("searchTableLoading");
+    if (!panel) return;
+    panel.hidden = !loading;
+    panel.classList.toggle("is-error", isError);
+    const heading = document.getElementById("searchLoadingHeading");
+    if (heading) heading.textContent = message;
+}
+
+function updateInitialSearchSummary(data) {
+    const kpi = data.kpi || {};
+    for (const bucket of ["total", "open", "closed", "cancelled"]) {
+        const total = document.getElementById(`kpi${bucket[0].toUpperCase()}${bucket.slice(1)}`);
+        if (total) total.textContent = kpi[bucket] ?? 0;
+        document.querySelectorAll(`.kpi-source-row[data-kpi-bucket="${bucket}"]`).forEach(button => {
+            const source = (button.dataset.kpiSource || "").toLowerCase();
+            const value = button.querySelector("strong");
+            if (value) value.textContent = kpi.sources?.[source]?.[bucket] ?? 0;
+        });
+    }
+    const refreshed = document.getElementById("searchLastRefresh");
+    if (refreshed) refreshed.textContent = data.last_refresh || "Unavailable";
+    const status = document.getElementById("searchRefreshStatus");
+    if (status) status.setAttribute("aria-label", `Data last refreshed ${data.last_refresh || "unavailable"} IST`);
 }
 
 
@@ -120,6 +153,8 @@ function getSearchInFields() {
 async function performSearch() {
 
     try {
+
+        setSearchTableLoading(true, "Loading Search results");
 
         const query =
             document.getElementById("searchInput").value.trim();
@@ -216,15 +251,19 @@ async function performSearch() {
             "completed"
         );
 
+        setSearchTableLoading(false);
+
     } catch(error) {
 
         console.error(error);
         updateProcessingStatus(STATUS_MESSAGES.FAILED, error.message, "failed");
+        setSearchTableLoading(true, "Search results could not be loaded", true);
     }
 }
 
 async function performKpiSearch(bucket, source) {
     try {
+        setSearchTableLoading(true, "Loading Search results");
         const label = source ? `${source} ${bucket}` : bucket;
         updateProcessingStatus(STATUS_MESSAGES.LOADING, `${label} KPI records`, "processing");
         const response = await fetch("/search/issues", {
@@ -252,9 +291,11 @@ async function performKpiSearch(bucket, source) {
         updateKpiFilterState();
         updateProcessingStatus(STATUS_MESSAGES.COMPLETED,
             `${currentResults.length} ${label} record${currentResults.length === 1 ? "" : "s"} found`, "completed");
+        setSearchTableLoading(false);
     } catch (error) {
         console.error(error);
         updateProcessingStatus(STATUS_MESSAGES.FAILED, error.message, "failed");
+        setSearchTableLoading(true, "Search results could not be loaded", true);
     }
 }
 

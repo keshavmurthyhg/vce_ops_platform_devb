@@ -469,6 +469,7 @@ from pathlib import Path as _Path
 from threading import RLock as _RLock
 
 _UNIFIED_INDEX_PATH = _Path("data/history/unified_search_cross_links.xlsx")
+_UNIFIED_CACHE_PATH = _Path("data/history/unified_search_cross_links.pkl")
 _SOURCE_PATHS = (
     _Path("data/Azure.csv"),
     _Path("data/Snow.xlsx"),
@@ -757,6 +758,15 @@ def _write_unified_index(df, refreshed_at):
     wb.calculation.iterateDelta = 0.001
     wb.save(_UNIFIED_INDEX_PATH)
 
+    # Excel remains the human-readable history artifact.  Keep a local binary
+    # companion for request-time reads; parsing the workbook costs 10+ seconds.
+    cache_df = export_df.drop(columns=[
+        "Record Link", "Azure Bug Links", "User Story Links", "PTC Article Links"
+    ], errors="ignore").fillna("")
+    temporary_cache = _UNIFIED_CACHE_PATH.with_suffix(".tmp.pkl")
+    pd.to_pickle({"df": cache_df, "info": refreshed_at}, temporary_cache)
+    temporary_cache.replace(_UNIFIED_CACHE_PATH)
+
 
 def _index_is_stale():
     if not _UNIFIED_INDEX_PATH.exists():
@@ -791,14 +801,22 @@ def rebuild_unified_index():
 
 
 def load_data():
-    """Load the unified index directly, rebuilding only when source data changed."""
+    """Read the prepared unified history without touching the main sources."""
     with _INDEX_LOCK:
-        if _index_is_stale():
+        if not _UNIFIED_INDEX_PATH.exists():
             rebuild_unified_index()
 
         mtime = _UNIFIED_INDEX_PATH.stat().st_mtime
         if _INDEX_CACHE["df"] is not None and _INDEX_CACHE["mtime"] == mtime:
             return _INDEX_CACHE["df"].copy(), _INDEX_CACHE["info"]
+
+        if (_UNIFIED_CACHE_PATH.exists()
+                and _UNIFIED_CACHE_PATH.stat().st_mtime >= mtime):
+            cached = pd.read_pickle(_UNIFIED_CACHE_PATH)
+            df = cached["df"].fillna("")
+            info = cached["info"]
+            _INDEX_CACHE.update({"mtime": mtime, "df": df, "info": info})
+            return df.copy(), info
 
         source_frames = pd.read_excel(
             _UNIFIED_INDEX_PATH,
@@ -814,6 +832,9 @@ def load_data():
         info = pd.read_excel(
             _UNIFIED_INDEX_PATH, sheet_name="Metadata", header=None, engine="openpyxl"
         ).iloc[1, 1]
+        temporary_cache = _UNIFIED_CACHE_PATH.with_suffix(".tmp.pkl")
+        pd.to_pickle({"df": df, "info": info}, temporary_cache)
+        temporary_cache.replace(_UNIFIED_CACHE_PATH)
         _INDEX_CACHE.update({"mtime": mtime, "df": df, "info": info})
         return df.copy(), info
 

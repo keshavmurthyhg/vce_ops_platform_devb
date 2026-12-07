@@ -53,7 +53,22 @@ CODE_EXCLUDE_EXTS = {".log", ".pyc", ".pyo", ".tmp", ".db", ".md", ".bak"}
 # Text file extensions eligible for a per-file content diff (text_diff);
 # anything else still gets an added/removed/modified verdict but no inline
 # content view.
-TEXT_EXTS = {".py", ".html", ".js", ".css", ".txt", ".json"}
+TEXT_EXTS = {
+    ".py", ".html", ".js", ".css", ".txt", ".json",
+    ".ps1", ".svg", ".spec",
+}
+
+
+def is_text_code_path(rel_path):
+    """Return whether a release path should be compared as logical text.
+
+    Timestamped editor backups such as ``page.html.bak_20260923`` have a
+    synthetic final suffix, but their content is still HTML.  Treat them as
+    text so Git archive newline normalization cannot create a false change.
+    """
+    path = Path(rel_path)
+    name = path.name.lower()
+    return path.suffix.lower() in TEXT_EXTS or ".html.bak_" in name
 
 # Each environment owns a deliberately different root app.py composition.
 # Comparing or promoting DEVA's entry point would reintroduce DEVA-only
@@ -76,7 +91,7 @@ def _mask_env_specific(full_path, meta, full_file_path: Path):
     final newline) from producing a misleading ``modified`` row.
     Binary/unreadable files retain their raw byte hash.
     """
-    if Path(full_path).suffix.lower() not in TEXT_EXTS:
+    if not is_text_code_path(full_path):
         return meta
     lines = read_text_lines(full_file_path)
     if lines is None:

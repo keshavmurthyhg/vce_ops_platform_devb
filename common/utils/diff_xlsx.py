@@ -49,7 +49,30 @@ def _fmt_meta(meta, field):
     return None
 
 
-def build_diff_workbook(rows, source_env, target_env, sheet_title="Diff"):
+def _source_release_cells(source_release):
+    """Return compact workbook headings for a finalized source release."""
+    if not source_release:
+        return None
+    version = source_release.get("version")
+    released_at = source_release.get("released_at")
+    commit = source_release.get("short_commit") or source_release.get("commit")
+    try:
+        released = datetime.fromisoformat(str(released_at).replace("Z", "+00:00"))
+        released_label = (
+            f"{released.strftime('%b')} {released.day:02d}, {released.year:04d}, "
+            f"{released.strftime('%I:%M %p')}"
+        )
+    except (TypeError, ValueError):
+        released_label = released_at
+    return [
+        f"Source release: v{version}" if version else "Source release",
+        f"Released: {released_label}" if released_label else None,
+        f"Commit: {commit}" if commit else None,
+    ]
+
+
+def build_diff_workbook(rows, source_env, target_env, sheet_title="Diff",
+                        source_release=None):
     """rows: list of {"path", "status", "source_meta", "target_meta"} (see
     common.utils.fs_diff.diff_scans). Returns a BytesIO positioned at 0,
     ready for send_file."""
@@ -61,6 +84,11 @@ def build_diff_workbook(rows, source_env, target_env, sheet_title="Diff"):
                f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"])
     for cell in ws[1]:
         cell.font = _TITLE_FONT
+    release_cells = _source_release_cells(source_release)
+    if release_cells:
+        ws.append(release_cells)
+        for cell in ws[ws.max_row]:
+            cell.font = _TITLE_FONT
     ws.append([f"Added: {sum(1 for r in rows if r['status'] == 'added')}",
                f"Removed: {sum(1 for r in rows if r['status'] == 'removed')}",
                f"Modified: {sum(1 for r in rows if r['status'] == 'modified')}"])
@@ -138,7 +166,8 @@ def _safe_sheet_name(path, used):
     return name
 
 
-def build_detailed_diff_workbook(rows, source_env, target_env, file_diffs):
+def build_detailed_diff_workbook(rows, source_env, target_env, file_diffs,
+                                 source_release=None):
     """Line-level code-changes report: a Summary sheet (same shape as
     build_diff_workbook) followed by one sheet per MODIFIED file — added/
     removed files are skipped here since there's nothing to line-diff (a
@@ -155,6 +184,11 @@ def build_detailed_diff_workbook(rows, source_env, target_env, file_diffs):
                      f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"])
     for cell in summary[1]:
         cell.font = _TITLE_FONT
+    release_cells = _source_release_cells(source_release)
+    if release_cells:
+        summary.append(release_cells)
+        for cell in summary[summary.max_row]:
+            cell.font = _TITLE_FONT
     summary.append([f"Modified files: {len(modified_rows)}"])
     summary.append([])
     summary.append(["Path", "Status"])

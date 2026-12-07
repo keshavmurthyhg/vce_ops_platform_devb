@@ -408,9 +408,10 @@ def api_deploy():
     # while, so run it as a background job the frontend polls instead of
     # blocking this request.
     job_id = _new_job()
+    actor = _actor()
 
     def _run(steps):
-        return service.deploy(source_env, target_env, selected, _actor(), steps=steps,
+        return service.deploy(source_env, target_env, selected, actor, steps=steps,
                               excluded_paths=excluded, release_version=release_version)
 
     _run_bg(job_id, _run)

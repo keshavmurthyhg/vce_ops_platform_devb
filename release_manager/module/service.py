@@ -33,8 +33,8 @@ from common.utils.env_ignore import (
 from common.utils.diff_xlsx import build_diff_workbook, build_detailed_diff_workbook
 
 from release_manager.module.scope import (
-    scan_environment_code, MODULE_IDS, path_module_id, TEXT_EXTS, ROOT_FILES,
-    _text_content_sha256, is_promotable_code_path,
+    scan_environment_code, MODULE_IDS, path_module_id, ROOT_FILES,
+    _text_content_sha256, is_promotable_code_path, is_text_code_path,
 )
 from release_manager.module import backup_manager, validate as validate_mod
 
@@ -202,7 +202,7 @@ def _snapshot_scan(backup_ref):
             if not is_promotable_code_path(rel_path):
                 continue
             raw = zf.read(info)
-            if Path(rel_path).suffix.lower() in TEXT_EXTS:
+            if is_text_code_path(rel_path):
                 lines = raw.decode("utf-8", errors="replace").splitlines()
                 digest = (masked_sha256(rel_path, lines)
                           if has_env_specific_rule(rel_path)
@@ -459,7 +459,7 @@ def _release_commit_diff(source_env, target_env, version):
             )
             if blob.returncode != 0:
                 raise ValueError(f"Could not read {path} from release commit {commit[:7]}.")
-            if Path(path).suffix.lower() in TEXT_EXTS:
+            if is_text_code_path(path):
                 lines = blob.stdout.decode("utf-8", errors="replace").splitlines()
                 digest = (masked_sha256(path, lines) if has_env_specific_rule(path)
                           else _text_content_sha256(lines))
@@ -1005,7 +1005,10 @@ def diff_workbook(source_env, target_env, module_ids=None, baseline_version=None
     """Same comparison as diff(), packaged as a downloadable .xlsx (see
     common/utils/diff_xlsx.py)."""
     result = diff(source_env, target_env, module_ids, baseline_version, release_version)
-    return build_diff_workbook(result["rows"], source_env, target_env, sheet_title="Code Diff")
+    return build_diff_workbook(
+        result["rows"], source_env, target_env, sheet_title="Code Diff",
+        source_release=result.get("source_release"),
+    )
 
 
 def diff_detailed_workbook(source_env, target_env, module_ids=None, baseline_version=None,
@@ -1016,7 +1019,10 @@ def diff_detailed_workbook(source_env, target_env, module_ids=None, baseline_ver
     result = diff(source_env, target_env, module_ids, baseline_version, release_version)
     modified_paths = [r["path"] for r in result["rows"] if r["status"] == "modified"]
     file_diffs = {p: file_content_diff(source_env, target_env, p) for p in modified_paths}
-    return build_detailed_diff_workbook(result["rows"], source_env, target_env, file_diffs)
+    return build_detailed_diff_workbook(
+        result["rows"], source_env, target_env, file_diffs,
+        source_release=result.get("source_release"),
+    )
 
 
 def file_content_diff(source_env, target_env, rel_path):
