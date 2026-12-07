@@ -39,6 +39,8 @@ from pathlib import Path
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _HAS_TREND_ANALYTICS = os.path.isdir(os.path.join(_HERE, "trend_analytics"))
+_HAS_NEW_LOOK = os.path.isdir(os.path.join(_HERE, "new_look"))
+_HAS_INVESTIGATION_CENTER = os.path.isdir(os.path.join(_HERE, "investigation_center"))
 
 # Windows console defaults to cp1252, which can't encode arrows/em-dashes
 # used in module print()/log statements and crashes the whole request.
@@ -97,6 +99,14 @@ from common.config import ENV
 from automation_controls import automation_controls_bp
 from rca_diagram.rca_diagram_routes                 import rca_diagram_bp
 from command_center.command_center_routes           import command_center_bp
+if _HAS_NEW_LOOK:
+    from new_look.workspace_routes import workspace_bp
+if _HAS_INVESTIGATION_CENTER:
+    from investigation_center.investigation_center_routes import investigation_center_bp
+    from investigation_center.failure_incidents import failure_incidents_bp
+    from investigation_center.module.database import Database as InvestigationDatabase
+    from investigation_center.module.migrations import migrate as migrate_investigations
+    from investigation_center.module.operations import start_backup_scheduler as start_investigation_backup_scheduler
 
 # env_data_sync and release_manager are DEVB-only orchestration tools: per
 # common/utils/environment_paths.py, "DEVB" always resolves to wherever this
@@ -162,6 +172,11 @@ app.permanent_session_lifetime = timedelta(days=30)
 # Disable static file cache so JS/CSS changes load immediately
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 app.config["ENV"] = ENV.upper()
+app.config["INVESTIGATION_RESTORE_NOTIFY_EMAIL"] = os.environ.get("INVESTIGATION_RESTORE_NOTIFY_EMAIL")
+if _HAS_INVESTIGATION_CENTER:
+    _investigation_database = InvestigationDatabase()
+    migrate_investigations(_investigation_database)
+    app.extensions["investigation_center_database"] = _investigation_database
 
 # ── Shared upload/output folders ──────────────────────────────────
 for folder in ("uploads", "outputs"):
@@ -189,6 +204,8 @@ app.register_blueprint(dcn_analytics_bp)
 app.register_blueprint(excel_compare_bp, url_prefix="")
 app.register_blueprint(excel_merge_bp)
 app.register_blueprint(operations_center_bp)
+if _HAS_NEW_LOOK:
+    app.register_blueprint(workspace_bp)
 if _HAS_TREND_ANALYTICS:
     app.register_blueprint(trend_analytics_bp)
 app.register_blueprint(report_bp)
@@ -205,6 +222,9 @@ app.register_blueprint(event_viewer_bp)
 app.register_blueprint(incident_closure_bp)
 app.register_blueprint(module_map_bp)
 app.register_blueprint(command_center_bp)
+if _HAS_INVESTIGATION_CENTER:
+    app.register_blueprint(investigation_center_bp)
+    app.register_blueprint(failure_incidents_bp)
 if _HAS_ENV_DATA_SYNC:
     app.register_blueprint(env_data_sync_bp)
 if _HAS_RELEASE_MANAGER:
@@ -216,6 +236,14 @@ app.register_blueprint(notification_controls_bp)
 # scheduler itself checks each saved enablement switch and recipient list, so
 # a disabled alert or automation remains inert in DEVA, TEST, and PROD alike.
 start_notification_scheduler()
+if _HAS_INVESTIGATION_CENTER and ENV.upper() in {"TEST", "PROD"}:
+    _ic_data_root = Path(__file__).resolve().parent / "data" / "investigation_center"
+    start_investigation_backup_scheduler(
+        _investigation_database,
+        _ic_data_root / "backups",
+        _ic_data_root / "backup_schedule.json",
+        app.logger,
+    )
 app.register_blueprint(automation_controls_bp)
 app.register_blueprint(rca_diagram_bp)
 
@@ -255,7 +283,7 @@ app.register_blueprint(command_center_help_bp)
 # keeps DEVA's home page in sync with the module set below even if
 # home_tiles.py briefly drifts (e.g. a tile added before its blueprint is).
 _AVAILABLE_MODULE_IDS = {
-    "operations_center", "windchill_monitoring", "windchill_automation",
+    "operations_center", "operations_workspace", "windchill_monitoring", "windchill_automation",
     "gantt", "checklist", "dcn_analytics", "search", "report", "bulk",
     "converter", "excel_compare", "excel_merge", "word_compare", "log_analyzer",
     "gz_reader", "event_viewer", "module_map",
@@ -263,7 +291,8 @@ _AVAILABLE_MODULE_IDS = {
     "automation_controls",
 } | ({"env_data_sync"} if _HAS_ENV_DATA_SYNC else set()) \
   | ({"release_manager"} if _HAS_RELEASE_MANAGER else set()) \
-  | ({"trend_analytics"} if _HAS_TREND_ANALYTICS else set())
+  | ({"trend_analytics"} if _HAS_TREND_ANALYTICS else set()) \
+  | ({"investigation_center"} if _HAS_INVESTIGATION_CENTER else set())
 HOME_TILES = [t for t in HOME_TILES if t["id"] in _AVAILABLE_MODULE_IDS]
 
 # Favorites/quick_launch/hidden are per-user (data/preferences/

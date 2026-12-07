@@ -78,7 +78,10 @@ const RM = (() => {
                     })),
                 };
                 const state = lock.stale ? 'stale pending' : 'pending';
-                showMessage(`Recovered ${state} deployment to ${target}. Resume finalization or Cancel Deploy to restore the target.`, 'success');
+                const recovery = lock.stale
+                    ? 'Discard the stale lock without restoring its old staging backup, or resume finalization after verification.'
+                    : 'Resume finalization or Cancel Deploy to restore the target.';
+                showMessage(`Recovered ${state} deployment to ${target}. ${recovery}`, lock.stale ? 'warning' : 'success');
                 return true;
             } catch (e) { /* try the next target */ }
         }
@@ -908,8 +911,10 @@ const RM = (() => {
         const list = document.getElementById('rmDeployedList');
         const valList = document.getElementById('rmValidationList');
         const lockStatus = document.getElementById('rmLockStatus');
+        const cancelBtn = document.getElementById('rmCancelDeployBtn');
 
         if (!lastDeploy) {
+            cancelBtn.textContent = 'Cancel Deploy';
             list.innerHTML = '<li class="rm-empty">Nothing deployed yet — deploy from the Promote tab first.</li>';
             valList.innerHTML = '';
             lockStatus.innerHTML = '';
@@ -917,6 +922,8 @@ const RM = (() => {
             clearWizardMessage('finalize');
             return;
         }
+
+        cancelBtn.textContent = lastDeploy.stale ? 'Discard Stale Lock' : 'Cancel Deploy';
 
         const deployed = [
             ...lastDeploy.copied.map(p => `Copied: ${p}`),
@@ -1065,20 +1072,30 @@ const RM = (() => {
 
     function cancelDeploy() {
         if (!lastDeploy) return;
-        openConfirm('Cancel Deploy', `This restores ${lastDeploy.target}'s pre-deploy files and releases the lock.`,
+        const stale = Boolean(lastDeploy.stale);
+        const title = stale ? 'Discard Stale Lock' : 'Cancel Deploy';
+        const prompt = stale
+            ? `This releases ${lastDeploy.target}'s expired deployment lock without restoring the old staging backup. Current target files will not be changed.`
+            : `This restores ${lastDeploy.target}'s pre-deploy files and releases the lock.`;
+        openConfirm(title, prompt,
             lastDeploy.target, async () => {
                 closeConfirm();
                 try {
-                    const r = await fetch('/api/release-manager/cancel', {
+                    const endpoint = stale
+                        ? '/api/release-manager/lock/discard-stale'
+                        : '/api/release-manager/cancel';
+                    const r = await fetch(endpoint, {
                         method: 'POST', headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ target: lastDeploy.target }),
                     });
                     const d = await r.json();
-                    if (!r.ok) { showWizardMessage('finalize', d.error || 'Cancel failed.'); return; }
+                    if (!r.ok) { showWizardMessage('finalize', d.error || `${title} failed.`); return; }
                     lastDeploy = null;
-                    showMessage('Deploy cancelled — target restored.', 'success');
+                    showMessage(stale
+                        ? 'Stale deployment lock discarded; target files were not changed.'
+                        : 'Deploy cancelled — target restored.', 'success');
                     refreshWizard();
-                } catch (e) { showWizardMessage('finalize', 'Cancel failed — see console.'); }
+                } catch (e) { showWizardMessage('finalize', `${title} failed — see console.`); }
             });
     }
 

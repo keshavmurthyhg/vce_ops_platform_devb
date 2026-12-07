@@ -105,6 +105,27 @@ def _clear_lock(env):
     _lock_path(env).unlink(missing_ok=True)
 
 
+def discard_stale_lock(env, actor):
+    """Release an expired recovery lock without touching target files.
+
+    This is deliberately separate from ``cancel``. Cancel restores the
+    staging backup and is appropriate immediately after a deploy. Restoring
+    a months-old staging backup while clearing an abandoned lock can instead
+    overwrite newer releases, so stale recovery records get an explicit,
+    metadata-only escape hatch.
+    """
+    lock = _read_lock(env)
+    if not lock:
+        raise NoPendingDeploy()
+    if not lock.get("stale"):
+        raise ValueError("The deployment lock is still active; use Cancel Deploy or Finalize.")
+    _clear_lock(env)
+    logger.warning(
+        "Stale deploy lock for %s discarded by %s without restoring staging backup %s",
+        env, actor, lock.get("staging_backup") or "(none)",
+    )
+
+
 def _self_draft_path(env):
     return LOCK_DIR / f"self_promotion_draft_{env}.json"
 
@@ -359,22 +380,37 @@ def _release_commit_diff(source_env, target_env, version):
     entry = _baseline_entry(source_env, version)
     git_root = source_root if source_env == "DEVB" else _require_root("DEVA")
     commit = _resolve_release_commit(source_env, version, entry)
+    def snapshot_diff():
+        snapshot_ref = entry.get("backup_ref")
+        if not snapshot_ref or not Path(snapshot_ref).is_file():
+            return None
+        rows = diff_scans(_snapshot_scan(snapshot_ref), scan_environment_code(target_root))
+        for row in rows:
+            row["is_data_or_history"] = is_data_or_history_path(row["path"])
+        return rows
+
     if source_env == "DEVB":
         # A versioned promotion must compare the same immutable state that
         # deploy() copies below. Comparing DEVB's live tree here meant files
         # changed after Finalize were selected from the live tree, copied from
         # the older release snapshot, then reported as unexpectedly different
         # by the post-deploy completeness check.
-        snapshot_ref = entry.get("backup_ref")
-        source_scan = (_snapshot_scan(snapshot_ref)
-                       if snapshot_ref and Path(snapshot_ref).is_file()
-                       else scan_environment_code(source_root))
-        rows = diff_scans(source_scan, scan_environment_code(target_root))
-        for row in rows:
-            row["is_data_or_history"] = is_data_or_history_path(row["path"])
+        rows = snapshot_diff()
+        if rows is None:
+            rows = diff_scans(scan_environment_code(source_root), scan_environment_code(target_root))
+            for row in rows:
+                row["is_data_or_history"] = is_data_or_history_path(row["path"])
         prefix = _resolve_release_prefix(entry, commit)
         return rows, commit, entry, prefix
     base_commit = _target_release_commit(target_env)
+    # TEST can contain a release promoted from DEVB. DEVA and DEVB are
+    # independent repositories, so neither repository necessarily contains
+    # both the TEST source commit and PROD's current source commit. The
+    # finalized snapshot is the content source of truth across that boundary.
+    if entry.get("source_environment") == "DEVB":
+        rows = snapshot_diff()
+        if rows is not None:
+            return rows, commit, entry, _resolve_release_prefix(entry, commit)
     diff_args = (["git", "diff", "--name-status", f"{base_commit}..{commit}"]
                  if base_commit else
                  ["git", "diff-tree", "--root", "--no-commit-id", "--name-status", "-r", commit])
@@ -383,6 +419,13 @@ def _release_commit_diff(source_env, target_env, version):
         cwd=git_root, capture_output=True, text=True, timeout=30,
     )
     if changed.returncode != 0:
+        rows = snapshot_diff()
+        if rows is not None:
+            logger.warning(
+                "Git lineage diff failed for %s v%s -> %s; using immutable snapshot: %s",
+                source_env, version, target_env, changed.stderr.strip(),
+            )
+            return rows, commit, entry, _resolve_release_prefix(entry, commit)
         raise ValueError(changed.stderr.strip() or "Could not read the release commit files.")
     target_scan = scan_environment_code(target_root)
     try:

@@ -365,6 +365,21 @@ def api_lock_status():
     return jsonify({"lock": service.get_lock_status(env)})
 
 
+@release_manager_bp.route("/api/release-manager/lock/discard-stale", methods=["POST"])
+def api_discard_stale_lock():
+    if not is_admin():
+        return _forbidden()
+    payload = request.get_json(silent=True) or {}
+    target_env = payload.get("target")
+    if not target_env:
+        return jsonify({"error": "target is required"}), 400
+    try:
+        service.discard_stale_lock(target_env, _actor())
+    except (service.NoPendingDeploy, ValueError) as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify({"success": True})
+
+
 @release_manager_bp.route("/api/release-manager/deploy", methods=["POST"])
 def api_deploy():
     if not is_admin():
