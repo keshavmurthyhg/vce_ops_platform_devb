@@ -24,9 +24,23 @@ ROOT = Path(__file__).resolve().parents[1]
 STATE_PATH = ROOT / "data" / "preferences" / "critical_alert_engine_state.json"
 RULES_PATH = ROOT / "data" / "critical_alert_rules.json"
 FEED_PATH = ROOT / "data" / "preferences" / "critical_alert_feed.json"
+ALERT_MASTER_PATH = ROOT / "data" / "preferences" / "alert_master.json"
 _lock = threading.Lock()
 ALERT_FRESHNESS_MINUTES = 60
 OPS_ENV_TAG = str(ENV or "DEVA").strip().upper()
+
+
+def alerts_master_enabled() -> bool:
+    """Return the deployment-wide alert kill-switch state.
+
+    Missing/invalid settings retain the historical enabled default. Digests
+    have their own controls and are deliberately outside this switch.
+    """
+    try:
+        value = json.loads(ALERT_MASTER_PATH.read_text(encoding="utf-8"))
+        return value.get("enabled") is not False if isinstance(value, dict) else True
+    except (OSError, ValueError):
+        return True
 
 
 def load_rules() -> dict:
@@ -455,6 +469,11 @@ def _publish_feed(tracker: str, events, only_rule: str | None = None) -> None:
 def run_tracker(tracker: str, payload, send: bool = True, only_rule: str | None = None,
                 force_current: bool = False) -> dict:
     """Evaluate and send one tracker payload through the central engine."""
+    if send and not alerts_master_enabled():
+        return {
+            "success": True, "sent": False, "events": [], "master_paused": True,
+            "message": "All alert emails are paused by the admin master switch.",
+        }
     snapshot = _queue_snapshot(payload, tracker) if tracker in {"command_center", "operations"} else _wm_snapshot(payload) if tracker == "windchill" else dict(payload or {})
     rules = load_rules()
     if only_rule:
@@ -592,6 +611,26 @@ def run_current_ops_alerts(send: bool = True) -> dict:
     results = {
         "command_center": run_tracker("command_center", rows, send=send),
         "operations": run_tracker("operations", rows, send=send),
+    }
+    return {
+        "success": all(result.get("success") for result in results.values()),
+        "sent": any(result.get("sent") for result in results.values()),
+        "results": results,
+    }
+
+
+def run_current_alerts(send: bool = True) -> dict:
+    """Evaluate all persisted tracker snapshots without launching collectors."""
+    from command_center.module.unified_queue_service import (
+        deduplicate_support_mails_daily, get_unified_queue,
+    )
+    from command_center.module.wm_kpi_service import get_wm_kpis
+
+    rows = deduplicate_support_mails_daily(get_unified_queue(include_all_history=True))
+    results = {
+        "command_center": run_tracker("command_center", rows, send=send),
+        "operations": run_tracker("operations", rows, send=send),
+        "windchill": run_tracker("windchill", get_wm_kpis("last_1_day"), send=send),
     }
     return {
         "success": all(result.get("success") for result in results.values()),

@@ -1,7 +1,7 @@
 {% extends "main.html" %}
 {% block page_title %}Notification Controls — OPS Platform{% endblock %}
 {% block module_name %}Alert Emails &amp; Digests{% endblock %}
-{% block page_css %}<link rel="stylesheet" href="{{ url_for('notification_controls.static', filename='notifications.css', v='20261118-plain-delete-icon-v2') }}">{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('notification_controls.static', filename='notifications.css', v='20261208-alert-recovery-moved') }}">{% endblock %}
 {% block toolbar_left %}
 {% set admin_group = 'automation-communication' %}
 {% set admin_group_label = 'Automation and communication' %}
@@ -20,12 +20,12 @@
     <button class="nc-tab" type="button" role="tab" data-tab="delivery" aria-selected="false">Delivery Monitor</button>
   </nav>
   <section class="nc-panel active" data-panel="alerts" role="tabpanel">
-    <div class="section-heading"><div><h2 id="alert-settings-title">Command Center alerts</h2><p id="alert-settings-help">Automatic alerts run when their source refreshes. Scheduled times use server local time.</p></div><button class="btn-primary" id="alerts-save" type="button">Save settings</button></div>
+    <div class="section-heading"><div><h2 id="alert-settings-title">Command Center alerts</h2><p id="alert-settings-help">Hourly alerts evaluate the latest saved tracker results without rerunning tracker automation.</p></div><div class="alert-master-actions"><label class="alert-timer-control">Evaluation minute<input id="alerts-run-minute" type="number" min="0" max="59"><small>after each hour</small></label><label class="alert-master-toggle" title="Emergency stop for alert emails. Daily and monthly digests remain controlled separately."><input id="alerts-master-enabled" type="checkbox"><span id="alerts-master-state">Alerts enabled</span></label><button class="btn-primary" id="alerts-save" type="button">Save settings</button></div></div>
+    <div class="alert-recovery-bar"><div><strong>Optional stale-data recovery</strong><span>Checks source freshness hourly and reruns only trackers older than the selected window. Normal alert evaluation above never reruns automation.</span></div><label><input id="alert-recovery-enabled" type="checkbox"><span>Enabled</span></label><label>Check minute<input id="alert-recovery-minute" type="number" min="0" max="59"><small>after each hour</small></label><label>Stale after<input id="alert-recovery-window" type="number" min="1" max="1440"><small>minutes</small></label><button class="btn-secondary" id="alert-recovery-save" type="button">Save recovery</button></div>
     <div id="alert-cards" class="alert-cards"></div>
   </section>
   <section class="nc-panel" data-panel="recipients" role="tabpanel" hidden>
-    <div class="section-heading"><div><h2>Email IDs &amp; manual notifications</h2><p>Register recipients, select their notifications, or use the send icon to run one now.</p></div></div>
-    <form id="notification-add-form" class="notification-add"><label for="notification-email">Member email</label><input id="notification-email" type="email" placeholder="name@company.com" required maxlength="254" autocomplete="off"><button class="btn-secondary" type="submit">Add member</button><button class="btn-primary notification-save" id="notifications-save" type="button">Save changes</button></form>
+    <div class="section-heading recipient-heading"><div><h2>Email IDs &amp; manual notifications</h2><p>Use Edit to choose individual alert rules for each member.</p></div><form id="notification-add-form" class="notification-add"><label for="notification-email">Member email</label><input id="notification-email" type="email" placeholder="name@company.com" required maxlength="254" autocomplete="off"><button class="btn-secondary" type="submit">Add member</button><button class="btn-primary notification-save" id="notifications-save" type="button">Save changes</button></form></div>
     <div class="notification-table-wrap"><table class="automation-grid" id="notification-grid"><thead></thead><tbody></tbody></table></div>
   </section>
   <section class="nc-panel health-email-panel" data-panel="health" role="tabpanel" hidden>
@@ -47,5 +47,6 @@
     <div class="notification-table-wrap"><table class="automation-grid delivery-grid"><thead><tr><th>Status</th><th>Type / subject</th><th>Recipient</th><th>Updated</th><th>Failure reason and fix</th></tr></thead><tbody id="delivery-body"></tbody></table></div>
   </section>
   <button id="notifications-close" type="button" hidden></button><button id="notifications-cancel" type="button" hidden></button>
+  <dialog id="member-alert-modal" class="member-alert-modal"><form method="dialog"><header><div><span>Member alert preferences</span><h2 id="member-alert-modal-title"></h2></div><button value="cancel" class="member-modal-close" aria-label="Close">×</button></header><div id="member-alert-options" class="member-alert-options"></div><footer><button value="cancel" class="btn-secondary">Cancel</button><button value="save" class="btn-primary" id="member-alert-save">Apply changes</button></footer></form></dialog>
 </section>{% endblock %}
-{% block page_js %}<script src="{{ url_for('notification_controls.static', filename='notifications.js', v='20261118-health-actions-delete-icon') }}"></script>{% endblock %}
+{% block page_js %}<script src="{{ url_for('notification_controls.static', filename='notifications.js', v='20261208-alert-recovery-moved') }}"></script>{% endblock %}

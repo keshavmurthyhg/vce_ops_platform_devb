@@ -5,6 +5,10 @@ import re
 # These open authenticated application pages for Selenium automation. They
 # are deliberately separate from the clickable record-link templates below.
 AZURE_AUTOMATION_URL = "https://dev.azure.com/VolvoGroup-DVP/"
+JIRA_ARCHIVE_QUERY_URL = (
+    "https://dev.azure.com/VolvoGroup-DVP/ARCHIVE_VCEWindchillPLM/"
+    "_queries/query/3d55d3c6-04a9-4943-873e-95a8d65238d9/"
+)
 SNOW_AUTOMATION_URL = "https://volvoitsm.service-now.com/now/sow/home"
 PTC_AUTOMATION_URL = "https://www.ptc.com/en/support/cstracker/casetracker#"
 WINDCHILL_AUTOMATION_URL = "https://vcewindchill.got.volvo.net/Windchill"
@@ -25,6 +29,10 @@ AZURE_BUG_URL = (
     "VCEWindchillPLM/_workitems/edit/{value}"
 )
 AZURE_VPA_URL = "https://dev.azure.com/VolvoGroup-DVP/VPA/_workitems/edit/{value}"
+JIRA_ARCHIVE_URL = (
+    "https://dev.azure.com/VolvoGroup-DVP/"
+    "ARCHIVE_VCEWindchillPLM/_workitems/edit/{value}"
+)
 PTC_CASE_URL = "https://support.ptc.com/appserver/cs/view/case.jsp?n={value}"
 PTC_ARTICLE_URL = "https://www.ptc.com/en/support/article/{value}"
 WINDCHILL_PROD_URL = "https://vcewindchill.got.volvo.net/Windchill"
@@ -97,6 +105,9 @@ def get_url(field, value):
     # ── NEW: VPA Azure user story (from references_service) ──────────────────
     elif field == "azure_vpa":
         return AZURE_VPA_URL.format(value=value)
+
+    elif field in {"jira", "jira archive"}:
+        return JIRA_ARCHIVE_URL.format(value=value)
 
     # ── NEW: PTC article (from references_service) ───────────────────────────
     elif field == "ptc_article":

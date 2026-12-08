@@ -16,6 +16,20 @@ roll back to at any time. <strong>Admin only.</strong></p>
 '''
     },
     {
+        'id': 'selective-restore',
+        'title': 'Selective File Restore',
+        'content': '''
+<h3>Restore selected files without a full rollback</h3>
+<p>Open <strong>Version History</strong> and choose <strong>Restore files</strong>
+on a snapshot-backed release. Filter the snapshot paths, check only the files
+or folders you need, and confirm the target environment name.</p>
+<p>Release Manager restores only that selection, backs up any existing target
+files first, and runs static validation afterward. The environment version and
+all unselected files remain unchanged. Restart the target environment after
+restoring Python, templates, JavaScript, or CSS.</p>
+'''
+    },
+    {
         'id': 'workflow',
         'title': '✅ Promote & Release Workflow',
         'content': '''

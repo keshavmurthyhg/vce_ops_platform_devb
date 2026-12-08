@@ -196,4 +196,14 @@ HOME_TILES = [
     },
 ]
 
+# An environment may add target-owned tiles in common/home_tiles_local.py.
+# Release Manager excludes that file in both directions: another environment
+# cannot add its local tiles here, and a source without them cannot delete
+# the target's copy.  Missing local configuration is the normal default.
+try:
+    from common.home_tiles_local import LOCAL_HOME_TILES
+except ImportError:
+    LOCAL_HOME_TILES = []
+
+HOME_TILES = [*LOCAL_HOME_TILES, *HOME_TILES]
 HOME_TILES_BY_ID = {t["id"]: t for t in HOME_TILES}

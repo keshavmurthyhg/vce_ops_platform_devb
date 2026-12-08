@@ -11,6 +11,7 @@ the only reference to the staging backup needed for a safe cancellation.
 import hashlib
 import json
 import os
+import re
 import subprocess
 import tempfile
 import zipfile
@@ -41,6 +42,19 @@ from release_manager.module import backup_manager, validate as validate_mod
 logger = setup_logger("release_manager")
 
 SELF_PROMOTION_ENVS = {"DEVA", "DEVB"}
+_HISTORY_NOTE_PATH_RE = re.compile(r"^\s*[~+\-]\s+(.+?)\s+\((?:modified|added|removed)\)\s*$")
+
+
+def _history_changed_paths(entry):
+    """Return exact audited paths, with legacy release-note fallback."""
+    explicit = entry.get("restored_paths") or entry.get("deployed_paths")
+    if explicit is not None:
+        return set(explicit)
+    return {
+        match.group(1)
+        for line in str(entry.get("notes") or "").splitlines()
+        if (match := _HISTORY_NOTE_PATH_RE.match(line))
+    }
 
 LOCK_DIR = Path("release_manager/data")
 LOCK_STALE_AFTER = timedelta(minutes=30)
@@ -740,6 +754,10 @@ def finalize_self_promotion(env_name, selected_paths, excluded_paths, version_mo
             "excluded_paths": sorted(excluded),
             "source_commit": source_commit,
             "source_prefix": source_prefix,
+            "source_environment": env_name,
+            "deployed_paths": sorted(selected),
+            "deployed_at": datetime.now().isoformat(timespec="seconds"),
+            "deployed_by": actor,
         })
         save_versions(env_name, manifest, root=root)
         entry["excluded_paths"] = sorted(excluded)
@@ -1436,6 +1454,9 @@ def finalize_release(target_env, version_type, explicit_version, notes, actor,
             "source_release_version": lock.get("source_release_version"),
             "source_prefix": lock.get("source_prefix"),
             "source_environment": lock.get("source_env"),
+            "deployed_paths": lock.get("deployed_paths", []),
+            "deployed_at": lock.get("started_at"),
+            "deployed_by": lock.get("holder"),
         }
         target_manifest["history"][-1].update(lineage)
         entry.update(lineage)
@@ -1505,3 +1526,192 @@ def rollback(target_env, restore_to_version, actor):
     logger.info(f"Rollback on {target_env} to v{restore_to_version} by {actor} "
                 f"({len(restored)} files restored)")
     return {"entry": new_entry, "restored_count": len(restored), "validation": validation}
+
+
+def _release_snapshot_entry(target_env, version):
+    target_root = _require_root(target_env)
+    manifest = load_versions(target_env, root=target_root)
+    entry = next(
+        (h for h in reversed(manifest.get("history", []))
+         if h.get("action") == "release" and h.get("version") == version),
+        None,
+    )
+    if not entry or not entry.get("backup_ref") or not Path(entry["backup_ref"]).is_file():
+        raise ValueError(f"No restorable backup found for version {version} on {target_env}.")
+    return target_root, entry
+
+
+def snapshot_files(target_env, version):
+    target_root, entry = _release_snapshot_entry(target_env, version)
+    details = backup_manager.snapshot_file_details(entry["backup_ref"], target_root)
+    manifest = load_versions(target_env, root=target_root)
+    releases = [
+        item for item in manifest.get("history", [])
+        if item.get("action") == "release"
+        and item.get("backup_ref")
+        and Path(item["backup_ref"]).is_file()
+    ]
+    selected_index = next(
+        (index for index in range(len(releases) - 1, -1, -1)
+         if releases[index].get("backup_ref") == entry.get("backup_ref")),
+        len(releases) - 1,
+    )
+    relevant = releases[:selected_index + 1]
+    release_fingerprints = [
+        backup_manager.snapshot_file_fingerprints(item["backup_ref"])
+        for item in releases
+    ]
+    fingerprints = release_fingerprints[:selected_index + 1]
+    selected_fingerprints = fingerprints[-1] if fingerprints else {}
+
+    for detail in details:
+        path = detail["path"]
+        fingerprint = selected_fingerprints.get(path)
+        origin_index = len(relevant) - 1
+        while origin_index > 0 and fingerprints[origin_index - 1].get(path) == fingerprint:
+            origin_index -= 1
+        origin = relevant[origin_index] if relevant else entry
+        source = str(origin.get("source_environment") or target_env).upper()
+        target = str(target_env).upper()
+        detail.update({
+            "change_source": f"{target} self" if source == target else f"{source} → {target}",
+            "change_version": origin.get("version") or version,
+            "change_date": origin.get("released_at") or "",
+        })
+        if detail.get("status") == "missing":
+            detail.update({"disk_change_source": "Not on disk", "disk_change_version": ""})
+            continue
+
+        disk_audit = next((
+            item for item in reversed(manifest.get("history", []))
+            if path in _history_changed_paths(item)
+        ), None)
+        if disk_audit:
+            audit_source = str(disk_audit.get("source_environment") or target_env).upper()
+            audit_label = (f"{target} self" if audit_source == target
+                           else f"{audit_source} → {target}")
+            if disk_audit.get("action") == "selective_restore":
+                audit_label = f"Selective restore by {disk_audit.get('released_by') or 'unknown'}"
+            detail.update({
+                "disk_change_source": audit_label,
+                "disk_change_version": disk_audit.get("restored_from_version") or disk_audit.get("version") or "",
+                "disk_source_certainty": "recorded",
+            })
+            continue
+
+        disk_fingerprint = (detail.get("disk_size"), detail.get("disk_crc"))
+        matching_index = next((
+            index for index in range(len(releases) - 1, -1, -1)
+            if release_fingerprints[index].get(path) == disk_fingerprint
+        ), None)
+        if matching_index is not None:
+            detail.update({
+                "disk_change_source": "Unknown (legacy audit)",
+                "disk_change_version": "",
+                "disk_source_certainty": "unknown",
+                "disk_content_match_version": releases[matching_index].get("version") or "",
+            })
+        else:
+            detail.update({
+                "disk_change_source": "Unknown/manual",
+                "disk_change_version": "",
+                "disk_source_certainty": "unknown",
+                "disk_content_match_version": "",
+            })
+    return details
+
+
+def snapshot_file_diff(target_env, version, rel_path):
+    target_root, entry = _release_snapshot_entry(target_env, version)
+    normalized = Path(rel_path or "").as_posix()
+    if not normalized or Path(normalized).is_absolute() or ".." in Path(normalized).parts:
+        raise ValueError("Invalid snapshot file path.")
+    with zipfile.ZipFile(entry["backup_ref"], "r") as archive:
+        try:
+            info = archive.getinfo(normalized)
+        except KeyError as exc:
+            raise ValueError(f"File is not present in snapshot v{version}.") from exc
+        if info.file_size > 2 * 1024 * 1024:
+            return {"available": False, "reason": "File is too large for inline diff."}
+        raw = archive.read(normalized)
+    if b"\x00" in raw:
+        return {"available": False, "reason": "Binary file; compare size and timestamps instead."}
+    try:
+        snapshot_lines = raw.decode("utf-8").splitlines()
+    except UnicodeDecodeError:
+        return {"available": False, "reason": "File is not UTF-8 text."}
+    disk_file = target_root / normalized
+    disk_lines = read_text_lines(disk_file) if disk_file.is_file() else []
+    if disk_lines is None:
+        return {"available": False, "reason": "Current disk file is binary or too large for inline diff."}
+    disk_rows, snapshot_rows = build_diff_rows(disk_lines, snapshot_lines)
+    _demote_env_specific_rows(normalized, disk_lines, snapshot_lines, disk_rows, snapshot_rows)
+    return {
+        "available": True,
+        "old_rows": disk_rows,
+        "new_rows": snapshot_rows,
+        "target": target_env,
+        "version": version,
+    }
+
+
+def restore_selected(target_env, version, paths, actor):
+    target_root, entry = _release_snapshot_entry(target_env, version)
+    existing_lock = _read_lock(target_env)
+    if existing_lock and existing_lock["holder"] != actor:
+        raise LockHeld(existing_lock["holder"], existing_lock["expires_at"])
+
+    normalized = sorted({Path(path).as_posix() for path in (paths or [])})
+    if not normalized:
+        raise ValueError("Select at least one snapshot file to restore.")
+    if len(normalized) > 2000:
+        raise ValueError("Select no more than 2000 files per restore operation.")
+    if any(Path(path).is_absolute() or ".." in Path(path).parts for path in normalized):
+        raise ValueError("Invalid snapshot file path.")
+    available = set(backup_manager.list_snapshot_files(entry["backup_ref"]))
+    missing = [path for path in normalized if path not in available]
+    if missing:
+        raise ValueError(f"Files are not present in this snapshot: {', '.join(missing[:3])}")
+    details = {
+        item["path"]: item
+        for item in backup_manager.snapshot_file_details(entry["backup_ref"], target_root)
+    }
+    unchanged = [path for path in normalized if details[path]["status"] == "same"]
+    actionable = [path for path in normalized if details[path]["status"] != "same"]
+    if not actionable:
+        return {
+            "restored": [], "restored_count": 0, "skipped_unchanged": unchanged,
+            "safety_backup": None, "validation": {"valid": True, "results": []},
+        }
+    safety_backup = backup_manager.backup_changed_files(target_root, actionable)
+    restored = backup_manager.restore_selected_files(
+        entry["backup_ref"], target_root, actionable
+    )
+    validation = validate_mod.validate_files(target_root, restored)
+    manifest = load_versions(target_env, root=target_root)
+    manifest.setdefault("history", []).append({
+        "version": manifest.get("platform_version"),
+        "previous_version": manifest.get("platform_version"),
+        "released_at": datetime.now().isoformat(timespec="seconds"),
+        "released_by": actor,
+        "modules_changed": [],
+        "notes": f"Selectively restored {len(restored)} file(s) from v{version}.",
+        "backup_ref": safety_backup,
+        "action": "selective_restore",
+        "source_environment": target_env,
+        "restored_from_version": version,
+        "restored_paths": restored,
+    })
+    save_versions(target_env, manifest, root=target_root)
+    save_versions(target_env, manifest)
+    logger.info(
+        "Selective restore on %s from v%s by %s (%d files; safety backup %s)",
+        target_env, version, actor, len(restored), safety_backup or "none",
+    )
+    return {
+        "restored": restored,
+        "restored_count": len(restored),
+        "skipped_unchanged": unchanged,
+        "safety_backup": safety_backup,
+        "validation": validation,
+    }

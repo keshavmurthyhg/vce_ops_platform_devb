@@ -22,6 +22,28 @@ const RM = (() => {
     let selfNotesAutomatic = true;
     let gitStatus = null;
     let promotedGitStatus = null;
+    const selfSelectionStorageKey = `release-manager:self-selection:${selfEnvironment}`;
+
+    function readSavedSelfSelection() {
+        try {
+            const value = JSON.parse(window.sessionStorage.getItem(selfSelectionStorageKey) || '[]');
+            return new Set(Array.isArray(value) ? value.filter(path => typeof path === 'string') : []);
+        } catch (_) {
+            return new Set();
+        }
+    }
+
+    function saveSelfSelection() {
+        try {
+            window.sessionStorage.setItem(selfSelectionStorageKey, JSON.stringify(Array.from(selfSelection)));
+        } catch (_) {
+            // Selection persistence is a convenience; browser storage can be disabled.
+        }
+    }
+
+    function clearSavedSelfSelection() {
+        try { window.sessionStorage.removeItem(selfSelectionStorageKey); } catch (_) { /* no-op */ }
+    }
 
     async function init() {
         document.getElementById('rmSelfNotes')?.addEventListener('input', () => {
@@ -333,6 +355,7 @@ const RM = (() => {
     async function loadSelfDiff() {
         hideMessage();
         const baseline = document.getElementById('rmSelfSourceRelease')?.value || '__full__';
+        const savedSelection = readSavedSelfSelection();
         const body = document.getElementById('rmSelfTableBody');
         body.innerHTML = `<tr><td colspan="5" class="rm-empty">Comparing ${selfEnvironment} with its current release…</td></tr>`;
         selfSelection = new Set();
@@ -353,6 +376,8 @@ const RM = (() => {
                 document.getElementById('rmSelfNotes').value = d.resume_draft.notes || '';
                 selfNotesAutomatic = !d.resume_draft.notes;
             } else {
+                const available = new Set(d.rows.map(row => row.path));
+                selfSelection = new Set(Array.from(savedSelection).filter(path => available.has(path)));
                 document.getElementById('rmSelfNotes').value = '';
             }
             const artifactCount = d.rows.filter(row => row.is_data_or_history).length;
@@ -371,7 +396,8 @@ const RM = (() => {
                 setSelfStatus('rmGitCommitStatus',
                     `Commit ${d.resume_draft.short_head} is ready. Continue to sign-off and Finalize.`, 'success');
             } else {
-                setSelfStatus('rmSelfReviewStatus', `Loaded ${d.rows.length} change(s) for review.`, 'success');
+                const restored = selfSelection.size ? ` Restored ${selfSelection.size} previous selection(s) for this browser tab.` : '';
+                setSelfStatus('rmSelfReviewStatus', `Loaded ${d.rows.length} change(s) for review.${restored}`, 'success');
             }
         } catch (e) { setSelfStatus('rmSelfReviewStatus', 'Self-promotion comparison failed - see console.', 'error'); }
     }
@@ -461,6 +487,7 @@ const RM = (() => {
 
     function updateSelfSelectedCount() {
         document.getElementById('rmSelfSelectedCount').textContent = `${selfSelection.size} selected`;
+        saveSelfSelection();
         if (selfNotesAutomatic) regenerateSelfNotes();
         updateSelfCommitState();
     }
@@ -499,6 +526,9 @@ const RM = (() => {
         if (!selfDiff || !selfSelection.size) {
             if (commitBtn) commitBtn.disabled = true;
             if (finalizeBtn) finalizeBtn.disabled = true;
+            setSelfStatus('rmGitCommitStatus', selfDiff
+                ? 'No files selected. In Step 1, check at least one changed file to enable Commit.'
+                : 'Load changes in Step 1, then select the files to commit.');
             return;
         }
         const uncommitted = new Set(selfDiff.uncommitted_paths || []);
@@ -510,6 +540,18 @@ const RM = (() => {
         commitBtn.disabled = selectedUncommitted.length === 0;
         finalizeBtn.disabled = selectedUncommitted.length !== 0;
         finalizeBtn.title = selectedUncommitted.length ? 'Commit the selected files first.' : '';
+        const commitStatus = document.getElementById('rmGitCommitStatus');
+        if (selectedUncommitted.length === 0 &&
+                !commitStatus.classList.contains('rm-commit-success')) {
+            setSelfStatus('rmGitCommitStatus',
+                `No commit needed: all ${selfSelection.size} selected file(s) already match committed Git HEAD. Continue to manual verification and Finalize.`,
+                'success');
+        } else if (selectedUncommitted.length > 0 &&
+                !commitStatus.classList.contains('rm-commit-working') &&
+                !commitStatus.classList.contains('rm-commit-error')) {
+            setSelfStatus('rmGitCommitStatus',
+                `${selectedUncommitted.length} selected file(s) have uncommitted Git content and are ready to commit.`);
+        }
     }
 
     function updateSelfVersion() {
@@ -604,6 +646,7 @@ const RM = (() => {
                     const d = await r.json();
                     if (!r.ok) { setSelfStatus('rmSelfFinalizeStatus', d.error || 'Self promotion failed.', 'error'); return; }
                     setSelfStatus('rmSelfFinalizeStatus', `Self-promoted ${selfEnvironment} to v${d.release.version}. Continue to Push.`, 'success');
+                    clearSavedSelfSelection();
                     document.getElementById('rmSelfSignoff').checked = false;
                     await loadSelfDiff();
                     await loadGitStatus();
@@ -1330,7 +1373,8 @@ const RM = (() => {
                     <td class="rm-notes-cell">${escapeHtml(h.notes || '')}</td>
                     <td>
                         ${h.action === 'release' ? `<button class="rm-link-btn" onclick="RM.pushHistoryRelease('${escapeJs(env)}','${escapeJs(h.version)}','${escapeJs(h.source_prefix || '')}')">Push branch</button>` : ''}
-                        ${h.backup_ref ? `<button class="rm-link-btn" onclick="RM.rollback('${escapeJs(env)}','${escapeJs(h.version)}')">Restore this version</button>` : ''}
+                        ${h.action === 'release' && h.backup_ref ? `<button class="rm-link-btn" onclick="RM.openSelectiveRestore('${escapeJs(env)}','${escapeJs(h.version)}')">Restore files</button>` : ''}
+                        ${h.action === 'release' && h.backup_ref ? `<button class="rm-link-btn" onclick="RM.rollback('${escapeJs(env)}','${escapeJs(h.version)}')">Restore this version</button>` : ''}
                     </td>
                 </tr>
             `).join('');
@@ -1355,6 +1399,154 @@ const RM = (() => {
                     loadHistory();
                 } catch (e) { showMessage('Rollback failed — see console.', 'error'); }
             });
+    }
+
+    let selectiveRestore = { env: '', version: '', files: [], selected: new Set(), lastPath: null };
+
+    async function openSelectiveRestore(env, version) {
+        selectiveRestore = { env, version, files: [], selected: new Set(), lastPath: null };
+        document.getElementById('rmSelectiveRestoreTitle').textContent = `Restore files from ${env} v${version}`;
+        document.getElementById('rmSelectiveRestoreSearch').value = '';
+        document.getElementById('rmSelectiveRestoreStatus').value = 'actionable';
+        document.getElementById('rmSelectiveRestoreDiskAge').value = 'all';
+        document.getElementById('rmSelectiveRestoreSource').innerHTML = '<option value="all">All change sources</option>';
+        document.getElementById('rmSelectiveRestoreFiles').innerHTML = '<div class="rm-empty">Loading snapshot…</div>';
+        document.getElementById('rmSelectiveRestoreModal').classList.remove('hidden');
+        try {
+            const r = await fetch(`/api/release-manager/snapshot-files?target=${encodeURIComponent(env)}&version=${encodeURIComponent(version)}`);
+            const d = await r.json();
+            if (!r.ok) throw new Error(d.error || 'Could not load snapshot files.');
+            selectiveRestore.files = d.files || [];
+            const sources = [...new Set(selectiveRestore.files.map(file => file.change_source).filter(Boolean))].sort();
+            document.getElementById('rmSelectiveRestoreSource').innerHTML = '<option value="all">All change sources</option>'
+                + sources.map(source => `<option value="${escapeHtml(source)}">${escapeHtml(source)}</option>`).join('');
+            renderSelectiveRestore();
+        } catch (e) {
+            document.getElementById('rmSelectiveRestoreFiles').innerHTML = `<div class="rm-empty">${escapeHtml(e.message)}</div>`;
+        }
+    }
+
+    function closeSelectiveRestore() {
+        document.getElementById('rmSelectiveRestoreModal').classList.add('hidden');
+    }
+
+    function visibleSelectiveRestoreFiles() {
+        const query = document.getElementById('rmSelectiveRestoreSearch').value.trim().toLowerCase();
+        const status = document.getElementById('rmSelectiveRestoreStatus').value;
+        const source = document.getElementById('rmSelectiveRestoreSource').value;
+        const diskAge = document.getElementById('rmSelectiveRestoreDiskAge').value;
+        const now = Date.now();
+        return selectiveRestore.files.filter(file => {
+            const searchable = [file.path, file.change_source, file.change_version, file.change_date,
+                file.disk_modified_at, file.disk_change_source, file.disk_change_version].join(' ').toLowerCase();
+            const matchesPath = !query || searchable.includes(query);
+            const matchesStatus = status === 'all'
+                || (status === 'actionable' && file.status !== 'same')
+                || file.status === status;
+            const matchesSource = source === 'all' || file.change_source === source;
+            const diskTime = file.disk_modified_at ? Date.parse(file.disk_modified_at) : NaN;
+            const ageDays = Number.isNaN(diskTime) ? null : (now - diskTime) / 86400000;
+            const matchesDiskAge = diskAge === 'all'
+                || (diskAge === 'older' && ageDays !== null && ageDays > 30)
+                || (diskAge !== 'older' && ageDays !== null && ageDays <= Number(diskAge));
+            return matchesPath && matchesStatus && matchesSource && matchesDiskAge;
+        });
+    }
+
+    function renderSelectiveRestore() {
+        const visible = visibleSelectiveRestoreFiles();
+        document.getElementById('rmSelectiveRestoreFiles').innerHTML = visible.length ? visible.map(file => `
+            <label class="rm-restore-file-row">
+                <input type="checkbox" data-restore-path="${escapeHtml(file.path)}" ${selectiveRestore.selected.has(file.path) ? 'checked' : ''}
+                    onclick="RM.toggleSelectiveRestorePath('${escapeJs(file.path)}', this.checked, event.shiftKey)">
+                <span>${escapeHtml(file.path)}</span>
+                <span class="rm-restore-status-cell">
+                    <span class="rm-restore-file-status ${escapeHtml(file.status)}">${escapeHtml(file.status)}</span>
+                    ${file.status === 'changed' ? `<button type="button" class="rm-link-btn rm-restore-view-btn" onclick="event.preventDefault(); event.stopPropagation(); RM.viewSnapshotFileDiff('${escapeJs(file.path)}')">View changes</button>` : ''}
+                </span>
+                <span class="rm-restore-file-source">${escapeHtml(file.change_source || '—')}</span>
+                <span class="rm-restore-file-version">v${escapeHtml(file.change_version || '—')}<br>${escapeHtml(file.change_date || '')}</span>
+                <span class="rm-restore-disk-date">${escapeHtml(file.disk_modified_at || 'Missing')}</span>
+                <span class="rm-restore-disk-source">${escapeHtml(file.disk_change_source || 'Unknown/manual')}${file.disk_change_version ? `<br>v${escapeHtml(file.disk_change_version)}` : ''}${file.disk_content_match_version ? `<br><em>Content also captured in v${escapeHtml(file.disk_content_match_version)}; not proof it wrote the file</em>` : ''}</span>
+            </label>`).join('') : '<div class="rm-empty">No matching files.</div>';
+        const allVisible = visible.length > 0 && visible.every(file => selectiveRestore.selected.has(file.path));
+        document.getElementById('rmSelectiveRestoreAll').checked = allVisible;
+        document.getElementById('rmSelectiveRestoreCount').textContent = `${selectiveRestore.selected.size} selected`;
+        document.getElementById('rmSelectiveRestoreBtn').disabled = selectiveRestore.selected.size === 0;
+    }
+
+    function filterSelectiveRestore() { renderSelectiveRestore(); }
+    function toggleSelectiveRestorePath(path, checked, shiftKey) {
+        const visible = visibleSelectiveRestoreFiles();
+        if (shiftKey && selectiveRestore.lastPath) {
+            const start = visible.findIndex(file => file.path === selectiveRestore.lastPath);
+            const end = visible.findIndex(file => file.path === path);
+            if (start >= 0 && end >= 0) {
+                visible.slice(Math.min(start, end), Math.max(start, end) + 1).forEach(file => {
+                    if (checked) selectiveRestore.selected.add(file.path); else selectiveRestore.selected.delete(file.path);
+                });
+            }
+        } else if (checked) selectiveRestore.selected.add(path); else selectiveRestore.selected.delete(path);
+        selectiveRestore.lastPath = path;
+        renderSelectiveRestore();
+    }
+    function toggleSelectiveRestoreAll(checked) {
+        visibleSelectiveRestoreFiles().forEach(file => checked ? selectiveRestore.selected.add(file.path) : selectiveRestore.selected.delete(file.path));
+        renderSelectiveRestore();
+    }
+
+    function confirmSelectiveRestore() {
+        const { env, version } = selectiveRestore;
+        const paths = [...selectiveRestore.selected];
+        closeSelectiveRestore();
+        openConfirm('Confirm selective restore', `${paths.length} selected file(s) will be restored on ${env} from v${version}. Existing files are backed up first.`, env, async () => {
+            closeConfirm();
+            showMessage('Restoring selected files…', 'info');
+            try {
+                const r = await fetch('/api/release-manager/restore-selected', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ target: env, version, paths }),
+                });
+                const d = await r.json();
+                if (!r.ok) { showMessage(d.error || 'Selective restore failed.', 'error'); return; }
+                const skipped = (d.skipped_unchanged || []).length;
+                showMessage(`Restored ${d.restored_count} file(s) on ${env}${skipped ? `; skipped ${skipped} unchanged file(s)` : ''}. Restart the environment to load them.`, 'success');
+            } catch (e) { showMessage('Selective restore failed — see console.', 'error'); }
+        });
+    }
+
+    function snapshotDiffLineHtml(row) {
+        return `<div class="rm-diff-line rm-diff-${escapeHtml(row.css)}">${escapeHtml(row.text) || '&nbsp;'}</div>`;
+    }
+
+    async function viewSnapshotFileDiff(path) {
+        const { env, version } = selectiveRestore;
+        document.getElementById('rmDiffModalTitle').textContent = `${path} — disk vs snapshot v${version}`;
+        const pane = document.getElementById('rmContentDiff');
+        pane.innerHTML = '<div class="rm-empty">Loading changes…</div>';
+        document.getElementById('rmDiffModal').classList.remove('hidden');
+        try {
+            const url = `/api/release-manager/snapshot-file-diff?target=${encodeURIComponent(env)}&version=${encodeURIComponent(version)}&path=${encodeURIComponent(path)}`;
+            const r = await fetch(url);
+            const d = await r.json();
+            if (!r.ok || !d.available) {
+                pane.innerHTML = `<div class="rm-empty">${escapeHtml(d.error || d.reason || 'Diff unavailable')}</div>`;
+                return;
+            }
+            pane.innerHTML = `<div class="rm-content-diff-cols">
+                <div class="rm-diff-col">
+                    <div class="rm-diff-col-header"><span>${escapeHtml(env)} disk (current)</span></div>
+                    <div class="rm-diff-col-body" id="rmDiffBodyOld">${d.old_rows.map(snapshotDiffLineHtml).join('')}</div>
+                </div>
+                <div class="rm-diff-col">
+                    <div class="rm-diff-col-header"><span>Snapshot v${escapeHtml(version)} (restore candidate)</span></div>
+                    <div class="rm-diff-col-body" id="rmDiffBodyNew">${d.new_rows.map(snapshotDiffLineHtml).join('')}</div>
+                </div>
+            </div>`;
+            attachDiffScrollSync();
+        } catch (e) {
+            pane.innerHTML = '<div class="rm-empty">Failed to load snapshot comparison.</div>';
+        }
     }
 
     function pushHistoryRelease(target, version, prefix) {
@@ -1541,6 +1733,8 @@ const RM = (() => {
     return {
         showTab, loadDiff, setFilter, setSelfFilter, toggleRow, toggleSelectAll, viewFileDiff, closeFileDiff,
         deploy, cancelDeploy, onVersionTypeChange, onPromotionTargetVersionChange, finalize, restartEnv, regenerateNotes, regenerateSelfNotes, loadHistory, rollback, pushHistoryRelease,
+        openSelectiveRestore, closeSelectiveRestore, filterSelectiveRestore, toggleSelectiveRestorePath, toggleSelectiveRestoreAll, confirmSelectiveRestore,
+        viewSnapshotFileDiff,
         saveEnvPaths, closeConfirm, downloadDiff, downloadDetailedDiff,
         toggleIgnoreCandidate, toggleIgnoreGroup, toggleIgnoreSelectAll, ignoreSelectedLines,
         addIgnorePatternManual, deleteIgnorePattern, excludeDataHistory,

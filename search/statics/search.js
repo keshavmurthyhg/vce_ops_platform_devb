@@ -89,6 +89,10 @@ async function loadFilterOptions() {
 function setSearchTableLoading(loading, message = "Loading Search data", isError = false) {
     const panel = document.getElementById("searchTableLoading");
     if (!panel) return;
+    const container = panel.closest(".search-results-container");
+    const table = document.getElementById("searchResultsTable");
+    if (container) container.classList.toggle("is-loading", loading);
+    if (table) table.setAttribute("aria-busy", String(loading));
     panel.hidden = !loading;
     panel.classList.toggle("is-error", isError);
     const heading = document.getElementById("searchLoadingHeading");
@@ -227,10 +231,7 @@ async function performSearch() {
 
         const data = await response.json();
 
-        if (data.error) {
-            updateProcessingStatus(STATUS_MESSAGES.FAILED, data.error, "failed");
-            return;
-        }
+        if (!response.ok || data.error) throw new Error(data.error || response.statusText);
 
         allSearchResults = data.results || [];
         activeSourceFilter = "";
@@ -506,9 +507,17 @@ function populateSearchTableRows(results) {
         if (item.azure_bug && item.azure_bug !== "nan") {
             azureBugCell = item.azure_bug.split(",").map(s => s.trim()).filter(Boolean)
                 .map(id => {
-                    const url = `https://dev.azure.com/VolvoGroup-DVP/VCEWindchillPLM/_workitems/edit/${id}`;
+                    const project = item.source === "JIRA" ? "ARCHIVE_VCEWindchillPLM" : "VCEWindchillPLM";
+                    const url = `https://dev.azure.com/VolvoGroup-DVP/${project}/_workitems/edit/${id}`;
                     return `<a href="${url}" target="_blank" class="azure-bug-chip">${id}</a>`;
                 }).join(", ");
+        }
+
+        let azureFeatureCell = "";
+        if (item.azure_feature && item.azure_feature !== "nan") {
+            azureFeatureCell = item.azure_feature.split(",").map(s => s.trim()).filter(Boolean)
+                .map(id => `<a href="https://dev.azure.com/VolvoGroup-DVP/ARCHIVE_VCEWindchillPLM/_workitems/edit/${id}" target="_blank" class="azure-bug-chip">${id}</a>`)
+                .join(", ");
         }
 
         // ── Azure User Story (VPA, from Work Notes + Additional Comments)
@@ -519,7 +528,8 @@ function populateSearchTableRows(results) {
                 .map(entry => {
                     const [id, env] = entry.split("|");
                     if (!id) return "";
-                    const url = `https://dev.azure.com/VolvoGroup-DVP/VPA/_workitems/edit/${id}`;
+                    const project = item.source === "JIRA" ? "ARCHIVE_VCEWindchillPLM" : "VPA";
+                    const url = `https://dev.azure.com/VolvoGroup-DVP/${project}/_workitems/edit/${id}`;
                     const envBadge = WcBadges.renderEnvBadge(env);
                     return `<a href="${url}" target="_blank" class="azure-vpa-chip">${id}</a>${envBadge}`;
                 }).join(", ");
@@ -600,6 +610,7 @@ function populateSearchTableRows(results) {
             if (src === "AZURE") return `https://dev.azure.com/VolvoGroup-DVP/VCEWindchillPLM/_workitems/edit/${num}`;
             if (src === "PTC")   return `https://support.ptc.com/appserver/cs/view/case.jsp?n=${num}`;
             if (src === "AOM")   return `https://dev.azure.com/VolvoGroup-DVP/VPA/_workitems/edit/${num}`;
+            if (src === "JIRA")  return item.url || "";
             return "";
         }
         const numberUrl = item.url || buildNumberUrl(item.source, item.number);
@@ -630,6 +641,7 @@ function populateSearchTableRows(results) {
                 <td data-linked-column="vendorticket">${vendorTicketCell}</td>
 
                 <td data-linked-column="azurebug">${azureBugCell}</td>
+                <td data-linked-column="azurefeature">${azureFeatureCell}</td>
 
                 <td data-linked-column="azureuserstory">${azureUserStoryCell}</td>
 
@@ -764,7 +776,7 @@ function updateSummary() {
         const source = String(item && item.source || "").trim().toUpperCase();
         if (Object.prototype.hasOwnProperty.call(counts, source)) counts[source] += 1;
         return counts;
-    }, { AZURE: 0, SNOW: 0, PTC: 0, AOM: 0 });
+    }, { AZURE: 0, SNOW: 0, PTC: 0, AOM: 0, JIRA: 0 });
 
     document.getElementById("resultCount").innerText = visibleResults.length;
     const countLabel = document.getElementById("resultsCountLabel");
@@ -779,6 +791,8 @@ function updateSummary() {
 
     const aomEl = document.getElementById("aomCount");
     if (aomEl) aomEl.innerText = sourceCounts.AOM;
+    const jiraEl = document.getElementById("jiraCount");
+    if (jiraEl) jiraEl.innerText = sourceCounts.JIRA;
 
     document.querySelectorAll(".source-count-filter").forEach(button => {
         const source = button.dataset.source;
@@ -2046,7 +2060,7 @@ function applyColClasses() {
     if (!table) return;
     const colOrder = [
         "slno","number","description",
-        "vendorticket","azurebug","azureuserstory","ptcarticles","incidents",
+        "vendorticket","azurebug","azurefeature","azureuserstory","ptcarticles","incidents",
         "dcnnumbers","partnumbers",
         "priority","status","createdby","createddate","assignedto","resolveddate"
     ];
@@ -2078,6 +2092,7 @@ function applyRowColors() {
         if (src === "AZURE") tr.classList.add("row-azure");
         if (src === "PTC")   tr.classList.add("row-ptc");
         if (src === "AOM")   tr.classList.add("row-aom");
+        if (src === "JIRA")  tr.classList.add("row-jira");
     });
 }
 

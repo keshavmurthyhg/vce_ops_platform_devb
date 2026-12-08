@@ -50,6 +50,17 @@ CODE_EXCLUDE_DIRNAMES = {
 }
 CODE_EXCLUDE_EXTS = {".log", ".pyc", ".pyo", ".tmp", ".db", ".md", ".bak"}
 
+# Environment-owned UI experiments live inside an otherwise shared module.
+# A source environment that does not carry these files must not report them
+# as removals (or delete them from a target) during promotion.
+CODE_EXCLUDE_PATH_PREFIXES = {
+    "command_center/statics/concepts/",
+    "command_center/templates/concepts/",
+}
+CODE_EXCLUDE_PATHS = {
+    "common/home_tiles_local.py",
+}
+
 # Text file extensions eligible for a per-file content diff (text_diff);
 # anything else still gets an added/removed/modified verdict but no inline
 # content view.
@@ -121,6 +132,10 @@ def scan_environment_code(env_root, module_ids=None):
                              exclude_exts=CODE_EXCLUDE_EXTS)
         for rel, meta in scanned.items():
             full_path = f"{module_id}/{rel}"
+            if full_path in CODE_EXCLUDE_PATHS:
+                continue
+            if any(full_path.startswith(prefix) for prefix in CODE_EXCLUDE_PATH_PREFIXES):
+                continue
             if full_path in ADMIN_CONSOLE_EXCLUDE_PATHS:
                 continue
             result[full_path] = _mask_env_specific(full_path, meta, module_root / rel)
@@ -145,9 +160,14 @@ def path_module_id(rel_path):
 def is_promotable_code_path(rel_path):
     """Return whether a normalized relative path belongs to release code scope."""
     path = Path(rel_path)
-    if path.as_posix() in ROOT_FILES:
+    normalized = path.as_posix()
+    if normalized in ROOT_FILES:
         return True
-    if not path.parts or path_module_id(path.as_posix()) not in MODULE_IDS:
+    if normalized in CODE_EXCLUDE_PATHS:
+        return False
+    if any(normalized.startswith(prefix) for prefix in CODE_EXCLUDE_PATH_PREFIXES):
+        return False
+    if not path.parts or path_module_id(normalized) not in MODULE_IDS:
         return False
     if any(part in CODE_EXCLUDE_DIRNAMES for part in path.parts[:-1]):
         return False

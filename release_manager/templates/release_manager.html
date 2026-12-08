@@ -143,7 +143,7 @@
                 <span class="rm-git-branch" id="rmGitCommitPreview">Select changes and a version.</span>
                 <button class="rm-btn rm-btn-primary" id="rmGitCommitBtn" type="button" onclick="RM.commitSelectedChanges()" disabled>Commit selected files</button>
             </div>
-            <div id="rmGitCommitStatus" class="rm-git-status" role="status" aria-live="polite">Waiting for selected files.</div>
+            <div id="rmGitCommitStatus" class="rm-git-status" role="status" aria-live="polite">Load changes in Step 1, then select the files to commit.</div>
         </div>
 
         <div class="rm-wizard-section">
@@ -157,7 +157,7 @@
 
         <div class="rm-wizard-section">
             <h4>5. Push the finalized release branch</h4>
-            <p class="rm-hint">Creates the release branch from committed HEAD and pushes it to origin. Unselected work remains local.</p>
+            <p class="rm-hint">Creates the release branch only after Steps 3 and 4 succeed, then pushes committed HEAD to origin. Unselected work remains local.</p>
             <div id="rmGitStatus" class="rm-git-status">Load Git status to begin.</div>
             <div class="rm-toolbar">
                 <button class="rm-btn" id="rmGitRefreshBtn" type="button" onclick="RM.loadGitStatus()">Refresh Git status</button>
@@ -253,14 +253,18 @@
                 <select id="rmHistoryEnv" onchange="RM.loadHistory()"></select>
             </div>
         </div>
-        <table class="rm-table">
-            <thead>
-                <tr><th>Version</th><th>Date</th><th>By</th><th>Action</th><th>Modules Changed</th><th>Notes</th><th></th></tr>
-            </thead>
-            <tbody id="rmHistoryBody">
-                <tr><td colspan="7" class="rm-empty">Pick an environment.</td></tr>
-            </tbody>
-        </table>
+        <div class="rm-history-card">
+            <div class="rm-history-scroll">
+                <table class="rm-table rm-history-table">
+                    <thead>
+                        <tr><th>Version</th><th>Date</th><th>By</th><th>Action</th><th>Modules Changed</th><th>Notes</th><th></th></tr>
+                    </thead>
+                    <tbody id="rmHistoryBody">
+                        <tr><td colspan="7" class="rm-empty">Pick an environment.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 
     <!-- ── Settings tab ── -->
@@ -312,6 +316,48 @@
 </div>
 
 <!-- Confirm modal (deploy / rollback) -->
+<div class="rm-modal-backdrop hidden" id="rmSelectiveRestoreModal" onclick="RM.closeSelectiveRestore()">
+    <div class="rm-modal rm-modal-wide" onclick="event.stopPropagation()">
+        <div class="rm-modal-header-row">
+            <h3 id="rmSelectiveRestoreTitle">Restore selected files</h3>
+            <button class="rm-modal-x" onclick="RM.closeSelectiveRestore()" title="Close" aria-label="Close">&times;</button>
+        </div>
+        <p class="rm-hint">Only checked files are restored. Current versions of existing files are backed up first.</p>
+        <div class="rm-restore-toolbar">
+            <input type="search" id="rmSelectiveRestoreSearch" class="rm-confirm-input" placeholder="Filter path, source, version or date…" oninput="RM.filterSelectiveRestore()">
+            <div class="rm-restore-filters">
+                <select id="rmSelectiveRestoreStatus" class="rm-select" onchange="RM.filterSelectiveRestore()">
+                    <option value="actionable">Missing + changed</option>
+                    <option value="missing">Missing only</option>
+                    <option value="changed">Changed only</option>
+                    <option value="same">Unchanged only</option>
+                    <option value="all">All files</option>
+                </select>
+                <select id="rmSelectiveRestoreSource" class="rm-select" onchange="RM.filterSelectiveRestore()">
+                    <option value="all">All change sources</option>
+                </select>
+                <select id="rmSelectiveRestoreDiskAge" class="rm-select" onchange="RM.filterSelectiveRestore()">
+                    <option value="all">Any disk date</option>
+                    <option value="1">Last 24 hours</option>
+                    <option value="7">Last 7 days</option>
+                    <option value="30">Last 30 days</option>
+                    <option value="older">Older than 30 days</option>
+                </select>
+                <label class="rm-checkbox-option"><input type="checkbox" id="rmSelectiveRestoreAll" onchange="RM.toggleSelectiveRestoreAll(this.checked)"> Select visible</label>
+            </div>
+        </div>
+        <div class="rm-restore-file-header">
+            <span>Path</span><span>Status</span><span>Content first seen</span><span>First-seen version / date</span><span>Disk modified</span><span>Recorded disk writer</span>
+        </div>
+        <div class="rm-restore-file-list" id="rmSelectiveRestoreFiles"></div>
+        <div class="rm-modal-actions">
+            <span class="rm-hint" id="rmSelectiveRestoreCount">0 selected</span>
+            <button class="rm-btn" onclick="RM.closeSelectiveRestore()">Cancel</button>
+            <button class="rm-btn rm-btn-primary" id="rmSelectiveRestoreBtn" onclick="RM.confirmSelectiveRestore()" disabled>Restore selected</button>
+        </div>
+    </div>
+</div>
+
 <div class="rm-modal-backdrop hidden" id="rmConfirmModal" onclick="RM.closeConfirm()">
     <div class="rm-modal" onclick="event.stopPropagation()">
         <div class="rm-modal-header-row">

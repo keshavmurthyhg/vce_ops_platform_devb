@@ -20,6 +20,19 @@ NOTIFICATIONS = {
 # scheduled.  Their replacements are command_daily_digest and command_summary.
 LEGACY_NOTIFICATIONS = {"daily_digest", "monthly_digest"}
 MANDATORY_NOTIFICATIONS = {"prod_access"}
+ALERT_RULE_LABELS = {
+    "case_status_changes": "PTC / Azure status changes",
+    "incident_sla_breach": "Incident SLA breach",
+    "critical_incidents": "Priority 1 / 2 incidents",
+    "aging_support_emails": "Aging support emails",
+    "ready_jobs": "Ready WVS jobs",
+    "executing_jobs": "Executing / stuck WVS jobs",
+    "worker_failures": "Worker failure percentage",
+    "cadadmin_checkouts": "Cadadmin checkouts",
+    "esi_transactions": "Failed / pending ESI objects",
+    "onr_gap": "ONR update gap",
+    "prod_integration_failures": "PROD integration failures",
+}
 DIGEST_SECTIONS = {
     "incident_register": "Unified Incident Action Register",
     "support_emails": "Support Emails - Action Review",
@@ -277,7 +290,16 @@ def validate_members(members):
                 normalized[key] = legacy_choices.get("monthly_digest", False)
             else:
                 normalized[key] = choices.get(key, False)
-        result.append({"email": email, "notifications": normalized})
+        alert_rules = member.get("alert_rules", {})
+        if not isinstance(alert_rules, dict) or set(alert_rules) - set(ALERT_RULE_LABELS):
+            raise ValueError("Individual alert selections are invalid.")
+        if any(type(value) is not bool for value in alert_rules.values()):
+            raise ValueError("Individual alert selections must be true or false.")
+        result.append({
+            "email": email,
+            "notifications": normalized,
+            "alert_rules": {key: alert_rules.get(key, True) for key in ALERT_RULE_LABELS},
+        })
     return result
 
 
@@ -287,7 +309,8 @@ def load_settings():
         return {"members": validate_members(data["members"]),
                 "alerts": validate_alerts(data.get("alerts", _copy_defaults()))}
     except FileNotFoundError:
-        return {"members": [{"email": DEFAULT_RECIPIENT, "notifications": {key: True for key in NOTIFICATIONS}}],
+        return {"members": [{"email": DEFAULT_RECIPIENT, "notifications": {key: True for key in NOTIFICATIONS},
+                              "alert_rules": {key: True for key in ALERT_RULE_LABELS}}],
                 "alerts": _copy_defaults()}
 
 
@@ -306,10 +329,11 @@ def save_settings(members, alerts=None):
     return data
 
 
-def recipients_for(notification):
+def recipients_for(notification, rule=None):
     settings = load_settings()
     return [member["email"] for member in settings["members"]
-            if member["notifications"].get(notification, False)]
+            if member["notifications"].get(notification, False)
+            and (not rule or member["alert_rules"].get(rule, True))]
 
 
 def alert_settings(notification):

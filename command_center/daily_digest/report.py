@@ -31,6 +31,7 @@ from common.utils.links import (
     AZURE_AUTOMATION_URL,
     AZURE_BUG_URL,
     AZURE_VPA_URL,
+    JIRA_ARCHIVE_URL,
     PTC_AUTOMATION_URL,
     PTC_CASE_URL,
     SNOW_AUTOMATION_URL,
@@ -88,6 +89,27 @@ P1_P2_ACTIVE_STATES = {"new", "in progress", "on hold", "open"}
 CALLER_WORDS = ("caller", "customer", "user", "requester", "client")
 VENDOR_WORDS = ("vendor", "ptc", "supplier", "third party", "3rd party")
 PTC_RE = re.compile(r"\bC?(\d{8})\b", re.IGNORECASE)
+PTC_CASE_MENTION_RE = re.compile(
+    r"\b(?:PTC\s+(?:support\s+)?case|case\s+(?:number|no\.?))\s*"
+    r"(?:#|:|-)?\s*C?(\d{8})\b",
+    re.IGNORECASE,
+)
+JIRA_RE = re.compile(r"\b(VCEPLM-\d+)\b", re.IGNORECASE)
+
+
+def _jira_archive_rows():
+    """Return legacy JIRA keys indexed to their archived Azure work items."""
+    path = PROJECT_ROOT / "data" / "jira_archieve_08Dec2026.csv"
+    try:
+        frame = pd.read_csv(path, dtype=str).fillna("")
+    except Exception:
+        return {}
+    rows = {}
+    for row in frame.to_dict(orient="records"):
+        match = JIRA_RE.search(_text(row.get("Title"), ""))
+        if match:
+            rows[match.group(1).upper()] = row
+    return rows
 _THREAD_PREFIX_RE = re.compile(r"^(?:(?:RE|FW|FWD|SV|AW)\s*:\s*)+", re.IGNORECASE)
 _SUBJECT_STOP_WORDS = {"the", "a", "an", "in", "on", "for", "to", "of", "and", "or", "with", "new"}
 
@@ -673,7 +695,15 @@ def _incident_reference_index(incidents, raw_incidents):
             "azure_user_stories": story_ids,
             "azure_bugs": set(_extract_azure_bugs(_text(detail.get("resolution_notes"), ""))),
             "ptc_articles": set(_ptc_article_ids(combined)),
-            "ptc_cases": set(PTC_RE.findall(vendor)),
+            # The dedicated field remains authoritative, but agents also put
+            # explicit references such as "PTC Case 15871433" in work notes.
+            # Do not run the broad eight-digit parser over all note text: part
+            # numbers such as 54730615 would otherwise become false PTC cases.
+            "ptc_cases": (
+                set(PTC_RE.findall(vendor))
+                | set(PTC_CASE_MENTION_RE.findall(combined))
+            ),
+            "jira_keys": {value.upper() for value in JIRA_RE.findall(combined)},
         }
     return index
 
@@ -770,6 +800,8 @@ def get_tracker_linked_records(source, record_number):
             return record_number in linked.get("azure_bugs", set())
         if source == "AOM":
             return record_number in linked.get("azure_user_stories", set())
+        if source == "JIRA":
+            return record_number.upper() in linked.get("jira_keys", set())
         if source == "AZURE_SUPPORT":
             return (
                 record_number in linked.get("azure_bugs", set())
@@ -781,7 +813,7 @@ def get_tracker_linked_records(source, record_number):
         related_incidents = [record_number] if record_number in reference_index else []
     else:
         related_incidents = [number for number, linked in reference_index.items() if matches(linked)]
-    ptc_numbers, bug_numbers, story_numbers, article_numbers = set(), set(), set(), set()
+    ptc_numbers, bug_numbers, story_numbers, article_numbers, jira_keys = set(), set(), set(), set(), set()
     if not related_incidents:
         if support_context and source == "PTC" and record_number:
             # A support thread may reference a standalone PTC case with no INC.
@@ -799,6 +831,7 @@ def get_tracker_linked_records(source, record_number):
         bug_numbers.update(references.get("azure_bugs", set()))
         story_numbers.update(references.get("azure_user_stories", set()))
         article_numbers.update(references.get("ptc_articles", set()))
+        jira_keys.update(references.get("jira_keys", set()))
         detail = raw_incidents.get(incident_number, {})
         combined_notes = "\n".join(
             _text(detail.get(field), "")
@@ -824,6 +857,8 @@ def get_tracker_linked_records(source, record_number):
         bug_numbers.discard(record_number)
     elif source == "AOM" and not support_context:
         story_numbers.discard(record_number)
+    elif source == "JIRA" and not support_context:
+        jira_keys.discard(record_number.upper())
 
     try:
         incidents = load_incident_tracker() if source != "SNOW" or support_context else []
@@ -855,14 +890,21 @@ def get_tracker_linked_records(source, record_number):
             article_numbers.update(_ptc_article_ids(" ".join((
                 _text(row.get("subject"), ""), _text(row.get("resolution"), "")
             ))))
+    jira_lookup_keys = set(jira_keys)
+    if source == "JIRA" and record_number:
+        jira_lookup_keys.add(record_number.upper())
+    jira_by_key = _jira_archive_rows() if jira_lookup_keys else {}
+    source_jira_row = jira_by_key.get(record_number.upper(), {}) if source == "JIRA" else {}
+    source_archive_id = _text(source_jira_row.get("ID"), "")
+
     try:
-        if bug_numbers:
+        if bug_numbers or source_archive_id:
             bug_frame = pd.read_csv(AZURE_CSV_PATH, dtype=str).fillna("")
             bug_rows = bug_frame.to_dict(orient="records")
         else:
             bug_rows = []
     except Exception:
-        bug_rows = load_azure_tracker() if bug_numbers else []
+        bug_rows = load_azure_tracker() if bug_numbers or source_archive_id else []
     bugs_by_number = {_text(row.get("Number"), ""): row for row in bug_rows}
     if bug_rows and "ID" in bug_rows[0]:
         bugs_by_number = {_text(row.get("ID"), ""): row for row in bug_rows}
@@ -877,6 +919,19 @@ def get_tracker_linked_records(source, record_number):
     stories_by_number = {
         _text(row.get("Number") or row.get("ID"), ""): row for row in story_rows
     }
+    # PTC articles can be documented on the linked Azure work item instead of
+    # in the incident itself.  Inherit those references for the cross-link
+    # preview, including an archived Azure item backing a legacy JIRA record.
+    azure_reference_rows = [
+        row for number, row in bugs_by_number.items()
+        if number in bug_numbers or (source_archive_id and number == source_archive_id)
+    ]
+    if source_jira_row:
+        azure_reference_rows.append(source_jira_row)
+    for row in azure_reference_rows:
+        article_numbers.update(_ptc_article_ids(" ".join(
+            _text(value, "") for value in row.values()
+        )))
 
     linked = []
     if source != "SNOW" or support_context:
@@ -927,6 +982,16 @@ def get_tracker_linked_records(source, record_number):
             "status": "Reference", "owner": "",
             "subject": "PTC support article",
             "url": f"https://www.ptc.com/en/support/article/{article}",
+        })
+    for key in sorted(jira_keys):
+        row = jira_by_key.get(key, {})
+        archive_id = _text(row.get("ID"), "")
+        linked.append({
+            "type": "JIRA", "number": key, "environment": "",
+            "status": _text(row.get("State"), "Archived"),
+            "owner": _display_name(row.get("Assigned To")),
+            "subject": _text(row.get("Title"), "Legacy JIRA record"),
+            "url": JIRA_ARCHIVE_URL.format(value=archive_id) if archive_id else "",
         })
     return linked
 

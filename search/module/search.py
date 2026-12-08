@@ -15,9 +15,24 @@ GLOBAL_IDENTIFIER_COLUMNS = (
     "Number",
     "Vendor Ticket",
     "Azure Bug",
+    "Azure Feature",
     "Azure User Story",
     "PTC Articles",
     "Incidents",
+    "Azure Archive ID",
+)
+
+# The archived JIRA export is a one-time catalogue rather than a live tracker.
+# Make all of its useful metadata discoverable from the single keyword box,
+# regardless of which optional Search In text fields are selected.
+JIRA_KEYWORD_COLUMNS = (
+    "Number",
+    "Azure Archive ID",
+    "Description",
+    "Full Description",
+    "Assigned To",
+    "Status",
+    "Priority",
 )
 
 
@@ -78,5 +93,17 @@ def apply_search(df, keyword, search_in=None):
             .str.casefold()
             .str.contains(keyword, regex=False, na=False)
         )
+
+    if "Source" in df.columns:
+        jira_rows = df["Source"].fillna("").astype(str).str.upper().eq("JIRA")
+        for col in JIRA_KEYWORD_COLUMNS:
+            if col not in df.columns or col in columns_to_search:
+                continue
+            mask = mask | (
+                jira_rows
+                & df[col].fillna("").astype(str).str.casefold().str.contains(
+                    keyword, regex=False, na=False
+                )
+            )
 
     return df[mask]

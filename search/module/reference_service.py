@@ -330,6 +330,7 @@ def extract_references(data: dict) -> list:
     Deduplicated by (type, id).
     """
     note_fields = [
+        _safe(data.get("description",        data.get("Description",         ""))),
         _safe(data.get("work_notes",         data.get("Work notes",         ""))),
         _safe(data.get("additional_comments", data.get("Additional comments",""))),
         _safe(data.get("resolution_notes",    data.get("Resolution notes",  ""))),

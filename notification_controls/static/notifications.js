@@ -6,6 +6,15 @@
   const cards = document.getElementById('alert-cards');
   const alertSave = document.getElementById('alerts-save');
   const alertTitle = document.getElementById('alert-settings-title');
+  const masterEnabled = document.getElementById('alerts-master-enabled');
+  const masterState = document.getElementById('alerts-master-state');
+  const alertRunMinute = document.getElementById('alerts-run-minute');
+  const memberModal = document.getElementById('member-alert-modal');
+  const memberModalTitle = document.getElementById('member-alert-modal-title');
+  const memberAlertOptions = document.getElementById('member-alert-options');
+  const recoveryEnabled = document.getElementById('alert-recovery-enabled');
+  const recoveryMinute = document.getElementById('alert-recovery-minute');
+  const recoveryWindow = document.getElementById('alert-recovery-window');
   const tabs = [...document.querySelectorAll('.nc-tab')];
   const alertPanel = document.querySelector('[data-panel="alerts"]');
   const recipientPanel = document.querySelector('[data-panel="recipients"]');
@@ -31,11 +40,28 @@
     esi_transactions:'New failed / pending ESI objects', onr_gap:'ONR long update gap',
     prod_integration_failures:'New PROD integration failures (OPS + WM)'
   };
+  const notificationTriggerHelp = {
+    prod_access: 'Sends the current PROD Ops Platform access link to every selected recipient.',
+    command_summary: 'Builds and sends the monthly Command Center report card, including the configured charts and workbook.',
+    command_daily_digest: 'Refreshes stale OPS and Windchill sources, then sends the Enhanced Daily Digest and workbook.',
+    command_alert: 'Checks enabled Command Center rules: PTC/Azure status changes, incident SLA breaches, Priority 1/2 incidents, and aging support emails. Email is sent only when a rule produces an alert.',
+    windchill_alert: 'Checks enabled Windchill rules: Ready and executing WVS jobs, worker failure rate, Cadadmin checkouts, ESI failures/pending objects, and ONR update gaps. Email is sent only when a rule produces an alert.',
+    support_alert: 'Checks the aging-support-email rule using the latest scoped data. Email is sent only when matching aged messages are found.',
+    failure_alert: 'Checks for new PROD integration failures from OPS and WM. Email is sent only when a new matching failure is found.'
+  };
   const centralTracker = tab => tab === 'command' ? 'command_center' : tab;
   let activeTab = sessionStorage.getItem('notificationControlsTab') || 'command';
-  let members = [], types = {}, alerts = {}, healthSettings = {}, dirty = false, alertsDirty = false, healthDirty = false, busy = false;
+  let members = [], types = {}, alertRuleLabels = {}, alerts = {}, alertSchedule = {}, recoverySchedule = {}, healthSettings = {}, dirty = false, alertsDirty = false, healthDirty = false, busy = false;
+  let editingMemberIndex = -1;
   let criticalRules = {};
   let noteClearTimer = null;
+  function renderMasterSwitch() {
+    const enabled = alertSchedule.enabled !== false;
+    masterEnabled.checked = enabled;
+    masterState.textContent = enabled ? 'All alerts enabled' : 'All alerts paused';
+    alertRunMinute.value = alertSchedule.minute_after_hour ?? 15;
+    masterEnabled.closest('.alert-master-toggle').classList.toggle('paused', !enabled);
+  }
   const note = (text, error = false, success = false, clearAfter = 0) => {
     if (noteClearTimer) { clearTimeout(noteClearTimer); noteClearTimer = null; }
     msg.textContent = text;
@@ -69,8 +95,10 @@
         const key = typeEntries[i - 1][0];
         const button = document.createElement('button');
         button.type = 'button'; button.className = 'notification-trigger';
-        button.title = `Send ${label} now`; button.setAttribute('aria-label', button.title);
-        button.innerHTML = '<svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4Z"/></svg>';
+        const help = notificationTriggerHelp[key] || `Runs ${label} now for every selected recipient.`;
+        button.dataset.tooltip = help;
+        button.setAttribute('aria-label', `Run ${label} now. ${help}`);
+        button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4Z"/></svg><span>Run</span>';
         button.onclick = () => trigger(key, label);
         const span = document.createElement('span'); span.textContent = label;
         const selectAll = document.createElement('input'); selectAll.type = 'checkbox'; selectAll.className = 'matrix-select-all';
@@ -109,12 +137,17 @@
         cb.onchange = () => { member.notifications[key] = cb.checked; markChanged(); };
         tr.insertCell().append(cb);
       });
+      const edit = document.createElement('button');
+      edit.type = 'button'; edit.className = 'notification-edit';
+      edit.title = `Edit individual alerts for ${member.email}`; edit.setAttribute('aria-label', edit.title);
+      edit.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4.5-1 10-10-3.5-3.5-10 10L4 20Z"/><path d="m13.5 7 3.5 3.5"/></svg>';
+      edit.onclick = () => openMemberAlertModal(index);
       const remove = document.createElement('button');
       remove.type = 'button'; remove.className = 'btn-danger notification-delete';
       remove.title = `Delete ${member.email}`; remove.setAttribute('aria-label', remove.title);
       remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></svg>';
       remove.onclick = () => { members.splice(index, 1); dirty = true; render(); note('Unsaved changes.'); };
-      tr.insertCell().append(remove);
+      const actions = tr.insertCell(); actions.className = 'notification-actions'; actions.append(edit, remove);
     });
   }
   function renderAlerts() {
@@ -125,6 +158,7 @@
       const top = document.createElement('div'); top.className = 'alert-card-top';
       const title = document.createElement('div'); title.innerHTML = '<span class="alert-module">Central alert engine</span><h3></h3><p>Runs after hourly automation · freshness gap 60 minutes</p>';
       title.querySelector('h3').textContent = criticalLabels[key] || key;
+      title.querySelector('p').textContent = `Evaluates the latest saved tracker result at minute ${alertSchedule.minute_after_hour ?? 15} after each hour; does not rerun automation`;
       const headerActions = document.createElement('div'); headerActions.className = 'alert-header-actions';
       const preview = document.createElement('button'); preview.type = 'button'; preview.className = 'btn-secondary alert-preview'; preview.textContent = 'Preview';
       preview.onclick = () => previewCentralAlerts(centralTracker(activeTab));
@@ -132,9 +166,9 @@
       run.onclick = () => triggerCentralAlerts(centralTracker(activeTab), key);
       const toggle = document.createElement('label'); toggle.className = 'alert-toggle';
       const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = rule.enabled;
-      const state = document.createElement('span'); state.textContent = rule.enabled ? 'Active' : 'Skip';
-      checkbox.onchange = () => { rule.enabled = checkbox.checked; state.textContent = checkbox.checked ? 'Active' : 'Skip'; alertsDirty = true; note('Unsaved alert changes.'); };
-      toggle.append(checkbox, state); headerActions.append(preview, run, toggle); top.append(title, headerActions); article.append(top);
+      const state = document.createElement('span'); state.textContent = rule.enabled ? 'Enabled' : 'Disabled';
+      checkbox.onchange = () => { rule.enabled = checkbox.checked; state.textContent = checkbox.checked ? 'Enabled' : 'Disabled'; alertsDirty = true; note('Unsaved alert changes.'); };
+      toggle.append(checkbox, state); headerActions.append(run, preview, toggle); top.append(title, headerActions); article.append(top);
       const controls = document.createElement('div'); controls.className = 'alert-controls';
       Object.entries(rule).filter(([name]) => name !== 'enabled').forEach(([name, value]) => {
         const label = document.createElement('label'); label.textContent = name.replaceAll('_', ' ');
@@ -371,12 +405,14 @@
   document.getElementById('delivery-refresh').onclick = loadDeliveries;
   async function load() {
     try {
-      const [r, cr, hr] = await Promise.all([fetch('/api/notification-controls/settings', {cache: 'no-store'}), fetch('/api/notification-controls/critical-rules', {cache: 'no-store'}), fetch('/api/notification-controls/automation-health-email', {cache: 'no-store'})]);
-      const d = await r.json(), cd = await cr.json(), hd = await hr.json();
+      const [r, cr, sr, rr, hr] = await Promise.all([fetch('/api/notification-controls/settings', {cache: 'no-store'}), fetch('/api/notification-controls/critical-rules', {cache: 'no-store'}), fetch('/api/notification-controls/alert-master', {cache: 'no-store'}), fetch('/api/notification-controls/automation-triggers', {cache: 'no-store'}), fetch('/api/notification-controls/automation-health-email', {cache: 'no-store'})]);
+      const d = await r.json(), cd = await cr.json(), sd = await sr.json(), rd = await rr.json(), hd = await hr.json();
       if (!r.ok || !d.ok) throw Error(d.error || 'Load failed.');
       if (!cr.ok || !cd.ok) throw Error(cd.error || 'Critical alert rules could not be loaded.');
+      if (!sr.ok || !sd.ok) throw Error(sd.error || 'Alert master control could not be loaded.');
+      if (!rr.ok || !rd.ok) throw Error(rd.error || 'Stale-data recovery control could not be loaded.');
       if (!hr.ok || !hd.ok) throw Error(hd.error || 'Automation health controls could not be loaded.');
-      members = d.members; types = d.notifications; alerts = d.alerts; criticalRules = cd.rules; healthSettings = hd.settings; dirty = false; alertsDirty = false; healthDirty = false; renderHealth(); selectTab(activeTab); render();
+      members = d.members; types = d.notifications; alertRuleLabels = d.alert_rule_labels || {}; alerts = d.alerts; criticalRules = cd.rules; alertSchedule = {...sd.settings, freshness_minutes: sd.settings.freshness_minutes ?? 60}; recoverySchedule = rd.schedule; healthSettings = hd.settings; dirty = false; alertsDirty = false; healthDirty = false; recoveryEnabled.checked = recoverySchedule.enabled; recoveryMinute.value = recoverySchedule.minute_after_hour; recoveryWindow.value = recoverySchedule.freshness_minutes; renderMasterSwitch(); renderHealth(); selectTab(activeTab); render();
       note('');
     } catch (e) { note(e.message, true); }
   }
@@ -442,7 +478,7 @@
   document.getElementById('notification-add-form').onsubmit = e => {
     e.preventDefault(); const email = input.value.trim().toLowerCase();
     if (members.some(m => m.email === email)) return note('This member is already listed.', true);
-    members.push({email, notifications: Object.fromEntries(Object.keys(types).map(k => [k, k === 'prod_access']))});
+    members.push({email, notifications: Object.fromEntries(Object.keys(types).map(k => [k, k === 'prod_access'])), alert_rules:Object.fromEntries(Object.keys(alertRuleLabels).map(k => [k, true]))});
     input.value = ''; dirty = true; render(); note('Member added. Select notifications and save.');
   };
   save.onclick = async () => {
@@ -453,10 +489,53 @@
       const criticalResponse = await fetch('/api/notification-controls/critical-rules', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({rules:criticalRules})});
       const criticalData = await criticalResponse.json();
       if (!criticalResponse.ok || !criticalData.ok) throw Error(criticalData.error || 'Critical alert rules could not be saved.');
+      const scheduleResponse = await fetch('/api/notification-controls/alert-master', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(alertSchedule)});
+      const scheduleData = await scheduleResponse.json();
+      if (!scheduleResponse.ok || !scheduleData.ok) throw Error(scheduleData.error || 'Alert master control could not be saved.');
+      alertSchedule = scheduleData.settings;
       members = d.members; alerts = d.alerts; dirty = false; alertsDirty = false; renderAlerts(); render(); note('Saved.');
     } catch (e) { note(e.message, true); }
   };
   alertSave.onclick = () => save.click();
+  function openMemberAlertModal(index) {
+    editingMemberIndex = index;
+    const member = members[index];
+    member.alert_rules ||= Object.fromEntries(Object.keys(alertRuleLabels).map(key => [key, true]));
+    memberModalTitle.textContent = member.email;
+    memberAlertOptions.replaceChildren(...Object.entries(alertRuleLabels).map(([key, label]) => {
+      const option = document.createElement('label');
+      const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.dataset.rule = key; checkbox.checked = member.alert_rules[key] !== false;
+      const text = document.createElement('span'); text.textContent = label; option.append(checkbox, text); return option;
+    }));
+    memberModal.showModal();
+  }
+  memberModal.addEventListener('close', () => {
+    if (memberModal.returnValue !== 'save' || editingMemberIndex < 0) return;
+    const member = members[editingMemberIndex];
+    member.alert_rules = Object.fromEntries([...memberAlertOptions.querySelectorAll('input[data-rule]')].map(control => [control.dataset.rule, control.checked]));
+    dirty = true; note('Unsaved member alert changes.');
+  });
+  masterEnabled.onchange = () => {
+    alertSchedule.enabled = masterEnabled.checked;
+    alertsDirty = true;
+    renderMasterSwitch();
+    note(masterEnabled.checked ? 'Unsaved change: all alerts will be enabled.' : 'Unsaved change: all alerts will be paused.');
+  };
+  alertRunMinute.onchange = () => { alertSchedule.minute_after_hour = Number(alertRunMinute.value); alertsDirty = true; renderAlerts(); note('Unsaved alert timer changes.'); };
+  document.getElementById('alert-recovery-save').onclick = async () => {
+    recoverySchedule = {
+      enabled: recoveryEnabled.checked,
+      minute_after_hour: Number(recoveryMinute.value),
+      freshness_minutes: Number(recoveryWindow.value)
+    };
+    try {
+      const response = await fetch('/api/notification-controls/automation-triggers', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(recoverySchedule)});
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw Error(data.error || 'Recovery settings could not be saved.');
+      recoverySchedule = data.schedule;
+      note('Optional stale-data recovery saved.', false, true, 10000);
+    } catch (error) { note(error.message, true); }
+  };
   function renderHealth() {
     const enabled = document.getElementById('health-enabled');
     const state = document.getElementById('health-enabled-state');

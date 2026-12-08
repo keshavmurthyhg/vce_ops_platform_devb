@@ -54,30 +54,6 @@
     .am-input { padding: 4px 6px; border: 1px solid var(--ds-border-medium); border-radius: 4px; background: var(--ds-bg-surface); color: var(--ds-text-primary); font-size: 11px; }
     .am-priority-actions { display: inline-flex; gap: 4px; }
     .am-order-btn { min-width: 28px; padding: 3px 7px; line-height: 1.2; }
-    .am-freshness-card {
-        display:grid; grid-template-columns:minmax(260px,1.5fr) repeat(3,minmax(135px,.65fr)) auto;
-        align-items:center; gap:12px; margin:0 0 14px; padding:11px 12px;
-        border:1px solid var(--ds-warning-border, #e8a317); border-left:4px solid #d97706;
-        border-radius:7px; background:var(--ds-warning-bg, #fff8e7); color:var(--ds-text-primary);
-    }
-    .am-freshness-summary strong { display:block; color:var(--ds-text-heading); font-size:12px; }
-    .am-freshness-summary span { display:block; margin-top:3px; color:var(--ds-text-muted); font-size:10.5px; line-height:1.35; }
-    .am-freshness-control { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:4px 7px; color:var(--ds-text-primary); font-size:11px; font-weight:600; }
-    .am-freshness-control input[type="checkbox"] { width:16px; height:16px; }
-    .am-freshness-control input[type="number"] { grid-row:1 / span 2; width:65px; height:30px; box-sizing:border-box; padding:4px 6px; border:1px solid var(--ds-border-medium); border-radius:4px; background:var(--ds-bg-surface); color:var(--ds-text-primary); }
-    .am-freshness-control small { grid-column:2; color:var(--ds-text-muted); font-size:9.5px; font-weight:400; }
-    .am-freshness-save { white-space:nowrap; }
-    [data-theme="dark"] .am-freshness-card { background:#2b2419; border-color:#806938; border-left-color:#f59e0b; }
-    [data-theme="snow"] .am-freshness-card {
-        background:#fff8e7; border-color:#d5b36f; border-left-color:#d97706; color:#3d2d19;
-    }
-    [data-theme="snow"] .am-freshness-summary strong,
-    [data-theme="snow"] .am-freshness-control span { color:#3d2d19 !important; }
-    [data-theme="snow"] .am-freshness-summary span,
-    [data-theme="snow"] .am-freshness-control small { color:#735f45 !important; }
-    [data-theme="snow"] .am-freshness-control input[type="number"] {
-        background:#fff !important; border-color:#997b4d !important; color:#20252b !important;
-    }
     .cred-grid { display: grid; flex: 1 1 auto; align-content: start; gap: 10px; min-height: 0; overflow: auto; padding-right: 4px; }
     .cred-header { display: flex; flex: 0 0 auto; align-items: center; gap: 12px; margin-bottom: 12px; }
     .cred-header h2 { margin: 0; }
@@ -124,7 +100,6 @@
     .timing-unit { color: var(--ds-text-muted); font-size: 10.5px; }
     .timing-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; margin-top: 14px; }
     @media (max-width: 800px) {
-        .am-freshness-card { grid-template-columns:1fr; }
         .timing-tabs { overflow-x: auto; }
         .timing-tab { min-width: max-content; }
         .timing-panel { grid-template-columns: 1fr; }
@@ -151,16 +126,6 @@
             stops that step of the server-side background schedule; it does not affect other trackers or the
             "Run Now" button's ability to force a one-off run.
         </p>
-        <div class="am-freshness-card" id="amFreshnessCard">
-            <div class="am-freshness-summary">
-                <strong>Hourly alert freshness check</strong>
-                <span>Secondary trigger for stale data. It now obeys every module master switch, tracker Scheduler switch, pause, interval, and configured start time below.</span>
-            </div>
-            <label class="am-freshness-control"><input id="amFreshnessEnabled" type="checkbox"><span>Enabled</span><small>Off prevents this secondary trigger</small></label>
-            <label class="am-freshness-control"><input id="amFreshnessMinute" type="number" min="0" max="59"><span>Minute after hour</span><small>Only trackers due at this minute can run</small></label>
-            <label class="am-freshness-control"><input id="amFreshnessWindow" type="number" min="1" max="1440"><span>Freshness minutes</span><small>Recent results are reused</small></label>
-            <button class="admin-btn am-freshness-save" type="button" onclick="saveFreshnessTrigger()">Save freshness trigger</button>
-        </div>
         <div class="am-controls">
             <div class="am-module-tabs" id="amModuleTabs" role="tablist" aria-label="Automation module"></div>
             <span class="admin-status-msg" id="amStatus"></span>
@@ -248,30 +213,6 @@ function istFromEu(eu) {
 const automationModuleLabels = {ops: "Ops", dcn: "DCN", wm: "WM"};
 let activeAutomationModule = sessionStorage.getItem("adminAutomationModule") || "ops";
 
-async function loadFreshnessTrigger() {
-    if (!document.getElementById("amFreshnessCard")) return;
-    try {
-        const data = await api("/api/notification-controls/automation-triggers");
-        document.getElementById("amFreshnessEnabled").checked = data.schedule.enabled;
-        document.getElementById("amFreshnessMinute").value = data.schedule.minute_after_hour;
-        document.getElementById("amFreshnessWindow").value = data.schedule.freshness_minutes;
-    } catch (e) {
-        document.getElementById("amStatus").textContent = "Freshness trigger failed to load: " + e.message;
-    }
-}
-
-async function saveFreshnessTrigger() {
-    const payload = {
-        enabled: document.getElementById("amFreshnessEnabled").checked,
-        minute_after_hour: Number(document.getElementById("amFreshnessMinute").value),
-        freshness_minutes: Number(document.getElementById("amFreshnessWindow").value)
-    };
-    try {
-        await api("/api/notification-controls/automation-triggers", {method:"POST", body:JSON.stringify(payload)});
-        document.getElementById("amStatus").textContent = "Freshness trigger saved. Module and tracker schedules remain authoritative.";
-        setTimeout(() => document.getElementById("amStatus").textContent = "", 5000);
-    } catch (e) { alert(e.message); }
-}
 
 async function loadAutomations() {
     const body = document.getElementById("amBody");
@@ -650,7 +591,6 @@ function resetTrackerTimings() {
 }
 
 loadAutomations();
-loadFreshnessTrigger();
 loadCredentials();
 loadTrackerTimings();
 </script>

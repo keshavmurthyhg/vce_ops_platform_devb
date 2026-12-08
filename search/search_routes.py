@@ -390,6 +390,9 @@ def search_issues():
             elif source == "AOM":
                 url = get_url("azure_vpa", number)
 
+            elif source == "JIRA":
+                url = get_url("jira", row.get("Azure Archive ID", ""))
+
             else:
                 url = ""
 
@@ -401,6 +404,7 @@ def search_issues():
                 ),
                 "vendor_ticket":    str(row.get("Vendor Ticket",    "") or ""),
                 "azure_bug":        str(row.get("Azure Bug",        "") or ""),
+                "azure_feature":    str(row.get("Azure Feature",    "") or ""),
                 "azure_user_story": str(row.get("Azure User Story", "") or ""),
                 "ptc_articles":     str(row.get("PTC Articles",     "") or ""),
                 "incidents":        str(row.get("Incidents",        "") or ""),
@@ -492,6 +496,8 @@ def search_preview():
             url = get_url("azure bug", number)
         elif source == "AOM":
             url = get_url("azure_vpa", number)
+        elif source == "JIRA":
+            url = get_url("jira", row.get("Azure Archive ID", ""))
         else:
             url = ""
 

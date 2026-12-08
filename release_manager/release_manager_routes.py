@@ -561,3 +561,51 @@ def api_rollback():
     except (service.EnvironmentNotConfigured, service.LockHeld, ValueError) as exc:
         return jsonify({"error": str(exc)}), 400
     return jsonify({"success": True, **result})
+
+
+@release_manager_bp.route("/api/release-manager/snapshot-files")
+def api_snapshot_files():
+    if not is_admin():
+        return _forbidden()
+    target_env = request.args.get("target")
+    version = request.args.get("version")
+    if not target_env or not version:
+        return jsonify({"error": "target and version are required"}), 400
+    try:
+        files = service.snapshot_files(target_env, version)
+    except (service.EnvironmentNotConfigured, ValueError) as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify({"success": True, "files": files})
+
+
+@release_manager_bp.route("/api/release-manager/snapshot-file-diff")
+def api_snapshot_file_diff():
+    if not is_admin():
+        return _forbidden()
+    target_env = request.args.get("target")
+    version = request.args.get("version")
+    rel_path = request.args.get("path")
+    if not target_env or not version or not rel_path:
+        return jsonify({"error": "target, version and path are required"}), 400
+    try:
+        result = service.snapshot_file_diff(target_env, version, rel_path)
+    except (service.EnvironmentNotConfigured, ValueError) as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify(result)
+
+
+@release_manager_bp.route("/api/release-manager/restore-selected", methods=["POST"])
+def api_restore_selected():
+    if not is_admin():
+        return _forbidden()
+    payload = request.get_json(silent=True) or {}
+    target_env = payload.get("target")
+    version = payload.get("version")
+    paths = payload.get("paths")
+    if not target_env or not version or not isinstance(paths, list) or not paths:
+        return jsonify({"error": "target, version and at least one path are required"}), 400
+    try:
+        result = service.restore_selected(target_env, version, paths, _actor())
+    except (service.EnvironmentNotConfigured, service.LockHeld, ValueError) as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify({"success": True, **result})

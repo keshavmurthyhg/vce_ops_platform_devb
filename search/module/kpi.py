@@ -97,7 +97,11 @@ def extract_azure_ids(text):
 # CALCULATE KPI
 # -----------------------------------------------
 def calculate_kpi(df):
-    scoped = team_scoped_kpi_rows(df) if not df.empty else df
+    live_df = (
+        df[df["Source"].astype(str).str.upper() != "JIRA"]
+        if not df.empty and "Source" in df else df
+    )
+    scoped = team_scoped_kpi_rows(live_df) if not live_df.empty else live_df
     result = _counts(scoped)
     result["sources"] = {
         source.lower(): _counts(scoped[scoped["Source"].astype(str).str.upper() == source])

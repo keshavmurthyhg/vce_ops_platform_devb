@@ -46,7 +46,7 @@ _CN_KEYWORDS = (
 _DCN_RE = re.compile(r"\b(\d{4,7})\s*WC\b", re.IGNORECASE)
 
 _PART_EXT_RE = re.compile(
-    r"\b(\d{4,9})(?:_[A-Za-z0-9]+)*\.(PRT|ASM|DRW|CATPART|CATPRODUCT|CATDRAWING)\b",
+    r"\b(\d{4,9})(?:_[A-Za-z0-9]+)*\.(PRT|ASM|DRW|PVZ|CATPART|CATPRODUCT|CATDRAWING)\b",
     re.IGNORECASE,
 )
 

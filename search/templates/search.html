@@ -4,7 +4,7 @@
 
 {% block page_css %}
 <link rel="stylesheet" href="{{ url_for('command_center.static', filename='command_center.css') }}">
-<link rel="stylesheet" href="{{ url_for('search.static', filename='search.css', v='20261207-theme-counts3') }}">
+<link rel="stylesheet" href="{{ url_for('search.static', filename='search.css', v='20261208-atomic-loader') }}">
 {% endblock %}
 
 {% block rail_icons %}
@@ -38,6 +38,7 @@
         <label style="font-size:12px;cursor:pointer"><input type="checkbox" class="source-item" value="SNOW" checked> SNOW</label>
         <label style="font-size:12px;cursor:pointer"><input type="checkbox" class="source-item" value="PTC" checked> PTC</label>
         <label style="font-size:12px;cursor:pointer"><input type="checkbox" class="source-item" value="AOM" checked> AOM</label>
+        <label style="font-size:12px;cursor:pointer"><input type="checkbox" class="source-item" value="JIRA" checked> JIRA</label>
     </div>
     <div class="panel-heading" style="margin-top:10px">Search In</div>
     <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px">
@@ -155,6 +156,7 @@
     <div style="display:flex;flex-direction:column;gap:5px;font-size:12px">
         <label style="cursor:pointer"><input type="checkbox" id="col-toggle-vendorticket" checked onchange="toggleColumn('vendorticket',this.checked)"> Vendor Ticket</label>
         <label style="cursor:pointer"><input type="checkbox" id="col-toggle-azurebug" checked onchange="toggleColumn('azurebug',this.checked)"> Azure Bug</label>
+        <label style="cursor:pointer"><input type="checkbox" id="col-toggle-azurefeature" checked onchange="toggleColumn('azurefeature',this.checked)"> Azure Feature</label>
         <label style="cursor:pointer"><input type="checkbox" id="col-toggle-azureuserstory" checked onchange="toggleColumn('azureuserstory',this.checked)"> Azure User Story</label>
         <label style="cursor:pointer"><input type="checkbox" id="col-toggle-ptcarticles" checked onchange="toggleColumn('ptcarticles',this.checked)"> PTC Articles</label>
         <label style="cursor:pointer"><input type="checkbox" id="col-toggle-incidents" checked onchange="toggleColumn('incidents',this.checked)"> Incidents</label>
@@ -218,6 +220,8 @@
             <button type="button" class="source-count-filter" data-source="PTC" aria-pressed="false">PTC: <span id="ptcCount">0</span></button>
             <span class="source-count-separator" aria-hidden="true">|</span>
             <button type="button" class="source-count-filter" data-source="AOM" aria-pressed="false">AOM: <span id="aomCount">0</span></button>
+            <span class="source-count-separator" aria-hidden="true">|</span>
+            <button type="button" class="source-count-filter" data-source="JIRA" aria-pressed="false">JIRA: <span id="jiraCount">0</span></button>
         </div>
     </div>
     <div class="table-controls-bar">
@@ -233,17 +237,17 @@
         </div>
     </div>
 </div>
-<div class="search-results-container">
+<div class="search-results-container is-loading">
     <div class="search-table-loading" id="searchTableLoading" role="status" aria-live="polite">
         <div class="search-loading-spinner" aria-hidden="true"></div>
         <div class="search-loading-heading" id="searchLoadingHeading">Loading Search data</div>
         <div class="search-loading-note">Reading the unified search history…</div>
     </div>
     <div class="table-scroll-wrapper">
-        <table id="searchResultsTable">
+        <table id="searchResultsTable" aria-busy="true">
             <colgroup>
                 <col id="col-slno"><col id="col-number"><col id="col-description">
-                <col id="col-vendorticket"><col id="col-azurebug"><col id="col-azureuserstory">
+                <col id="col-vendorticket"><col id="col-azurebug"><col id="col-azurefeature"><col id="col-azureuserstory">
                 <col id="col-ptcarticles"><col id="col-incidents"><col id="col-dcnnumbers"><col id="col-partnumbers">
                 <col id="col-priority"><col id="col-status">
                 <col id="col-createdby"><col id="col-createddate"><col id="col-assignedto"><col id="col-resolveddate">
@@ -255,6 +259,7 @@
                     <th data-column="description" data-sort="description" onclick="sortResults('description')" class="sortable">Description<div class="resize-handle"></div></th>
                     <th data-column="vendorticket"><span class="column-label">Vendor Ticket</span><div class="resize-handle"></div></th>
                     <th data-column="azurebug"><span class="column-label">Azure Bug</span><div class="resize-handle"></div></th>
+                    <th data-column="azurefeature"><span class="column-label">Azure Feature</span><div class="resize-handle"></div></th>
                     <th data-column="azureuserstory"><span class="column-label">Azure User Story</span><div class="resize-handle"></div></th>
                     <th data-column="ptcarticles"><span class="column-label">PTC Articles</span><div class="resize-handle"></div></th>
                     <th data-column="incidents"><span class="column-label">Incidents</span><div class="resize-handle"></div></th>
@@ -355,7 +360,7 @@
 {% block page_js %}
 <script>window.CROSS_LINK_CONSUMER = "search";</script>
 <script src="{{ url_for('search.static', filename='cross_link_preferences.js') }}"></script>
-<script src="{{ url_for('search.static', filename='search.js', v='20261207-immediate-load') }}"></script>
+<script src="{{ url_for('search.static', filename='search.js', v='20261208-atomic-loader') }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const btn = document.getElementById('railSource');

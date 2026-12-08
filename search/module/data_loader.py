@@ -38,11 +38,18 @@ def col(df, *names):
 # AZURE
 # -------------------------------
 def build_azure(df):
+    descriptions = col(df, "description", "system info", "repro steps")
+    resolutions = col(df, "resolution", "resolution details", "comments")
+    reference_text = pd.Series("", index=df.index)
+    for values in (col(df, "title"), descriptions, resolutions):
+        if values is not None:
+            reference_text = reference_text + "\n" + values.fillna("").astype(str)
     return pd.DataFrame({
         "Number": col(df, "id"),
         "Description": col(df, "title"),
-        "Full Description": col(df, "description", "system info", "repro steps"),
-        "Resolution Notes": col(df, "resolution", "resolution details", "comments"),
+        "Full Description": descriptions,
+        "Resolution Notes": resolutions,
+        "PTC Articles": reference_text.apply(lambda value: ", ".join(_extract_ptc_articles(value))),
         "Priority": col(df, "release_windchill"),
         "Status": col(df, "state"),
         "Created By": col(df, "created by"),
@@ -50,6 +57,48 @@ def build_azure(df):
         "Assigned To": col(df, "assigned to"),
         "Resolved Date": col(df, "resolved date"),
         "Source": "AZURE"
+    })
+
+
+def build_jira(df):
+    """Normalize the one-time JIRA-to-archived-Azure export."""
+    key_re = _re.compile(r"\b(VCEPLM-\d+)\b", _re.IGNORECASE)
+    titles = col(df, "title")
+    keys = titles.fillna("").astype(str).str.extract(key_re, expand=False).str.upper()
+    clean_titles = (
+        titles.fillna("").astype(str)
+        .str.replace(r"^\s*\[\s*VCEPLM-\d+\s*\]\s*", "", regex=True, flags=_re.IGNORECASE)
+        .str.strip()
+    )
+    work_type_col = col(df, "work item type")
+    work_types = (
+        work_type_col.fillna("").astype(str).str.strip()
+        if work_type_col is not None else pd.Series([""] * len(df), index=df.index)
+    )
+    archive_ids = col(df, "id")
+    type_keys = work_types.str.casefold()
+    reference_text = pd.Series("", index=df.index)
+    for values in (titles, col(df, "description"), col(df, "comments"), col(df, "tags")):
+        if values is not None:
+            reference_text = reference_text + "\n" + values.fillna("").astype(str)
+    return pd.DataFrame({
+        "Number": keys,
+        "Azure Archive ID": archive_ids,
+        "Work Item Type": work_types,
+        "Azure Bug": archive_ids.where(type_keys.eq("bug"), ""),
+        "Azure Feature": archive_ids.where(type_keys.eq("feature"), ""),
+        "Azure User Story": archive_ids.where(type_keys.eq("user story"), ""),
+        "Description": clean_titles,
+        "Full Description": clean_titles,
+        "Resolution Notes": None,
+        "PTC Articles": reference_text.apply(lambda value: ", ".join(_extract_ptc_articles(value))),
+        "Priority": col(df, "tags"),
+        "Status": col(df, "state"),
+        "Created By": None,
+        "Created Date": None,
+        "Assigned To": col(df, "assigned to"),
+        "Resolved Date": None,
+        "Source": "JIRA",
     })
 
 
@@ -66,10 +115,17 @@ _PTC_ARTICLE_RE = _re.compile(
     r"https?://(?:www\.)?ptc\.com[^\s<>]*?/([A-Za-z]{2,3}\d{4,})/?(?:\b|$)",
     _re.IGNORECASE,
 )
+_PTC_ARTICLE_ID_RE = _re.compile(r"\b(CS\d{4,})\b", _re.IGNORECASE)
+_PTC_CASE_MENTION_RE = _re.compile(
+    r"\b(?:PTC\s+(?:support\s+)?case|case\s+(?:number|no\.?))\s*"
+    r"(?:#|:|-)?\s*C?(\d{8})\b",
+    _re.IGNORECASE,
+)
 _AZURE_BUG_RE = _re.compile(
     r"dev\.azure\.com/VolvoGroup-DVP/VCEWindchillPLM/_workitems/edit/(\d+)",
     _re.IGNORECASE,
 )
+_JIRA_RE = _re.compile(r"\b(VCEPLM-\d+)\b", _re.IGNORECASE)
 
 # Env patterns for fallback (Title suffix matching)
 _ENV_TITLE_PATTERNS = [
@@ -258,7 +314,7 @@ def build_aom(df):
 
 
 def _extract_ptc_articles(combined):
-    """Return list of article IDs from PTC article URLs."""
+    """Return PTC article IDs from URLs or explicit CS identifiers."""
     results = []
     seen = set()
     for m in _PTC_ARTICLE_RE.finditer(combined):
@@ -267,6 +323,11 @@ def _extract_ptc_articles(combined):
             continue
         seen.add(aid)
         results.append(aid)
+    for article in _PTC_ARTICLE_ID_RE.findall(str(combined or "")):
+        aid = article.upper()
+        if aid not in seen:
+            seen.add(aid)
+            results.append(aid)
     return results
 
 
@@ -284,6 +345,11 @@ def _extract_azure_bugs(resolution_text):
     return results
 
 
+def _extract_jira_keys(text):
+    """Return stable legacy JIRA keys found in incident notes."""
+    return list(dict.fromkeys(match.upper() for match in _JIRA_RE.findall(str(text or ""))))
+
+
 # -------------------------------
 # SNOW
 # -------------------------------
@@ -292,12 +358,15 @@ def build_snow(df):
     resolution_col   = col(df, "close notes", "resolution notes", "resolution")
     work_notes_col   = col(df, "work notes", "work_notes")
     add_comments_col = col(df, "additional comments", "additional_comments", "comments")
+    description_col  = col(df, "description", "detailed description")
 
     def _safe_str(v):
         return "" if (v is None or (isinstance(v, float) and v != v)) else str(v)
 
     def _combined_notes(row_idx):
         parts = []
+        if description_col is not None:
+            parts.append(_safe_str(description_col.iloc[row_idx]))
         if work_notes_col is not None:
             parts.append(_safe_str(work_notes_col.iloc[row_idx]))
         if add_comments_col is not None:
@@ -309,7 +378,7 @@ def build_snow(df):
     n = len(df)
 
     azure_bug_list, vpa_list, ptc_list = [], [], []
-    dcn_list, part_list = [], []
+    dcn_list, part_list, jira_list = [], [], []
 
     for i in range(n):
         res_text  = _safe_str(resolution_col.iloc[i]) if resolution_col is not None else ""
@@ -320,6 +389,7 @@ def build_snow(df):
         ptc_list.append(", ".join(_extract_ptc_articles(combined)))
         dcn_list.append(extract_dcn_column(combined))
         part_list.append(extract_part_column(combined))
+        jira_list.append(", ".join(_extract_jira_keys(combined)))
 
     import pandas as _pd
 
@@ -330,14 +400,25 @@ def build_snow(df):
         "Resolution Notes": resolution_col,
         "Work Notes":       work_notes_col,
         "Additional Comments": add_comments_col,
-        "Vendor Ticket":    col(df, "u_vendor_reference", "vendor ticket",
-                                "vendor_ticket", "vendor reference",
-                                "u_vendor_ticket"),
+        "Vendor Ticket":    [
+            _merge_references(
+                _split_references(value, strip_ptc_prefix=True),
+                _PTC_CASE_MENTION_RE.findall(_combined_notes(index)),
+            )
+            for index, value in enumerate(
+                col(df, "u_vendor_reference", "vendor ticket", "vendor_ticket",
+                    "vendor reference", "u_vendor_ticket")
+                if col(df, "u_vendor_reference", "vendor ticket", "vendor_ticket",
+                       "vendor reference", "u_vendor_ticket") is not None
+                else [""] * n
+            )
+        ],
         "Azure Bug":        azure_bug_list,
         "Azure User Story": vpa_list,
         "PTC Articles":     ptc_list,
         "DCN Numbers":      dcn_list,
         "Part Numbers":     part_list,
+        "JIRA References": jira_list,
         "Priority":         col(df, "priority"),
         "Status":           col(df, "incident state"),
         "Created By":       col(df, "opened by", "created by"),
@@ -352,11 +433,18 @@ def build_snow(df):
 # PTC
 # -------------------------------
 def build_ptc(df):
+    resolution = col(df, "resolution", "resolution notes", "solution")
+    subject = col(df, "subject")
+    reference_text = pd.Series("", index=df.index)
+    for values in (subject, resolution, col(df, "description", "problem description")):
+        if values is not None:
+            reference_text = reference_text + "\n" + values.fillna("").astype(str)
     return pd.DataFrame({
         "Number": col(df, "case number"),
         "Description": col(df, "subject"),
         "Full Description": col(df, "description", "problem description"),
-        "Resolution Notes": col(df, "resolution", "resolution notes", "solution"),
+        "Resolution Notes": resolution,
+        "PTC Articles": reference_text.apply(lambda value: ", ".join(_extract_ptc_articles(value))),
         "Priority": col(df, "severity"),
         "Status": col(df, "status"),
         "Created By": col(df, "case contact"),
@@ -383,6 +471,7 @@ def _build_data_from_sources():
     azure = pd.DataFrame()
     snow  = pd.DataFrame()
     ptc   = pd.DataFrame()
+    jira  = pd.DataFrame()
 
     try:
         azure = pd.read_csv("data/Azure.csv")
@@ -402,6 +491,13 @@ def _build_data_from_sources():
         _dl_log.info(f"Loaded Ptc.csv — {len(ptc)} rows")
     except Exception as e:
         _dl_log.warning(f"Ptc.csv unavailable, skipping: {e}")
+
+    jira_path = "data/jira_archieve_08Dec2026.csv"
+    try:
+        jira = pd.read_csv(jira_path, dtype=str)
+        _dl_log.info(f"Loaded {jira_path} — {len(jira)} rows")
+    except Exception as e:
+        _dl_log.warning(f"JIRA archive unavailable, skipping: {e}")
 
     if azure.empty and snow.empty and ptc.empty:
         _dl_log.error("All data sources failed to load — returning empty dataset")
@@ -424,11 +520,13 @@ def _build_data_from_sources():
     azure = norm(azure)
     snow  = norm(snow)
     ptc   = norm(ptc)
+    jira  = norm(jira)
 
     frames = (
         ([build_azure(azure)] if not azure.empty else []) +
         ([build_snow(snow)]   if not snow.empty  else []) +
         ([build_ptc(ptc)]     if not ptc.empty   else []) +
+        ([build_jira(jira)]   if not jira.empty  else []) +
         aom_frames
     )
     if not frames:
@@ -470,12 +568,14 @@ from threading import RLock as _RLock
 
 _UNIFIED_INDEX_PATH = _Path("data/history/unified_search_cross_links.xlsx")
 _UNIFIED_CACHE_PATH = _Path("data/history/unified_search_cross_links.pkl")
+_UNIFIED_SCHEMA_VERSION = "3"
 _SOURCE_PATHS = (
     _Path("data/Azure.csv"),
     _Path("data/Snow.xlsx"),
     _Path("data/Ptc.csv"),
     _Path("data/AOM_user_stories.csv"),
     _Path("data/AOM_user_stories.xlsx"),
+    _Path("data/jira_archieve_08Dec2026.csv"),
 )
 _INDEX_LOCK = _RLock()
 _INDEX_CACHE = {"mtime": None, "df": None, "info": None}
@@ -497,10 +597,12 @@ def _source_link(source, number):
         return get_url("azure_vpa", number) or ""
     if source == "PTC":
         return get_url("ptc case", number) or ""
+    if source == "JIRA":
+        return get_url("jira", number) or ""
     return ""
 
 
-def _links_for_list(raw, link_type, strip_environment=False):
+def _links_for_list(raw, link_type, strip_environment=False, strip_ptc_prefix=False):
     from common.utils.links import get_url
 
     links = []
@@ -508,6 +610,8 @@ def _links_for_list(raw, link_type, strip_environment=False):
         value = item.strip()
         if strip_environment:
             value = value.split("|", 1)[0].strip()
+        if strip_ptc_prefix and value.upper().startswith("C"):
+            value = value[1:]
         if value:
             url = get_url(link_type, value)
             if url:
@@ -542,7 +646,7 @@ def _materialize_reverse_cross_links(df):
     """Put incident relationships onto every source row before writing history.
 
     SNOW is the relationship authority.  This turns its forward references into
-    reverse references on AZURE, PTC and AOM rows so Search never needs a
+    reverse references on AZURE, PTC, AOM and archived JIRA rows so Search never needs a
     request per displayed row.
     """
     enriched = df.copy()
@@ -550,7 +654,7 @@ def _materialize_reverse_cross_links(df):
         enriched["Incidents"] = ""
     snow_rows = enriched[enriched["Source"].astype(str).str.upper() == "SNOW"]
     relationship_columns = (
-        "Vendor Ticket", "Azure Bug", "Azure User Story", "PTC Articles",
+        "Vendor Ticket", "Azure Bug", "Azure Feature", "Azure User Story", "PTC Articles",
         "DCN Numbers", "Part Numbers",
     )
     indexes = {}
@@ -562,7 +666,7 @@ def _materialize_reverse_cross_links(df):
         indexes.setdefault((source, number), []).append(row_index)
 
     links_by_target = {}
-    for _, incident in snow_rows.iterrows():
+    for snow_index, incident in snow_rows.iterrows():
         incident_number = str(incident.get("Number", "")).strip().upper()
         if not incident_number:
             continue
@@ -573,6 +677,32 @@ def _materialize_reverse_cross_links(df):
                        _split_references(incident.get("Azure User Story", ""), strip_environment=True))
         targets.extend(("PTC", value, "PTC Articles") for value in
                        _split_references(incident.get("Vendor Ticket", ""), strip_ptc_prefix=True))
+        targets.extend(("JIRA", value.upper(), "JIRA References") for value in
+                       _split_references(incident.get("JIRA References", "")))
+        # References stored on a directly linked tracker record (for example a
+        # CS article in a PTC resolution or Azure description) belong to the
+        # same incident relationship graph.  Fold them into the incident once,
+        # then copy the complete set to every sibling target.
+        incident_values = {
+            column: _split_references(
+                incident.get(column, ""),
+                strip_ptc_prefix=column == "Vendor Ticket",
+            )
+            for column in relationship_columns
+        }
+        for source, number, _incident_column in targets:
+            for target_index in indexes.get((source, number), []):
+                target_row = enriched.loc[target_index]
+                for column in relationship_columns:
+                    incident_values[column] = list(dict.fromkeys(
+                        incident_values[column]
+                        + _split_references(
+                            target_row.get(column, ""),
+                            strip_ptc_prefix=column == "Vendor Ticket",
+                        )
+                    ))
+        for column, values in incident_values.items():
+            enriched.at[snow_index, column] = _merge_references(values)
         for source, number, _incident_column in targets:
             link = links_by_target.setdefault((source, number), {
                 "incidents": [],
@@ -582,10 +712,7 @@ def _materialize_reverse_cross_links(df):
                 link["incidents"].append(incident_number)
             for column in relationship_columns:
                 strip_environment = column == "Azure User Story"
-                values = _split_references(
-                    incident.get(column, ""), strip_environment=False,
-                    strip_ptc_prefix=column == "Vendor Ticket",
-                )
+                values = incident_values[column]
                 link[column] = list(dict.fromkeys(link[column] + values))
 
     for target, link in links_by_target.items():
@@ -604,6 +731,11 @@ def _materialize_reverse_cross_links(df):
                               if value.lstrip("Cc") != target_number]
                 elif target_source == "AZURE" and column == "Azure Bug":
                     values = [value for value in values if value != target_number]
+                elif target_source == "JIRA" and column == "Azure Feature":
+                    # The archived Azure feature is the JIRA row's own backing
+                    # record, but remains useful on its incident/PTC siblings.
+                    values = [value for value in values
+                              if value != str(enriched.at[row_index, "Azure Archive ID"])]
                 elif target_source == "AOM" and column == "Azure User Story":
                     values = [value for value in values
                               if value.split("|", 1)[0].strip() != target_number]
@@ -622,17 +754,36 @@ def _write_unified_index(df, refreshed_at):
     _UNIFIED_INDEX_PATH.parent.mkdir(parents=True, exist_ok=True)
     export_df = _materialize_reverse_cross_links(df)
     export_df["Record Link"] = [
-        _source_link(src, num)
-        for src, num in zip(export_df["Source"], export_df["Number"])
+        _source_link(src, archive_id if str(src).upper() == "JIRA" else num)
+        for src, num, archive_id in zip(
+            export_df["Source"], export_df["Number"],
+            export_df.get("Azure Archive ID", pd.Series([""] * len(export_df))),
+        )
     ]
     export_df["Azure Bug Links"] = export_df.get("Azure Bug", "").apply(
         lambda value: _links_for_list(value, "azure bug")
     )
+    jira_mask = export_df["Source"].astype(str).str.upper().eq("JIRA")
+    export_df.loc[jira_mask, "Azure Bug Links"] = export_df.loc[jira_mask, "Azure Bug"].apply(
+        lambda value: _links_for_list(value, "jira")
+    )
+    export_df["Azure Feature Links"] = export_df.get("Azure Feature", "").apply(
+        lambda value: _links_for_list(value, "jira")
+    )
     export_df["User Story Links"] = export_df.get("Azure User Story", "").apply(
         lambda value: _links_for_list(value, "azure_vpa", strip_environment=True)
     )
+    export_df.loc[jira_mask, "User Story Links"] = export_df.loc[jira_mask, "Azure User Story"].apply(
+        lambda value: _links_for_list(value, "jira")
+    )
     export_df["PTC Article Links"] = export_df.get("PTC Articles", "").apply(
         lambda value: _links_for_list(value, "ptc_article")
+    )
+    export_df["PTC Case Links"] = export_df.get("Vendor Ticket", "").apply(
+        lambda value: _links_for_list(value, "ptc case", strip_ptc_prefix=True)
+    )
+    export_df["Incident Links"] = export_df.get("Incidents", "").apply(
+        lambda value: _links_for_list(value, "incident")
     )
 
     wb = Workbook()
@@ -644,19 +795,23 @@ def _write_unified_index(df, refreshed_at):
     link_font = Font(name="Calibri", size=10, color="0563C1", underline="single")
     thin = Side(style="thin", color="D9E2E8")
 
-    link_columns = {"Record Link", "Azure Bug Links", "User Story Links", "PTC Article Links"}
+    link_columns = {
+        "Record Link", "Azure Bug Links", "Azure Feature Links", "User Story Links",
+        "PTC Article Links", "PTC Case Links", "Incident Links",
+    }
 
     widths = {
         "Number": 18, "Description": 48, "Full Description": 55,
         "Resolution Notes": 55, "Work Notes": 45, "Additional Comments": 45,
-        "Vendor Ticket": 18, "Azure Bug": 18, "Azure User Story": 24,
+        "Vendor Ticket": 18, "Azure Bug": 18, "Azure Feature": 18, "Azure User Story": 24,
         "PTC Articles": 22, "Incidents": 20, "DCN Numbers": 20, "Part Numbers": 20,
         "Environment": 14, "Priority": 12, "Status": 16, "Created By": 25,
         "Created Date": 18, "Assigned To": 25, "Resolved Date": 18,
-        "Source": 12, "Record Link": 48, "Azure Bug Links": 48,
+        "Source": 12, "Record Link": 48, "Azure Bug Links": 48, "Azure Feature Links": 48,
         "User Story Links": 48, "PTC Article Links": 48,
+        "PTC Case Links": 48, "Incident Links": 48,
     }
-    for source in ("AZURE", "SNOW", "PTC", "AOM"):
+    for source in ("AZURE", "SNOW", "PTC", "AOM", "JIRA"):
         source_df = export_df[export_df["Source"].astype(str).str.upper() == source]
         ws = wb.create_sheet(source)
         ws.sheet_view.showGridLines = False
@@ -705,8 +860,9 @@ def _write_unified_index(df, refreshed_at):
             cross_rows.append((parent_source, parent_number, "Record", parent_number, record.get("Environment", ""), record_url))
         for raw, link_type, url_type in (
             (record.get("Vendor Ticket", ""), "Vendor Ticket", "ptc case"),
-            (record.get("Azure Bug", ""), "Azure Bug", "azure bug"),
-            (record.get("Azure User Story", ""), "Azure User Story", "azure_vpa"),
+            (record.get("Azure Bug", ""), "Azure Bug", "jira" if parent_source == "JIRA" else "azure bug"),
+            (record.get("Azure Feature", ""), "Azure Feature", "jira"),
+            (record.get("Azure User Story", ""), "Azure User Story", "jira" if parent_source == "JIRA" else "azure_vpa"),
             (record.get("PTC Articles", ""), "PTC Article", "ptc_article"),
             (record.get("Incidents", ""), "Incident", "incident"),
         ):
@@ -735,6 +891,7 @@ def _write_unified_index(df, refreshed_at):
     meta.sheet_view.showGridLines = False
     metadata_rows = [
         ("Unified search cross-link index", ""),
+        ("Cross Link Schema", _UNIFIED_SCHEMA_VERSION),
         ("Refreshed", refreshed_at),
         ("Records", len(export_df)),
         ("Purpose", "Four source-specific datasets with precomputed forward and reverse cross-links for fast search loading."),
@@ -761,7 +918,8 @@ def _write_unified_index(df, refreshed_at):
     # Excel remains the human-readable history artifact.  Keep a local binary
     # companion for request-time reads; parsing the workbook costs 10+ seconds.
     cache_df = export_df.drop(columns=[
-        "Record Link", "Azure Bug Links", "User Story Links", "PTC Article Links"
+        "Record Link", "Azure Bug Links", "Azure Feature Links", "User Story Links", "PTC Article Links",
+        "PTC Case Links", "Incident Links",
     ], errors="ignore").fillna("")
     temporary_cache = _UNIFIED_CACHE_PATH.with_suffix(".tmp.pkl")
     pd.to_pickle({"df": cache_df, "info": refreshed_at}, temporary_cache)
@@ -776,16 +934,25 @@ def _index_is_stale():
 
         workbook = load_workbook(_UNIFIED_INDEX_PATH, read_only=True)
         sheet_names = set(workbook.sheetnames)
-        if not {"AZURE", "SNOW", "PTC", "AOM", "Cross Links", "Metadata"}.issubset(sheet_names):
+        if not {"AZURE", "SNOW", "PTC", "AOM", "JIRA", "Cross Links", "Metadata"}.issubset(sheet_names):
             workbook.close()
             return True
         # Schema migration guard: the dedicated Incidents column replaced the
         # earlier overloading of Azure/User Story/PTC Article columns.
-        for source in ("AZURE", "SNOW", "PTC", "AOM"):
+        for source in ("AZURE", "SNOW", "PTC", "AOM", "JIRA"):
             headers = {cell.value for cell in next(workbook[source].iter_rows(max_row=1))}
-            if "Incidents" not in headers:
+            if "Incidents" not in headers or (source == "JIRA" and not {
+                    "Azure Bug Links", "Azure Feature Links", "PTC Case Links", "Incident Links"
+            }.issubset(headers)):
                 workbook.close()
                 return True
+        metadata = {
+            str(row[0].value or ""): str(row[1].value or "")
+            for row in workbook["Metadata"].iter_rows(min_col=1, max_col=2)
+        }
+        if metadata.get("Cross Link Schema") != _UNIFIED_SCHEMA_VERSION:
+            workbook.close()
+            return True
         workbook.close()
     except Exception:
         return True
@@ -820,18 +987,21 @@ def load_data():
 
         source_frames = pd.read_excel(
             _UNIFIED_INDEX_PATH,
-            sheet_name=["AZURE", "SNOW", "PTC", "AOM"],
+            sheet_name=["AZURE", "SNOW", "PTC", "AOM", "JIRA"],
             engine="openpyxl",
         )
         df = pd.concat(source_frames.values(), ignore_index=True)
         df = df.fillna("")
         # Link-only columns are useful in Excel but are not part of the search UI contract.
         df = df.drop(columns=[
-            "Record Link", "Azure Bug Links", "User Story Links", "PTC Article Links"
+            "Record Link", "Azure Bug Links", "Azure Feature Links", "User Story Links", "PTC Article Links",
+            "PTC Case Links", "Incident Links",
         ], errors="ignore")
-        info = pd.read_excel(
+        metadata = pd.read_excel(
             _UNIFIED_INDEX_PATH, sheet_name="Metadata", header=None, engine="openpyxl"
-        ).iloc[1, 1]
+        )
+        refreshed = metadata.loc[metadata[0].eq("Refreshed"), 1]
+        info = refreshed.iloc[0] if not refreshed.empty else ""
         temporary_cache = _UNIFIED_CACHE_PATH.with_suffix(".tmp.pkl")
         pd.to_pickle({"df": df, "info": info}, temporary_cache)
         temporary_cache.replace(_UNIFIED_CACHE_PATH)

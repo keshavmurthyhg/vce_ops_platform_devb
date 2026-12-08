@@ -3,7 +3,7 @@ import inspect
 from datetime import datetime
 from pathlib import Path
 from flask import Blueprint, jsonify, render_template, request
-from .settings import NOTIFICATIONS, load_settings, recipients_for, save_settings
+from .settings import ALERT_RULE_LABELS, NOTIFICATIONS, load_settings, recipients_for, save_settings
 from common.config import ENV
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -12,9 +12,10 @@ _jobs = {}
 _lock = threading.Lock()
 _job_dir = ROOT / "data" / "notification_jobs"
 _scheduler_started = False
-_central_alert_hour_state = None
+_central_alert_hour_state = {"alerts": None, "freshness": None}
 _schedule_state_path = ROOT / "data" / "preferences" / "notification_schedule_state.json"
 _central_alert_schedule_path = ROOT / "data" / "preferences" / "central_alert_schedule.json"
+_alert_master_path = ROOT / "data" / "preferences" / "alert_master.json"
 _CENTRAL_ALERT_SCHEDULE_DEFAULTS = {
     "enabled": True,
     "minute_after_hour": 15,
@@ -295,7 +296,9 @@ def _worker(job_id, kind):
                 )
             tracker_result = (outcome.get("results") or {}).get(tracker) or {}
             event_count = len(tracker_result.get("events") or [])
-            if outcome.get("sent"):
+            if tracker_result.get("master_paused"):
+                message = tracker_result.get("message") or "All alert emails are paused by the admin master switch."
+            elif outcome.get("sent"):
                 message = f"Sent {event_count} central alert event(s) using the latest scoped data."
             else:
                 message = "No new alert condition was found, so no email was sent."
@@ -382,22 +385,30 @@ def run_due_central_alerts(now=None):
     global _central_alert_hour_state
     now = now or datetime.now().astimezone()
     schedule = load_central_alert_schedule()
-    if not schedule["enabled"] or now.minute < schedule["minute_after_hour"]:
-        return False
+    from notification_controls.alert_runner import alerts_master_enabled
+    master = load_alert_master()
+    freshness_due = schedule["enabled"] and now.minute >= schedule["minute_after_hour"]
+    alert_due = alerts_master_enabled() and now.minute >= master["minute_after_hour"]
     hour_key = now.strftime("%Y-%m-%dT%H")
-    if _central_alert_hour_state == hour_key:
+    run_freshness = freshness_due and _central_alert_hour_state["freshness"] != hour_key
+    run_alerts = alert_due and _central_alert_hour_state["alerts"] != hour_key
+    if not run_freshness and not run_alerts:
         return False
-    _central_alert_hour_state = hour_key
+    if run_freshness:
+        _central_alert_hour_state["freshness"] = hour_key
+    if run_alerts:
+        _central_alert_hour_state["alerts"] = hour_key
     def worker():
-        from notification_controls.alert_runner import refresh_and_run_alerts
-        refresh_and_run_alerts(
-            send=True,
-            # Alerts must be based on the collectors completed by this
-            # hourly pass, never on a cached snapshot that merely falls
-            # inside a configurable age window.
-            force_refresh=True,
-            freshness_minutes=0,
-        )
+        from notification_controls.alert_runner import refresh_and_run_alerts, run_current_alerts
+        if run_freshness:
+            # Recovery check: reuse healthy recent results and launch only
+            # sources older than the configured freshness window.
+            refresh_and_run_alerts(
+                send=True, force_refresh=False,
+                freshness_minutes=schedule["freshness_minutes"],
+            )
+        elif run_alerts:
+            run_current_alerts(send=True)
     threading.Thread(target=worker, daemon=True, name="central-alert-hourly").start()
     return True
 
@@ -431,6 +442,23 @@ def save_central_alert_schedule(payload):
     temporary.write_text(json.dumps(schedule, indent=2), encoding="utf-8")
     temporary.replace(_central_alert_schedule_path)
     return schedule
+
+
+def load_alert_master():
+    defaults = {"enabled": True, "minute_after_hour": 15, "freshness_minutes": 60}
+    try:
+        return validate_central_alert_schedule(json.loads(_alert_master_path.read_text(encoding="utf-8")))
+    except (FileNotFoundError, OSError, ValueError, json.JSONDecodeError):
+        return defaults
+
+
+def save_alert_master(payload):
+    settings = validate_central_alert_schedule(payload)
+    _alert_master_path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = _alert_master_path.with_suffix(f".{time.time_ns():x}.tmp")
+    temporary.write_text(json.dumps(settings, indent=2), encoding="utf-8")
+    temporary.replace(_alert_master_path)
+    return settings
 
 
 def start_notification_scheduler():
@@ -472,6 +500,7 @@ def settings_api():
         return jsonify(
             ok=True,
             notifications=NOTIFICATIONS,
+            alert_rule_labels=ALERT_RULE_LABELS,
             **data,
         )
     except ValueError as exc:
@@ -497,6 +526,15 @@ def automation_triggers_api():
                 "wm": ["Transactions", "WVS", "Worker statistics", "Cadadmin", "ESI", "ONR"],
             },
         )
+    except ValueError as exc:
+        return jsonify(ok=False, error=str(exc)), 400
+
+
+@notification_controls_bp.route("/api/notification-controls/alert-master", methods=["GET", "POST"])
+def alert_master_api():
+    try:
+        settings = save_alert_master(request.get_json(silent=True) or {}) if request.method == "POST" else load_alert_master()
+        return jsonify(ok=True, settings=settings)
     except ValueError as exc:
         return jsonify(ok=False, error=str(exc)), 400
 
@@ -597,7 +635,9 @@ def trigger_central_alerts(tracker):
             }
             action = "reused" if expected_sources and expected_sources <= reused_sources else "refreshed"
             tracker_result = result.get("results", {}).get(tracker, {})
-            if tracker_result.get("sent"):
+            if tracker_result.get("master_paused"):
+                outcome = tracker_result.get("message") or "All alert emails are paused by the admin master switch."
+            elif tracker_result.get("sent"):
                 outcome = "Alert condition met; email submitted to the enabled recipient(s)."
             elif tracker_result.get("events"):
                 outcome = tracker_result.get("message") or "Alert condition met, but the email was not sent."

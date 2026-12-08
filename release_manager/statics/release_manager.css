@@ -91,6 +91,12 @@
 .rm-modified { color: var(--ds-text-muted); white-space: nowrap; }
 .rm-empty { text-align: center; color: var(--ds-text-muted); padding: 24px !important; }
 .rm-notes-cell { max-width: 260px; white-space: pre-wrap; }
+.rm-history-card { border: 1px solid var(--ds-border); border-radius: 8px; overflow: hidden; background: var(--ds-bg-surface); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); }
+.rm-history-scroll { max-height: calc(100vh - 235px); min-height: 240px; overflow: auto; position: relative; isolation: isolate; background: var(--ds-bg-surface); }
+.rm-history-table { border-collapse: separate; border-spacing: 0; }
+.rm-history-table thead { position: relative; z-index: 5; }
+.rm-history-table th { top: 0; z-index: 6; background: var(--ds-bg-surface); box-shadow: 0 1px 0 var(--ds-border); }
+.rm-history-table td { vertical-align: top; }
 
 .rm-status { padding: 2px 8px; border-radius: 10px; font-size: 11px; text-transform: uppercase; }
 .rm-status-added { background: var(--ds-success-bg); color: var(--ds-success); }
@@ -201,6 +207,27 @@
     background: var(--ds-input-bg); color: var(--ds-input-text);
 }
 .rm-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; flex-shrink: 0; }
+.rm-restore-file-list { max-height: 52vh; overflow: auto; border: 1px solid var(--ds-border); border-radius: 6px; padding: 6px; margin-top: 8px; }
+.rm-restore-toolbar { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.rm-restore-toolbar .rm-confirm-input { flex: 1 1 280px; min-width: 180px; margin: 0; }
+.rm-restore-filters { display: flex; align-items: center; justify-content: flex-end; gap: 7px; margin-left: auto; white-space: nowrap; }
+.rm-restore-filters .rm-select { width: auto; min-width: 118px; max-width: 170px; padding: 5px 26px 5px 8px; font-size: 11px; }
+.rm-restore-filters .rm-checkbox-option { margin: 0; }
+.rm-restore-file-header, .rm-restore-file-row { display: grid; grid-template-columns: minmax(250px, 1fr) 78px 115px 155px 145px 175px; align-items: center; gap: 8px; }
+.rm-restore-file-header { position: sticky; top: 0; z-index: 2; padding: 7px 13px 5px 35px; color: var(--ds-text-muted); background: var(--ds-bg); font-size: 11px; font-weight: 600; }
+.rm-restore-file-row { position: relative; padding: 5px 7px 5px 35px; font: 12px Consolas, monospace; border-radius: 4px; }
+.rm-restore-file-row > input { position: absolute; left: 9px; }
+.rm-restore-file-row:hover { background: var(--ds-bg-subtle); }
+.rm-restore-file-status { justify-self: start; font: 11px sans-serif; padding: 2px 6px; border-radius: 10px; text-transform: capitalize; }
+.rm-restore-file-source, .rm-restore-file-version, .rm-restore-disk-date, .rm-restore-disk-source { font: 11px sans-serif; color: var(--ds-text-muted); }
+#rmSelectiveRestoreModal .rm-modal-wide { width: 1180px; }
+.rm-restore-file-status.missing { background: #fee2e2; color: #991b1b; }
+.rm-restore-file-status.changed { background: #fef3c7; color: #92400e; }
+.rm-restore-file-status.same { background: #dcfce7; color: #166534; }
+.rm-restore-status-cell { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.rm-restore-view-btn { padding: 0; font-size: 10px; }
+#rmDiffModal { z-index: 1100; }
+.rm-modal-actions .rm-hint { margin-right: auto; align-self: center; }
 
 /* A native scrollbar always renders at the bottom/edge of the scrolling
    element's OWN box — so when .rm-diff-col-body's box was left to grow to

@@ -113,12 +113,15 @@
     flex-direction: column;
 
     position: relative;
+
+    isolation: isolate;
 }
 
 .search-table-loading {
     position: absolute;
     inset: 0;
-    z-index: 4;
+    /* Must sit above sticky body cells (40) and sticky headers (60). */
+    z-index: 100;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -131,6 +134,9 @@
     text-align: center;
 }
 .search-table-loading[hidden] { display: none; }
+.search-results-container.is-loading .table-scroll-wrapper {
+    visibility: hidden;
+}
 .search-loading-spinner {
     width: 28px;
     height: 28px;
@@ -3335,6 +3341,8 @@
 
 #searchResultsTable tbody tr.row-aom       td { background: #ecfdf5; }
 #searchResultsTable tbody tr.row-aom:hover td { background: #d1fae5; }
+#searchResultsTable tbody tr.row-jira       td { background: #fff7ed; }
+#searchResultsTable tbody tr.row-jira:hover td { background: #ffedd5; }
 
 /* AOM number link — green */
 .number-link--aom {
@@ -3343,6 +3351,8 @@
     border: 1px solid #6ee7b7;
 }
 .number-link--aom:hover { background: #a7f3d0; }
+.number-link--jira { color: #9a3412; background: #ffedd5; border: 1px solid #fdba74; }
+.number-link--jira:hover { background: #fed7aa; }
 
 
 /* =========================================
@@ -3540,6 +3550,7 @@ td:has(.status-pill) {
 .tpv-source-badge--azure { background: var(--ds-badge-azure-bg, #eef2ff); color: var(--ds-badge-azure-text, #4338ca); }
 .tpv-source-badge--ptc   { background: var(--ds-badge-ptc-bg,   #f5f3ff); color: var(--ds-badge-ptc-text,   #7c3aed); }
 .tpv-source-badge--aom   { background: var(--ds-badge-aom-bg,   #d1fae5); color: var(--ds-badge-aom-text,   #065f46); }
+.tpv-source-badge--jira  { background: #ffedd5; color: #9a3412; }
 
 .tpv-external-link {
     font-size: 12px;
