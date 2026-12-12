@@ -7,7 +7,7 @@
 {% endblock %}
 
 {% block toolbar_left %}
-<input type="text" id="incident_number" class="toolbar-search-input" placeholder="Enter Incident Number">
+<textarea id="incident_number" class="toolbar-search-input" rows="1" wrap="off" placeholder="Enter Incident Number" onkeydown="if(event.key==='Enter') event.preventDefault();"></textarea>
 <button class="primary-btn" onclick="RcaDiagram.load()">Load</button>
 {% endblock %}
 

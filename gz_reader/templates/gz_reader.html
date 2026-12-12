@@ -145,8 +145,8 @@
 {% block module_status %}{% endblock %}
 
 {% block toolbar_left %}
-<input type="text" id="searchInput" class="toolbar-search-input"
-       placeholder="Search all columns…" oninput="quickSearch(this.value)" style="display:none">
+<textarea id="searchInput" class="toolbar-search-input" rows="1" wrap="off"
+       placeholder="Search all columns…" oninput="quickSearch(this.value)" onkeydown="if(event.key==='Enter') event.preventDefault();" style="display:none"></textarea>
 <button class="secondary-btn hidden" id="btnSummary" onclick="downloadSummary()">📄 Summary</button>
 {% endblock %}
 

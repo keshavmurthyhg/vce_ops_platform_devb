@@ -94,6 +94,9 @@ def _run_collector_safe(key, fn, **kwargs):
         save_preferences("ops_completion_times", {key: completed_at})
         log.info(f"[scheduler] '{key}' collection finished: {len(rows)} row(s)")
         result = {"success": True, "count": len(rows), "completed_at": completed_at}
+        if key in {"incident", "azure", "ptc"}:
+            from search.module.search_scheduler import request_unified_index_refresh
+            request_unified_index_refresh(f"ops-{key}-completed")
         finish_run(health_run, success=True, message=f"{len(rows)} row(s) captured", email_expected=False)
         return result
     except Exception as e:

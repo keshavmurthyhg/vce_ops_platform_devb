@@ -73,6 +73,7 @@
             ('Automation & communication', '/notification-controls', 'Alert Emails & Digests', 'Manage every alert limit, criterion, schedule, enablement, recipient, and manual trigger.', 'notification'),
             ('Automation & communication', '/admin/brand-studio', 'Brand Studio', 'Edit product messages, upload logo and icon assets, and preview branding across every theme.', 'brand'),
             ('Automation & communication', '/admin/cross-link-preview', 'Cross-link Preview & Export', 'Control shared Search wiring, preview sections, tables, and available export formats.', 'crosslink'),
+            ('Automation & communication', '/admin/servicenow-attachments', 'ServiceNow Attachments', 'Control manual collection, browser delays, batch limits, history, and attachment download packages.', 'attachment'),
             ('Platform health', '/admin/processes', 'Process Monitor', 'Inspect platform processes and safely manage environment instances.', 'monitor'),
             ('Platform health', '/admin/logs', 'Platform Logs', 'Inspect every module log and trial runtime level controls for selected modules.', 'logs'),
             ('Platform health', '/admin/site-status', 'Site Status', 'Switch the platform between online, maintenance, and offline states.', 'status'),
@@ -102,6 +103,7 @@
                     {% elif icon == 'timing' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2M8 2h8"/>
                     {% elif icon == 'notification' %}<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>
                     {% elif icon == 'crosslink' %}<path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.1 1.1M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.1-1.1"/>
+                    {% elif icon == 'attachment' %}<path d="M21.4 11.6 12 21a6 6 0 0 1-8.5-8.5l9.9-9.9a4 4 0 0 1 5.7 5.7l-10 10a2 2 0 1 1-2.8-2.8l9.3-9.3"/>
                     {% elif icon == 'brand' %}<path d="M12 3a9 9 0 1 0 0 18h1.5a2 2 0 0 0 0-4H12a2 2 0 0 1 0-4h5a4 4 0 0 0 4-4c0-3.3-4-6-9-6z"/><circle cx="7.5" cy="10" r="1"/><circle cx="10" cy="6.5" r="1"/><circle cx="15" cy="7" r="1"/>
                     {% elif icon == 'environment' %}<path d="M4 4h16v16H4zM8 8h3M8 12h8M8 16h5"/>
                     {% elif icon == 'directories' %}<path d="M3 6h7l2 2h9v11H3z"/><path d="M8 13h8M12 10v6"/>

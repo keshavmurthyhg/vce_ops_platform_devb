@@ -78,6 +78,12 @@
   const orderedTypes = () => Object.entries(types).sort(([left], [right]) =>
     left === 'prod_access' ? -1 : right === 'prod_access' ? 1 : 0
   );
+  const setMemberNotification = (member, key, enabled) => {
+    member.notifications[key] = enabled;
+    if (key === 'command_daily_digest') {
+      member.digest_periods = {morning: enabled, evening: enabled};
+    }
+  };
   function render() {
     grid.tHead.replaceChildren();
     const row = grid.tHead.insertRow();
@@ -104,7 +110,7 @@
         const selectAll = document.createElement('input'); selectAll.type = 'checkbox'; selectAll.className = 'matrix-select-all';
         selectAll.title = `Select or clear ${label} for every member`; selectAll.setAttribute('aria-label', selectAll.title);
         setState(selectAll, members.map(member => member.notifications[key] === true));
-        selectAll.onchange = () => { members.forEach(member => { member.notifications[key] = selectAll.checked; }); markChanged(); };
+        selectAll.onchange = () => { members.forEach(member => setMemberNotification(member, key, selectAll.checked)); markChanged(); };
         const headerControls = document.createElement('span'); headerControls.className = 'notification-header-controls';
         headerControls.append(button, selectAll); th.append(headerControls, span);
       } else if (i === 0) {
@@ -113,7 +119,7 @@
         selectAll.title = 'Select or clear every notification for every member'; selectAll.setAttribute('aria-label', selectAll.title);
         setState(selectAll, members.flatMap(member => typeEntries.map(([key]) => member.notifications[key] === true)));
         selectAll.onchange = () => {
-          members.forEach(member => typeEntries.forEach(([key]) => { member.notifications[key] = selectAll.checked; }));
+          members.forEach(member => typeEntries.forEach(([key]) => setMemberNotification(member, key, selectAll.checked)));
           markChanged();
         };
         th.append(span, selectAll);
@@ -128,13 +134,13 @@
       const selectRow = document.createElement('input'); selectRow.type = 'checkbox'; selectRow.className = 'matrix-select-all';
       selectRow.title = `Select or clear every notification for ${member.email}`; selectRow.setAttribute('aria-label', selectRow.title);
       setState(selectRow, typeEntries.map(([key]) => member.notifications[key] === true));
-      selectRow.onchange = () => { typeEntries.forEach(([key]) => { member.notifications[key] = selectRow.checked; }); markChanged(); };
+      selectRow.onchange = () => { typeEntries.forEach(([key]) => setMemberNotification(member, key, selectRow.checked)); markChanged(); };
       name.append(email, selectRow); tr.append(name);
       typeEntries.forEach(([key, label]) => {
         const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'matrix-item-checkbox';
         cb.checked = member.notifications[key] === true;
         cb.setAttribute('aria-label', `${label} for ${member.email}`);
-        cb.onchange = () => { member.notifications[key] = cb.checked; markChanged(); };
+        cb.onchange = () => { setMemberNotification(member, key, cb.checked); markChanged(); };
         tr.insertCell().append(cb);
       });
       const edit = document.createElement('button');
@@ -478,7 +484,7 @@
   document.getElementById('notification-add-form').onsubmit = e => {
     e.preventDefault(); const email = input.value.trim().toLowerCase();
     if (members.some(m => m.email === email)) return note('This member is already listed.', true);
-    members.push({email, notifications: Object.fromEntries(Object.keys(types).map(k => [k, k === 'prod_access'])), alert_rules:Object.fromEntries(Object.keys(alertRuleLabels).map(k => [k, true]))});
+    members.push({email, notifications: Object.fromEntries(Object.keys(types).map(k => [k, k === 'prod_access'])), alert_rules:Object.fromEntries(Object.keys(alertRuleLabels).map(k => [k, true])), digest_periods:{morning:false, evening:false}});
     input.value = ''; dirty = true; render(); note('Member added. Select notifications and save.');
   };
   save.onclick = async () => {
@@ -501,18 +507,27 @@
     editingMemberIndex = index;
     const member = members[index];
     member.alert_rules ||= Object.fromEntries(Object.keys(alertRuleLabels).map(key => [key, true]));
+    member.digest_periods ||= {morning: member.notifications.command_daily_digest === true, evening: member.notifications.command_daily_digest === true};
     memberModalTitle.textContent = member.email;
-    memberAlertOptions.replaceChildren(...Object.entries(alertRuleLabels).map(([key, label]) => {
+    const digestOptions = [['morning', 'Daily digest — Morning'], ['evening', 'Daily digest — Evening']].map(([period, label]) => {
+      const option = document.createElement('label'); option.className = 'member-digest-option';
+      const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.dataset.digestPeriod = period; checkbox.checked = member.digest_periods[period] === true;
+      const text = document.createElement('span'); text.textContent = label; option.append(checkbox, text); return option;
+    });
+    const ruleOptions = Object.entries(alertRuleLabels).map(([key, label]) => {
       const option = document.createElement('label');
       const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.dataset.rule = key; checkbox.checked = member.alert_rules[key] !== false;
       const text = document.createElement('span'); text.textContent = label; option.append(checkbox, text); return option;
-    }));
+    });
+    memberAlertOptions.replaceChildren(...digestOptions, ...ruleOptions);
     memberModal.showModal();
   }
   memberModal.addEventListener('close', () => {
     if (memberModal.returnValue !== 'save' || editingMemberIndex < 0) return;
     const member = members[editingMemberIndex];
     member.alert_rules = Object.fromEntries([...memberAlertOptions.querySelectorAll('input[data-rule]')].map(control => [control.dataset.rule, control.checked]));
+    member.digest_periods = Object.fromEntries([...memberAlertOptions.querySelectorAll('input[data-digest-period]')].map(control => [control.dataset.digestPeriod, control.checked]));
+    member.notifications.command_daily_digest = Object.values(member.digest_periods).some(Boolean);
     dirty = true; note('Unsaved member alert changes.');
   });
   masterEnabled.onchange = () => {

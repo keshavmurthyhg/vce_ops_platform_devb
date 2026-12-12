@@ -1,3 +1,7 @@
+import io
+import re
+import zipfile
+
 import pandas as pd
 
 from flask import (
@@ -7,7 +11,7 @@ from flask import (
     jsonify
 )
 
-from search.module.data_loader import load_data
+from search.module.data_loader import load_data, rebuild_unified_index
 from search.module.kpi import (
     calculate_kpi,
     calculate_report,
@@ -47,6 +51,16 @@ from search.module.data_loader import (
     load_group_filters,
     load_group_users
 )
+from search.module.servicenow_attachment_scraper import (
+    find_attachment_archive,
+    incident_evidence_package_filename,
+    job_status as attachment_job_status,
+    start_attachment_job,
+)
+from search.module.servicenow_attachment_preferences import (
+    attachment_download_enabled, get_attachment_preferences,
+)
+from common.utils.auth import current_user
 
 # ── Logger ────────────────────────────────────────────────────────────────────
 try:
@@ -68,6 +82,92 @@ search_bp = Blueprint(
     static_folder="statics",
     static_url_path="/search/static"
 )
+
+
+_USER_EMAIL_RE = re.compile(r"[\w.+-]+@[\w.-]+\.\w+")
+
+
+def normalize_user_display_name(value):
+    """Return a readable person name from tracker directory-style values."""
+    if value is None or pd.isna(value):
+        return ""
+    text = str(value).strip()
+    if not text or text.casefold() == "nan":
+        return ""
+    text = re.sub(r"<[^>]*>", "", text)
+    text = re.sub(r"\([^)]*@[^)]*\)", "", text)
+    text = re.sub(r"\((?:consultant|contractor|external|internal)\)", "", text, flags=re.I)
+    text = _USER_EMAIL_RE.sub("", text)
+    text = re.sub(r"\b[A-Za-z0-9._-]+\\", "", text)
+    text = re.sub(r"\s*[,;|]\s*$", "", text)
+    text = re.sub(r"\s+", " ", text).strip(" ,;-()")
+    return text
+
+
+@search_bp.route("/search/attachments/start", methods=["POST"])
+def start_servicenow_attachments():
+    user=current_user() or {}
+    if user.get("role") != "admin":
+        return jsonify({"success": False, "message": "Only administrators can run ServiceNow attachment collection"}), 403
+    try:
+        job = start_attachment_job(request.get_json(silent=True) or {})
+        return jsonify({"success": True, "job": job}), 202
+    except RuntimeError as exc:
+        return jsonify({"success": False, "message": str(exc), "job": attachment_job_status()}), 409
+    except Exception as exc:
+        logger.error("Could not start ServiceNow attachment job", exc_info=True)
+        return jsonify({"success": False, "message": str(exc)}), 500
+
+
+@search_bp.route("/search/attachments/status")
+def servicenow_attachment_status():
+    return jsonify(attachment_job_status())
+
+
+@search_bp.route("/search/attachments/download/<number>")
+def download_servicenow_attachment(number):
+    if not attachment_download_enabled("raw_archive_enabled"):
+        return jsonify({"error": "Raw ServiceNow attachment downloads are disabled by admin preferences"}), 403
+    archive = find_attachment_archive(number)
+    if archive is None:
+        return jsonify({"error": "No downloaded attachment archive was found"}), 404
+    return send_file(
+        archive,
+        mimetype="application/zip",
+        as_attachment=True,
+        download_name=archive.name,
+    )
+
+
+@search_bp.post("/search/attachments/package/<number>")
+def download_servicenow_evidence_package(number):
+    if not attachment_download_enabled("evidence_package_enabled"):
+        return jsonify({"error": "ServiceNow evidence packages are disabled by admin preferences"}), 403
+    archive = find_attachment_archive(number)
+    if archive is None:
+        return jsonify({"error": "No downloaded attachment archive was found"}), 404
+    payload = sanitize_export_payload(
+        request.get_json(silent=True) or {}, get_cross_link_preferences(), "search"
+    )
+    payload["number"] = str(number).strip().upper()
+    payload["source"] = "SNOW"
+    html_stream = PREVIEW_BUILDERS["html"](payload)
+    html_bytes = html_stream.getvalue()
+    package = io.BytesIO()
+    with zipfile.ZipFile(package, "w") as bundle:
+        bundle.write(archive, arcname=archive.name, compress_type=zipfile.ZIP_STORED)
+        bundle.writestr(
+            f"{payload['number']}_preview.html",
+            html_bytes,
+            compress_type=zipfile.ZIP_DEFLATED,
+        )
+    package.seek(0)
+    return send_file(
+        package,
+        mimetype="application/zip",
+        as_attachment=True,
+        download_name=incident_evidence_package_filename(payload["number"]),
+    )
 
 
 # -----------------------------------
@@ -94,6 +194,12 @@ def search_page():
     except Exception as e:
         logger.error(f"Search page error: {e}", exc_info=True)
         return str(e)
+
+
+@search_bp.get("/api/search/attachment-preferences")
+def public_attachment_preferences():
+    preferences=get_attachment_preferences()
+    return jsonify({"enabled": bool(preferences.get("enabled", True)), "downloads": preferences.get("downloads", {})})
 
 
 # -----------------------------------
@@ -137,6 +243,37 @@ def search_filter_options():
         return jsonify({
             "error": str(e)
         })
+
+
+@search_bp.route("/search/refresh", methods=["POST"])
+def refresh_search_data():
+    """Download the latest SNOW report, then rebuild Search's unified index."""
+    try:
+        from operations_center.module.ops_servicenow_incident_download import (
+            download_incident_report,
+        )
+        from operations_center.module.ops_center_incident_loader import load_incident_tracker
+
+        download = download_incident_report()
+        if not download.get("success"):
+            message = download.get("message") or "ServiceNow incident download failed"
+            return jsonify({"error": message}), 500
+        load_incident_tracker()
+        df, last_refresh = rebuild_unified_index()
+        status = sorted(df["Status"].dropna().astype(str).unique().tolist())
+        priority = sorted(df["Priority"].dropna().astype(str).unique().tolist())
+        return jsonify({
+            "success": True,
+            "status": status,
+            "priority": priority,
+            "groups": load_group_filters(),
+            "last_refresh": last_refresh,
+            "kpi": calculate_kpi(df),
+            "download": download,
+        })
+    except Exception as e:
+        logger.error(f"Manual Search refresh error: {e}", exc_info=True)
+        return jsonify({"error": str(e)}), 500
 
 # -----------------------------------
 # SAVE USER GROUP
@@ -410,6 +547,7 @@ def search_issues():
                 "incidents":        str(row.get("Incidents",        "") or ""),
                 "dcn_numbers":      str(row.get("DCN Numbers",      "") or ""),
                 "part_numbers":     str(row.get("Part Numbers",     "") or ""),
+                "jira_references":  str(row.get("JIRA References",  "") or ""),
                 "priority": row.get(
                     "Priority",
                     ""
@@ -418,17 +556,11 @@ def search_issues():
                     "Status",
                     ""
                 ),
-                "created_by": row.get(
-                    "Created By",
-                    ""
-                ),
+                "created_by": normalize_user_display_name(row.get("Created By", "")),
                 "created_date": format_display_date(
                     row.get("Created Date")
                 ),
-                "assigned_to": row.get(
-                    "Assigned To",
-                    ""
-                ),
+                "assigned_to": normalize_user_display_name(row.get("Assigned To", "")),
                 "resolved_date": format_display_date(
                     row.get("Resolved Date")
                 ),
@@ -516,7 +648,19 @@ def search_preview():
             "resolution_notes": row.get("Resolution Notes", "") or "",
             "work_notes": parse_note_entries(row.get("Work Notes", "")),
             "additional_comments": parse_note_entries(row.get("Additional Comments", "")),
+            "dcn_numbers": str(row.get("DCN Numbers", "") or ""),
+            "part_numbers": str(row.get("Part Numbers", "") or ""),
+            "jira_references": str(row.get("JIRA References", "") or ""),
         }
+
+        if source == "SNOW":
+            attachment_archive = find_attachment_archive(number)
+            evidence_allowed=attachment_download_enabled("evidence_package_enabled")
+            result["attachment_available"] = attachment_archive is not None and evidence_allowed
+            result["attachment_filename"] = attachment_archive.name if attachment_archive else ""
+            result["attachment_download_url"] = (
+                f"/search/attachments/download/{number}" if attachment_archive else ""
+            )
 
         logger.info(f"Preview — source={source} number={number}")
 
@@ -1116,7 +1260,9 @@ def download_excel():
 
             # ── HYPERLINKS — each ID in its own cell ─────────────────────────
             # Number (col 1)
-            nurl = number_url(src, num)
+            # JIRA's visible key differs from its archived Azure work-item ID;
+            # the result payload already carries the canonical URL.
+            nurl = clean(row.get("url", "")) or number_url(src, num)
             if nurl:
                 set_link(ws.cell(row=ri, column=1), nurl)
 
@@ -1203,6 +1349,7 @@ def download_excel():
         azure_cnt  = sum(1 for r in rows if r.get("source") == "AZURE")
         ptc_cnt    = sum(1 for r in rows if r.get("source") == "PTC")
         aom_cnt    = sum(1 for r in rows if r.get("source") == "AOM")
+        jira_cnt   = sum(1 for r in rows if r.get("source") == "JIRA")
 
         # ── LAYOUT matching image 2 ──────────────────────────────────────────
         # Row 1:  Title (B1:I1)
@@ -1273,7 +1420,8 @@ def download_excel():
         wd.column_dimensions["C"].width = 10
 
         src_rows_d = [("SNOW",  snow_cnt,"FFDBEAFE"),("AZURE",azure_cnt,"FFEDE9FE"),
-                      ("PTC",   ptc_cnt, "FFFEF9C3"),("AOM",  aom_cnt,  "FFD1FAE5")]
+                      ("PTC",   ptc_cnt, "FFFEF9C3"),("AOM",  aom_cnt,  "FFD1FAE5"),
+                      ("JIRA", jira_cnt, "FFF3E8FF")]
         for si, (src, cnt, clr) in enumerate(src_rows_d, 7):
             c1 = wd.cell(row=si, column=2, value=src)
             c1.font = Font(bold=True, name="Calibri", size=10)

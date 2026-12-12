@@ -164,7 +164,7 @@ def _digest_partial_data_warning(html_body, failures, attempts):
     return warning + body
 
 
-def _worker(job_id, kind):
+def _worker(job_id, kind, scheduled_digest_slot=None):
     from common.automation_health import finish_run, start_run
     health_run = start_run(f"Notification - {_JOB_LABELS.get(kind, kind)}", trigger="scheduled",
                            details={"notification_type": kind, "job_id": job_id})
@@ -230,9 +230,10 @@ def _worker(job_id, kind):
             )
 
             now = datetime.now(IST)
-            period = "morning" if now.hour < 12 else "afternoon"
-            data = collect_digest_data(period, now=now)
-            included_sections = _digest_sections_for_period(digest_settings, period)
+            digest_slot = scheduled_digest_slot or ("morning" if now.hour < 12 else "evening")
+            report_period = "morning" if digest_slot == "morning" else "afternoon"
+            data = collect_digest_data(report_period, now=now)
+            included_sections = _digest_sections_for_period(digest_settings, digest_slot)
             data["_included_sections"] = included_sections
             digest = build_digest(data)
             if failures:
@@ -245,7 +246,7 @@ def _worker(job_id, kind):
                 data, output_dir / f"command_center_daily_report_{now:%Y%m%d_%H%M}.xlsx",
                 included_sections=included_sections,
             )
-            recipients = recipients_for(kind)
+            recipients = recipients_for(kind, digest_period=digest_slot)
             _set_job(job_id, {
                 "status": "running",
                 "phase": "email",
@@ -260,7 +261,7 @@ def _worker(job_id, kind):
             ]
             if failed:
                 raise RuntimeError("Outlook submission failed for: " + ", ".join(failed))
-            message = f"Enhanced {period} digest submitted to Outlook for {len(recipients)} enabled member(s)."
+            message = f"Enhanced {digest_slot} digest submitted to Outlook for {len(recipients)} enabled member(s)."
             if failures:
                 message += " Partial data used after refresh retries failed: " + ", ".join(failures) + "."
         elif kind == "prod_access":
@@ -365,7 +366,9 @@ def run_due_notifications(now=None):
     # central per-tracker alert runner. Do not also schedule their legacy jobs.
     for kind in ("command_summary", "command_daily_digest"):
         key = _scheduled_key(kind, now)
-        if not key or state.get(kind) == key or not recipients_for(kind):
+        digest_period = key.split(":")[1] if key and kind == "command_daily_digest" else None
+        if (not key or state.get(kind) == key
+                or not recipients_for(kind, digest_period=digest_period)):
             continue
         # Claim the period before starting, preventing the minute poll from
         # launching duplicates while Outlook/the digest runner is busy.
@@ -375,7 +378,7 @@ def run_due_notifications(now=None):
         job_id = f"scheduled-{kind}-{time.time_ns():x}"
         label = _JOB_LABELS.get(kind, NOTIFICATIONS.get(kind, kind.replace("_", " ").title()))
         _set_job(job_id, {"status": "running", "phase": "queued", "message": f"Starting {label} automation...", "scheduled": True})
-        threading.Thread(target=_worker, args=(job_id, kind), daemon=True).start()
+        threading.Thread(target=_worker, args=(job_id, kind, digest_period), daemon=True).start()
         started.append(kind)
     return started
 
@@ -670,7 +673,11 @@ def preview_central_alerts(tracker):
 def trigger(kind):
     if kind not in NOTIFICATIONS:
         return jsonify(ok=False, error="Unknown notification type."), 404
-    if not recipients_for(kind):
+    digest_period = None
+    if kind == "command_daily_digest":
+        now = datetime.now().astimezone()
+        digest_period = "morning" if now.hour < 12 else "evening"
+    if not recipients_for(kind, digest_period=digest_period):
         return jsonify(ok=False, error="No members are enabled for this notification."), 409
     job_id = f"{time.time_ns():x}"
     label = _JOB_LABELS.get(kind, NOTIFICATIONS.get(kind, kind.replace("_", " ").title()))

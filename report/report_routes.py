@@ -301,6 +301,24 @@ def generate_download(file_type):
     problem, root, resolution, images = apply_rca_export_values(
         "rca_generator", problem, root, resolution, images
     )
+    include_attachments = request.form.get("include_attachments") == "1"
+    if include_attachments:
+        from search.module.servicenow_attachment_preferences import attachment_download_enabled
+        if not attachment_download_enabled("rca_package_enabled"):
+            return jsonify({"error": "RCA attachment packages are disabled by admin preferences"}), 403
+
+    def send_generated(artifacts, native_name, mimetype=None):
+        if include_attachments:
+            from search.module.servicenow_attachment_scraper import build_incident_download_package
+            packaged = build_incident_download_package(incident_number, artifacts, "RCA")
+            if packaged:
+                package_buffer, package_name = packaged
+                return send_file(package_buffer, as_attachment=True, download_name=package_name,
+                                 mimetype="application/zip")
+        payload = artifacts[0][1]
+        if hasattr(payload, "getvalue"):
+            payload = payload.getvalue()
+        return send_file(BytesIO(payload), as_attachment=True, download_name=native_name, mimetype=mimetype)
 
     if file_type in {"html", "xlsx"}:
         from search.module.rca_cross_link_export import build_rca_cross_link_export
@@ -315,8 +333,8 @@ def generate_download(file_type):
         if isinstance(file_bytes, str):
             file_bytes = file_bytes.encode("utf-8")
         mimetype = "text/html" if file_type == "html" else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        return send_file(BytesIO(file_bytes), as_attachment=True,
-                         download_name=report_filename(incident_number, file_type), mimetype=mimetype)
+        name = report_filename(incident_number, file_type)
+        return send_generated([(name, file_bytes)], name, mimetype)
 
     logger.info("-" * 60)
     logger.info("DOWNLOAD REQUESTED: %s  format=%s  images_mode=%s",
@@ -332,8 +350,8 @@ def generate_download(file_type):
         )
         size_kb = len(file_bytes) // 1024
         logger.info("WORD READY: %s.docx  (%d KB)", incident_number, size_kb)
-        return send_file(BytesIO(file_bytes), as_attachment=True,
-                         download_name=report_filename(incident_number, "docx"))
+        name = report_filename(incident_number, "docx")
+        return send_generated([(name, file_bytes)], name)
 
     elif file_type == "pdf":
         file_bytes = generate_pdf(
@@ -341,14 +359,26 @@ def generate_download(file_type):
         )
         size_kb = len(file_bytes) // 1024
         logger.info("PDF READY: %s.pdf  (%d KB)", incident_number, size_kb)
-        return send_file(BytesIO(file_bytes), as_attachment=True,
-                         download_name=report_filename(incident_number, "pdf"))
+        name = report_filename(incident_number, "pdf")
+        return send_generated([(name, file_bytes)], name)
 
     elif file_type == "zip":
         pdf_bytes  = generate_pdf(data=incident_data, root=problem, l2=root, res=resolution, images=images)
         word_bytes = generate_word_doc_wrapper(data=incident_data, root=problem, l2=root, res=resolution, images=images)
-        zip_buffer = BytesIO()
         stamp = report_timestamp()
+        if include_attachments:
+            from search.module.servicenow_attachment_scraper import build_incident_download_package
+            packaged = build_incident_download_package(
+                incident_number,
+                [(f"{incident_number}_{stamp}.pdf", pdf_bytes),
+                 (f"{incident_number}_{stamp}.docx", word_bytes)],
+                "RCA",
+            )
+            if packaged:
+                package_buffer, package_name = packaged
+                return send_file(package_buffer, as_attachment=True, download_name=package_name,
+                                 mimetype="application/zip")
+        zip_buffer = BytesIO()
         with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as z:
             z.writestr(f"{incident_number}_{stamp}.pdf",  pdf_bytes)
             z.writestr(f"{incident_number}_{stamp}.docx", word_bytes)

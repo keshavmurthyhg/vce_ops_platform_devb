@@ -34,6 +34,7 @@ _EMPTY = {"", "N/A", "null", "—", "â€”"}
 CET_CEST = ZoneInfo("Europe/Berlin")
 RESTORE_SETTLE_SECONDS = 5
 COLLECTOR_REVISION = "expanded-tree-v5-partial-save"
+ZERO_GRID_CONFIRM_SECONDS = 0.5
 
 
 def _cell(row, index, default=""):
@@ -68,6 +69,40 @@ def _wait_for_filter_button(driver, tx_handle):
             print(f"[AdvancedTransaction] Filter button search retry: {exc}")
         time.sleep(poll)
     return None
+
+
+def _wait_for_filtered_grid_count(driver, timeout):
+    """Return the stable filtered object count.
+
+    An empty filtered grid has no rows to render or expand.  Confirm zero with
+    one short follow-up read so the tracker does not spend the normal polling
+    interval (and then enter the tree harvester) just to rediscover that fact.
+    Non-empty grids retain the deliberately conservative settling cadence.
+    """
+    deadline = time.time() + timeout
+    previous = None
+    stable = 0
+    while time.time() < deadline:
+        match = re.search(
+            r"\(\s*(\d+)\s*(?:of more than \d+\s*)?objects?\s*\)",
+            driver.page_source,
+        )
+        if match:
+            current = int(match.group(1))
+            if current == 0:
+                time.sleep(ZERO_GRID_CONFIRM_SECONDS)
+                confirmation = re.search(
+                    r"\(\s*(\d+)\s*(?:of more than \d+\s*)?objects?\s*\)",
+                    driver.page_source,
+                )
+                if confirmation and int(confirmation.group(1)) == 0:
+                    return 0
+            stable = stable + 1 if current == previous else 0
+            previous = current
+            if stable >= 2:
+                return current
+        time.sleep(2.5)
+    return int(previous) if previous is not None else None
 
 
 def _child_event(parent, child):
@@ -490,21 +525,20 @@ def _run_locked(date_range_days, date_range_preset, current_day_only=False):
         if popup is None or not legacy._fill_popup(driver, popup, start.strftime("%Y-%m-%d"), end.strftime("%Y-%m-%d")):
             result["message"] = "Could not apply the transaction filter."
             return result
-        deadline = time.time() + tracker_timing("transactions", "filtered_grid_wait")
-        grid_count = 0
-        stable = 0
-        previous = None
         driver.switch_to.window(tx_handle)
-        while time.time() < deadline:
-            match = re.search(r"\(\s*(\d+)\s*(?:of more than \d+\s*)?objects?\s*\)", driver.page_source)
-            if match:
-                current = int(match.group(1))
-                stable = stable + 1 if current == previous else 0
-                previous = current
-                if stable >= 2:
-                    grid_count = current
-                    break
-            time.sleep(2.5)
+        grid_count = _wait_for_filtered_grid_count(
+            driver,
+            tracker_timing("transactions", "filtered_grid_wait"),
+        )
+        if grid_count is None:
+            result["message"] = "Could not confirm the filtered Integration Failure count."
+            return result
+        if grid_count == 0:
+            result.update(
+                success=True,
+                message="Integration Failure filter completed: 0 failures found.",
+            )
+            return result
         frame_idx = legacy._find_table_ctx(driver)
         legacy._switch_ctx(driver, tx_handle, frame_idx)
         original_rect = None

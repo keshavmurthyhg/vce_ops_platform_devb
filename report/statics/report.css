@@ -498,6 +498,92 @@
 /* Preview images side by side */
 #previewContainer img { max-width:340px !important; max-height:210px !important; height:auto !important; width:auto !important; display:inline-block !important; margin:3px 5px 3px 0 !important; border-radius:4px; border:1px solid #e2e8f0; }
 
+/* =====================================================
+   DARK / WINDOWS SYSTEM-DARK CONTRAST
+
+   The application resolves the "System" preference to data-theme="dark".
+   Keep these rules module-scoped: the shared dark-theme helpers recolour
+   text inside fly panels, while the RCA controls previously retained their
+   hard-coded light backgrounds.
+===================================================== */
+[data-theme="dark"] .rca-editor-card h3 {
+    color: var(--ds-text-heading, #f8fafc);
+}
+
+[data-theme="dark"] .rca-subtitle,
+[data-theme="dark"] .rca-refs-hint,
+[data-theme="dark"] .rca-img-upload-hint {
+    color: var(--ds-text-muted, #aeb8c6) !important;
+}
+
+[data-theme="dark"] #panel-rca .rca-sb-row {
+    background: var(--ds-bg-surface-2, #252525) !important;
+    border: 1px solid var(--ds-border, #454545);
+}
+
+[data-theme="dark"] #panel-rca .rca-sb-row:hover {
+    background: var(--ds-table-row-hover, #333333) !important;
+}
+
+[data-theme="dark"] #panel-rca .rca-sb-label {
+    color: var(--ds-text-primary, #f3f4f6) !important;
+}
+
+[data-theme="dark"] #panel-rca .rca-sb-chip {
+    background: var(--ds-bg-inset, #171717) !important;
+    color: var(--ds-text-secondary, #cbd5e1) !important;
+}
+
+[data-theme="dark"] #panel-rca .rca-sb-chip.has-content {
+    background: var(--ds-accent, #3b82f6) !important;
+    color: var(--ds-accent-on, #ffffff) !important;
+}
+
+[data-theme="dark"] #panel-rca .rca-sb-chevron {
+    color: var(--ds-text-muted, #aeb8c6) !important;
+}
+
+[data-theme="dark"] #panel-rca .sb-divider {
+    border-color: var(--ds-border, #454545) !important;
+}
+
+[data-theme="dark"] .rca-expand-all-btn,
+[data-theme="dark"] .rta-toolbar,
+[data-theme="dark"] .rca-img-upload-btn {
+    background: var(--ds-bg-surface, #202020) !important;
+    border-color: var(--ds-border, #454545) !important;
+    color: var(--ds-text-primary, #f3f4f6) !important;
+}
+
+[data-theme="dark"] .rca-expand-all-btn:hover,
+[data-theme="dark"] .rta-btn:hover,
+[data-theme="dark"] .rca-img-upload-btn:hover {
+    background: var(--ds-table-row-hover, #333333) !important;
+}
+
+[data-theme="dark"] .rta-btn,
+[data-theme="dark"] .rta-font-size {
+    color: var(--ds-text-secondary, #cbd5e1) !important;
+}
+
+[data-theme="dark"] .rta-font-size {
+    background: var(--ds-input-bg, #171717) !important;
+    border-color: var(--ds-input-border, #555555) !important;
+}
+
+[data-theme="dark"] .rta-sep {
+    background: var(--ds-border, #454545);
+}
+
+[data-theme="dark"] .rca-zone-icon.references {
+    background: rgba(139, 92, 246, .22) !important;
+}
+
+[data-theme="dark"] .file-chip {
+    background: var(--ds-accent-light, #17365f);
+    color: var(--ds-text-primary, #f3f4f6);
+}
+
 
 /* =====================================================
    REFERENCES ZONE

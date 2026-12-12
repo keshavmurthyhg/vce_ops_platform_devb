@@ -119,13 +119,14 @@
                     <button class="search-trigger-btn" onclick="toggleGlobalSearch()" title="Search Page">
                         🔍
                     </button>
-                    <input
-                        type="text"
+                    <textarea
                         id="globalSearchInput"
                         class="top-search-input"
+                        rows="1" wrap="off"
                         placeholder="Search page content..."
                         onkeyup="executePageSearch(this.value)"
-                    >
+                        onkeydown="if(event.key==='Enter') event.preventDefault();"
+                    ></textarea>
                 </div>
 
                 <button class="help-btn">?</button>

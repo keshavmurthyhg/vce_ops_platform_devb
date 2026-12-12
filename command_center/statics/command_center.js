@@ -174,6 +174,7 @@ let queueDisplayRows = [];
 let queuePage = 1;
 let queuePageSize = 10;
 let classicQueueSort = { key: "", direction: "asc" };
+const classicQueueSortableColumns = new Set(["created", "created_by", "status", "priority", "type", "owner", "id"]);
 const classicQueueColumnLayouts = new Map();
 const classicQueueColumnOrders = new Map();
 let classicColumnDragActive = false;
@@ -1012,9 +1013,13 @@ function applyQueueFilters() {
             ? allQueueRows.length
             : rowsForSourceFilter().length;
 
-    const countEl = document.getElementById("queueFilterCount");
-    const kpiLabel = activeKpiFilter ? ` — ${KPI_FILTERS[activeKpiFilter].label}` : "";
-    countEl.textContent = `${filtered.length} of ${sourceScopedTotal} rows${kpiLabel}`;
+    const sourceLabels = { ADO: "Azure", Outlook: "Support Emails", SNOW: "Incidents", PTC: "PTC Cases", Windchill: "Windchill" };
+    const contextLabel = activeKpiFilter
+        ? KPI_FILTERS[activeKpiFilter].label
+        : (sourceLabels[activeSourceFilter] || "All Sources");
+    const kpiLabel = contextLabel ? ` — ${contextLabel}` : "";
+    const resultCountEl = document.getElementById("ccQueueResultCount");
+    if (resultCountEl) resultCountEl.textContent = `${filtered.length} of ${sourceScopedTotal} rows${kpiLabel}`;
 }
 
 // Downloads exactly what's currently on screen — the server only formats
@@ -1304,10 +1309,9 @@ function sortedClassicQueueRows(rows) {
 
 function enableClassicQueueSorting(tableColumns) {
     if (document.body.classList.contains("cc-new-look-page")) return;
-    const sortableKeys = new Set(["created", "created_by", "status", "priority", "type", "owner", "id"]);
     document.querySelectorAll("#workQueue thead th").forEach((heading, index) => {
         const key = tableColumns[index]?.key || "";
-        const sortable = !heading.hidden && sortableKeys.has(key);
+        const sortable = !heading.hidden && classicQueueSortableColumns.has(key);
         heading.classList.toggle("cc-sortable-column", sortable);
         heading.classList.toggle("cc-sort-ascending", sortable && classicQueueSort.key === key && classicQueueSort.direction === "asc");
         heading.classList.toggle("cc-sort-descending", sortable && classicQueueSort.key === key && classicQueueSort.direction === "desc");
@@ -1583,18 +1587,34 @@ function renderQueueColumnsMenu() {
     const menu = document.getElementById("ccQueueColumnsMenu");
     if (!menu) return;
     menu.innerHTML = "";
+    const heading = document.createElement("div");
+    heading.className = "cc-columns-menu-heading";
+    heading.innerHTML = "<span>Visible</span><span>Sortable</span>";
+    menu.appendChild(heading);
     activeQueueColumnDefinitions().forEach(column => {
         const label = document.createElement("label");
-        const checkbox = document.createElement("input");
-        checkbox.type = "checkbox";
-        checkbox.checked = !hiddenQueueColumns.has(column.key);
-        checkbox.addEventListener("change", () => {
+        const name = document.createElement("span");
+        name.textContent = column.label;
+        const visibleCheckbox = document.createElement("input");
+        visibleCheckbox.type = "checkbox";
+        visibleCheckbox.title = `Show ${column.label}`;
+        visibleCheckbox.checked = !hiddenQueueColumns.has(column.key);
+        visibleCheckbox.addEventListener("change", () => {
             captureClassicQueueColumnLayout();
-            if (checkbox.checked) hiddenQueueColumns.delete(column.key);
+            if (visibleCheckbox.checked) hiddenQueueColumns.delete(column.key);
             else hiddenQueueColumns.add(column.key);
             renderQueuePage();
         });
-        label.append(checkbox, document.createTextNode(column.label));
+        const sortCheckbox = document.createElement("input");
+        sortCheckbox.type = "checkbox";
+        sortCheckbox.title = `Allow sorting by ${column.label}`;
+        sortCheckbox.checked = classicQueueSortableColumns.has(column.key);
+        sortCheckbox.addEventListener("change", () => {
+            if (sortCheckbox.checked) classicQueueSortableColumns.add(column.key);
+            else classicQueueSortableColumns.delete(column.key);
+            enableClassicQueueSorting(activeQueueColumnDefinitions());
+        });
+        label.append(name, visibleCheckbox, sortCheckbox);
         menu.appendChild(label);
     });
 }
@@ -1670,14 +1690,23 @@ function linkedRecordsMarkup(records, excludedReference = "") {
     return visibleRecords.length ? `
         <div class="cc-preview-linked-field">
             <span>Linked records</span>
-            <div class="cc-preview-linked-list">${visibleRecords.map(record => `<div class="cc-preview-linked-row cc-preview-linked-record" data-linked-record-url="${escapeQueueDetail(record.url || "")}" role="link" tabindex="0" aria-label="Open ${escapeQueueDetail(record.number || "linked record")}">
-                    <span class="cc-preview-linked-type">${escapeQueueDetail(/user story/i.test(record.type || "") ? "AZ US" : record.type)}</span>
-                    <span class="cc-preview-linked-number"><strong>${escapeQueueDetail(record.number)}</strong>${/^INC\d+$/i.test(record.number || "") ? `<a class="cc-preview-archive-retry" href="${escapeQueueDetail(record.archive_url || `https://volvoitsm.service-now.com/now/nav/ui/classic/params/target/ar_incident.do%3Fsysparm_query%3Dnumber%3D${encodeURIComponent(record.number)}`)}" target="_blank" rel="noopener noreferrer" title="Open archived incident" aria-label="Open archived incident ${escapeQueueDetail(record.number)}">&#8635;</a>` : ""}</span>
-                    <span class="cc-preview-env-badge${record.environment ? "" : " cc-preview-env-badge-empty"}"${record.environment ? "" : ' aria-hidden="true"'}>${escapeQueueDetail(record.environment || "")}</span>
+            <div class="cc-preview-linked-list">${visibleRecords.map(record => { const isAzureUserStory = /user story/i.test(record.type || ""); return `<div class="cc-preview-linked-row cc-preview-linked-record" data-linked-record-url="${escapeQueueDetail(record.url || "")}" role="link" tabindex="0" aria-label="Open ${escapeQueueDetail(record.number || "linked record")}">
+                    <span class="cc-preview-linked-type">${escapeQueueDetail(isAzureUserStory ? "AZ US" : record.type)}</span>
+                    <span class="cc-preview-linked-identity${isAzureUserStory ? " cc-preview-linked-identity-azure" : ""}"><span class="cc-preview-linked-number"><strong>${escapeQueueDetail(record.number)}</strong>${/^INC\d+$/i.test(record.number || "") ? `<a class="cc-preview-archive-retry" href="${escapeQueueDetail(record.archive_url || `https://volvoitsm.service-now.com/now/nav/ui/classic/params/target/ar_incident.do%3Fsysparm_query%3Dnumber%3D${encodeURIComponent(record.number)}`)}" target="_blank" rel="noopener noreferrer" title="Open archived incident" aria-label="Open archived incident ${escapeQueueDetail(record.number)}">&#8635;</a>` : ""}</span>${isAzureUserStory ? previewEnvironmentBadgeMarkup(record.environment, { hideWhenEmpty: true }) : ""}</span>
                     <span class="cc-preview-linked-status" data-status="${escapeQueueDetail(String(record.status || "").toLowerCase())}">${escapeQueueDetail(record.status || "Not available")}</span>
                     <span class="cc-preview-linked-subject" title="${escapeQueueDetail(record.subject || "")}">${escapeQueueDetail(record.subject || "")}</span>
-                </div>`).join("")}</div>
+                </div>`; }).join("")}</div>
         </div>` : "";
+}
+
+function previewEnvironmentBadgeMarkup(environment, { hideWhenEmpty = false, fallback = "—" } = {}) {
+    const label = String(environment || "").trim();
+    const rawKey = label.replace(/[^A-Za-z0-9]+/g, "").toUpperCase();
+    const key = rawKey === "DEV" ? "DEVA" : rawKey;
+    const displayLabel = key || fallback;
+    const emptyClass = !label && hideWhenEmpty ? " cc-preview-env-badge-empty" : "";
+    const hidden = !label && hideWhenEmpty ? ' aria-hidden="true"' : "";
+    return `<span class="cc-preview-env-badge${emptyClass}" data-environment="${escapeQueueDetail(key)}"${hidden}>${escapeQueueDetail(displayLabel)}</span>`;
 }
 
 function windchillReferencesMarkup(references) {
@@ -1687,7 +1716,7 @@ function windchillReferencesMarkup(references) {
     if (!rowCount) return "";
     const cells = (reference, kind) => reference ? `
         <a class="cc-preview-reference-number cc-preview-reference-number-${kind}" href="${escapeQueueDetail(reference.url || "#")}" target="_blank" rel="noopener noreferrer" data-copy-number="${escapeQueueDetail(reference.number)}" title="Copy ${escapeQueueDetail(reference.number)} and open ${escapeQueueDetail(reference.environment || "PROD")} Windchill"><strong>${escapeQueueDetail(reference.number)}</strong></a>
-        <span class="cc-preview-env-badge">${escapeQueueDetail(reference.environment || "PROD")}</span>` : "<span></span><span></span>";
+        ${previewEnvironmentBadgeMarkup(reference.environment, { fallback: "PROD" })}` : "<span></span><span></span>";
     return `<div class="cc-preview-linked-field cc-preview-windchill-field" data-windchill-references>
         <span>Windchill references</span>
         <div class="cc-preview-reference-table" role="table" aria-label="Windchill references">
@@ -1883,9 +1912,25 @@ async function exportPreviewModal(button) {
     }
 }
 
+async function downloadPreviewAttachmentPackage(button) {
+    const modal=button.closest(".cc-preview-overlay"), payload=previewExportPayload(modal);
+    if(!modal || !payload.number) return;
+    button.disabled=true;
+    try{
+        const response=await fetch(`/search/attachments/package/${encodeURIComponent(payload.number)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+        if(!response.ok) throw new Error(`HTTP ${response.status}`);
+        const blob=await response.blob(), disposition=response.headers.get("Content-Disposition")||"";
+        const link=document.createElement("a"); link.href=URL.createObjectURL(blob);
+        link.download=decodeURIComponent((disposition.match(/filename\*?=(?:UTF-8''|\")?([^";]+)/i)?.[1]||`${payload.number}_Evidence_Package.zip`).replace(/^"|"$/g,""));
+        document.body.appendChild(link); link.click(); link.remove(); setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+    }finally{button.disabled=false;}
+}
+
 document.addEventListener("click", event => {
     const button = event.target.closest("[data-preview-export]");
     if (button) exportPreviewModal(button);
+    const attachmentButton = event.target.closest("[data-preview-attachment]");
+    if (attachmentButton) downloadPreviewAttachmentPackage(attachmentButton);
     const reference = event.target.closest("[data-copy-number]");
     if (reference && window.WcBadges) WcBadges.copyToClipboard(reference.dataset.copyNumber || "");
     const linkedRecord = event.target.closest("[data-linked-record-url]");
@@ -2268,6 +2313,8 @@ async function openQueueDetailModal(row) {
     modal.dataset.previewRequest = requestKey;
     const link = modal.querySelector("[data-case-link]");
     const body = modal.querySelector("[data-case-body]");
+    const attachmentButton = modal.querySelector("[data-preview-attachment]");
+    if (attachmentButton) attachmentButton.hidden = true;
     modal.querySelector("[data-case-number]").textContent = row.id || "Details";
     link.href = row.url || "#";
     link.hidden = !row.url;
@@ -2302,6 +2349,8 @@ async function openQueueDetailModal(row) {
             link.href = data.url;
             link.hidden = false;
         }
+        const attachmentButton=modal.querySelector("[data-preview-attachment]");
+        if(attachmentButton) attachmentButton.hidden=!(source==="SNOW" && data.attachment_available);
         renderQueueDetail(data, row, body, caseModalKey(row));
     } catch (error) {
         if (modal.dataset.previewRequest === requestKey) renderQueueDetail({}, row, body, caseModalKey(row));

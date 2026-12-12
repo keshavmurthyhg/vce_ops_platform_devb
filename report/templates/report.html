@@ -36,6 +36,10 @@
 
 <div id="panel-downloads" class="panel-section">
     <div class="panel-heading">Report Format</div>
+    <label style="display:flex;align-items:flex-start;gap:7px;font-size:12px;cursor:pointer;margin:2px 0 10px">
+        <input id="includeRcaAttachments" type="checkbox">
+        <span>Include ServiceNow attachments</span>
+    </label>
     <div id="downloadButtons" style="display:flex;flex-direction:column;gap:5px">
         <button class="panel-btn" onclick="downloadReport('word')">⬇️ Word</button>
         <button class="panel-btn" onclick="downloadReport('pdf')">⬇️ PDF</button>
@@ -82,7 +86,7 @@
 {% block module_status %}{% endblock %}
 
 {% block toolbar_left %}
-<input type="text" id="incident_number" class="toolbar-search-input" placeholder="Enter Incident Number">
+<textarea id="incident_number" class="toolbar-search-input" rows="1" wrap="off" placeholder="Enter Incident Number" onkeydown="if(event.key==='Enter'){event.preventDefault();loadPreview();}"></textarea>
 <button class="primary-btn" onclick="loadPreview()">Preview</button>
 {% endblock %}
 

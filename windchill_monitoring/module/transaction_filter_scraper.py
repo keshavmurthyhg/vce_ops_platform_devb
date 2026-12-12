@@ -33,6 +33,8 @@ CSV_FIELDNAMES = [
     "object", "state", "attempts", "notes", "collected_at"
 ]
 _FILTER_LOCK = threading.Lock()
+FILTER_POPUP_WIDTH = 520
+FILTER_POPUP_HEIGHT = 560
 
 # ── Copy all helper functions from v8 unchanged ───────────────────────────────
 # (Only the main entry point and grid-count logic changes)
@@ -66,6 +68,28 @@ def _bring_to_front(driver):
 def _safe_click(driver, el):
     driver.execute_script("arguments[0].scrollIntoView({block:'center'});", el)
     driver.execute_script("arguments[0].click();", el)
+
+def _normalize_filter_popup_window(driver, popup_handle):
+    """Keep Windchill's Filter Criteria child window compact.
+
+    Edge does not consistently honor the size requested by Windchill when the
+    popup is opened by a background/scheduled JavaScript click.  Resize the
+    specific child handle after it exists so the transaction-list window and
+    every unrelated browser window keep their current geometry.
+    """
+    driver.switch_to.window(popup_handle)
+    try:
+        driver.set_window_size(FILTER_POPUP_WIDTH, FILTER_POPUP_HEIGHT)
+        print(
+            f"[Filter] Popup resized to "
+            f"{FILTER_POPUP_WIDTH}x{FILTER_POPUP_HEIGHT}."
+        )
+        return True
+    except Exception as exc:
+        # Geometry is presentation-only.  A window-manager restriction must
+        # not prevent the collector from filling and submitting the filter.
+        print(f"[Filter] Could not resize popup (non-fatal): {exc}")
+        return False
 
 def _dismiss_alert(driver):
     try:
@@ -332,7 +356,8 @@ def _fill_popup(driver, popup_handle, from_date, to_date):
     from selenium.webdriver.support.ui import Select, WebDriverWait
     from selenium.webdriver.support import expected_conditions as EC
     from selenium.webdriver.common.keys import Keys
-    driver.switch_to.window(popup_handle); time.sleep(2); _dismiss_alert(driver)
+    _normalize_filter_popup_window(driver, popup_handle)
+    time.sleep(2); _dismiss_alert(driver)
     try: WebDriverWait(driver,15).until(EC.presence_of_element_located((By.CSS_SELECTOR,"input")))
     except Exception: print("[Filter] Timeout waiting for popup inputs.")
     _dismiss_alert(driver)

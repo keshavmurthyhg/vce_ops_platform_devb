@@ -8,6 +8,7 @@ from flask import (
 
 import pandas as pd
 from io import BytesIO
+import zipfile
 
 from bulk.module.bulk_service import (
     filter_incidents,
@@ -74,6 +75,10 @@ def bulk_download_zip_route():
         data            = request.json
         incident_text   = data.get("incidents", "")
         output_type     = data.get("output_type", "both")
+        if data.get("include_attachments"):
+            from search.module.servicenow_attachment_preferences import attachment_download_enabled
+            if not attachment_download_enabled("bulk_package_enabled"):
+                return jsonify({"error": "Bulk attachment packages are disabled by admin preferences"}), 403
 
         incident_numbers = [
             x.strip()
@@ -85,6 +90,15 @@ def bulk_download_zip_route():
                     len(incident_numbers), output_type)
 
         zip_buffer = generate_bulk_zip_file(incident_numbers, output_type)
+
+        if data.get("include_attachments"):
+            from search.module.servicenow_attachment_scraper import find_attachment_archive
+            with zipfile.ZipFile(zip_buffer, "a", zipfile.ZIP_DEFLATED) as package:
+                for number in incident_numbers:
+                    archive = find_attachment_archive(number)
+                    if archive:
+                        package.write(archive, arcname=f"{number.upper()}/attachments/{archive.name}")
+            zip_buffer.seek(0)
 
         logger.info("Bulk ZIP generated successfully")
         return send_file(

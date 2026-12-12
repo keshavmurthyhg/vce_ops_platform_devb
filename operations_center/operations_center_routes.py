@@ -71,6 +71,9 @@ def _record_ops_completion(tracker):
     """Persist and return the UTC completion time for one successful tracker run."""
     completed_at = datetime.now(timezone.utc).isoformat()
     save_preferences("ops_completion_times", {tracker: completed_at})
+    if tracker in {"incident", "azure", "ptc"}:
+        from search.module.search_scheduler import request_unified_index_refresh
+        request_unified_index_refresh(f"ops-{tracker}-completed")
     return completed_at
 
 
@@ -181,9 +184,6 @@ def refresh_operations_data():
     completed_at = _record_ops_completion(tracker) if tracker in {
         "support", "failure", "incident", "azure", "ptc"
     } else None
-    if completed_at:
-        from notification_controls.alert_runner import run_current_ops_alerts_async
-        run_current_ops_alerts_async()
     status_file = Path("data/refresh_status.txt")
     refresh_time = "Never"
     if status_file.exists():
@@ -223,8 +223,8 @@ def download_snow_report_route():
     try:
         result = download_incident_report()
         if result.get("success"):
-            from notification_controls.alert_runner import run_current_ops_alerts_async
-            run_current_ops_alerts_async()
+            from search.module.search_scheduler import request_unified_index_refresh
+            request_unified_index_refresh("ops-incident-download-completed")
         return jsonify(result), (200 if result.get("success") else 500)
     except Exception as e:
         log.exception(f"ServiceNow incident report download failed: {e}")
@@ -240,8 +240,8 @@ def download_ptc_report_route():
             completed_at = result.get("completed_at") or datetime.now(timezone.utc).isoformat()
             save_preferences("ops_completion_times", {"ptc": completed_at})
             result["completed_at"] = completed_at
-            from notification_controls.alert_runner import run_current_ops_alerts_async
-            run_current_ops_alerts_async()
+            from search.module.search_scheduler import request_unified_index_refresh
+            request_unified_index_refresh("ops-ptc-download-completed")
         return jsonify(result), (200 if result.get("success") else 500)
     except Exception as e:
         log.exception(f"PTC case report download failed: {e}")
@@ -340,8 +340,6 @@ def collect_support_emails():
         from operations_center.module.ops_support_email_collector import get_support_emails
         rows = get_support_emails(limit=limit, date_range_preset=date_range_preset)
         rows = load_support_mails(limit=0)
-        from notification_controls.alert_runner import run_current_ops_alerts_async
-        run_current_ops_alerts_async()
         log.info(f"Collected {len(rows)} support emails from Outlook (limit={limit}, date_range_preset={date_range_preset})")
         return jsonify({"success": True, "data": rows, "count": len(rows),
                         "completed_at": _record_ops_completion("support")})
@@ -359,8 +357,6 @@ def collect_integration_failures():
         from operations_center.module.ops_integration_failure_collector import get_integration_failures
         rows = get_integration_failures(limit=limit, date_range_preset=date_range_preset)
         rows = load_integration_failures(limit=0)
-        from notification_controls.alert_runner import run_current_ops_alerts_async
-        run_current_ops_alerts_async()
         log.info(f"Collected {len(rows)} integration failures from Outlook (limit={limit}, date_range_preset={date_range_preset})")
         return jsonify({"success": True, "data": rows, "count": len(rows),
                         "completed_at": _record_ops_completion("failure")})

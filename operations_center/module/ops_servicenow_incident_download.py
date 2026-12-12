@@ -223,11 +223,10 @@ def _close_completed_report_tab(driver) -> bool:
 
 
 def _merge_incident_workbooks(existing_path: Path, latest_path: Path) -> dict:
-    """Merge latest into existing by Number, with latest rows taking priority.
+    """Merge latest into existing by Number without losing incident history.
 
-    This follows the Excel Merge module's replace-and-append behavior. Columns
-    found only in one workbook are retained; for a matching Number, every
-    column supplied by the latest export (including blank values) wins.
+    Existing incidents are retained, nonblank values from the latest export
+    update matching incidents, and previously unseen incident numbers append.
     """
     import pandas as pd
 
@@ -269,35 +268,24 @@ def _merge_incident_workbooks(existing_path: Path, latest_path: Path) -> dict:
     old_aligned = old_df.reindex(columns=columns, fill_value="")
     new_aligned = new_df.reindex(columns=columns, fill_value="")
 
-    # For columns absent from the latest export, retain existing information
-    # on matching incidents. Columns present in latest always win, even blank.
-    latest_columns = set(new_df.columns)
+    # Start matching incidents from their accumulated historical row. Overlay
+    # only nonblank values from the new report so a sparse export cannot erase
+    # notes or other information collected on an earlier run.
     old_by_key = old_aligned.set_index("number", drop=False)
     for row_index, row in new_aligned.iterrows():
         key = row["number"]
         if key not in old_keys:
             continue
         for column in columns:
-            if column not in latest_columns:
+            value = row[column]
+            if column not in new_df.columns or str(value).strip() == "":
                 new_aligned.at[row_index, column] = old_by_key.at[key, column]
 
-    # The report is the authoritative L2 membership snapshot. An active
-    # incident missing from the latest export has normally moved to another
-    # assignment group; retaining it made every downstream view count it
-    # forever. Keep absent terminal records only as historical data.
+    # Snow.xlsx is the incident history store, not merely a representation of
+    # the latest report. Preserve every row absent from the new export. Status
+    # filters decide whether those historical incidents contribute to KPIs.
     absent = old_aligned[~old_aligned["number"].isin(new_keys)]
-    state_column = next(
-        (column for column in ("incident state", "state", "status") if column in absent.columns),
-        None,
-    )
-    terminal_states = {"resolved", "closed", "cancelled", "canceled"}
-    if state_column:
-        terminal_mask = absent[state_column].astype(str).str.strip().str.casefold().isin(terminal_states)
-        retained = absent[terminal_mask]
-    else:
-        retained = absent.iloc[0:0]
-    removed_active = len(absent) - len(retained)
-    merged = pd.concat([retained, new_aligned], ignore_index=True)
+    merged = pd.concat([absent, new_aligned], ignore_index=True)
     merged = merged.drop_duplicates(subset=["number"], keep="last")
 
     existing_path.parent.mkdir(parents=True, exist_ok=True)
@@ -317,8 +305,8 @@ def _merge_incident_workbooks(existing_path: Path, latest_path: Path) -> dict:
         "updated_rows": len(old_keys & new_keys),
         "new_rows": len(new_keys - old_keys),
         "retained_rows": len(old_keys - new_keys),
-        "retained_historical_rows": len(retained),
-        "removed_active_rows": removed_active,
+        "retained_historical_rows": len(absent),
+        "removed_active_rows": 0,
     }
 
 
@@ -430,8 +418,7 @@ def download_incident_report(downloads_dir: Path | None = None) -> dict:
         log(
             "Merged into data/Snow.xlsx by Number: "
             f"{merge['updated_rows']} updated, {merge['new_rows']} new, "
-            f"{merge['retained_historical_rows']} historical retained, "
-            f"{merge['removed_active_rows']} active no longer in L2 removed "
+            f"{merge['retained_historical_rows']} existing rows retained "
             f"({merge['total_rows']} total)"
         )
         try:

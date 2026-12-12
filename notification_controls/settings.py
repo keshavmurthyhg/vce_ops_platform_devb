@@ -45,6 +45,7 @@ DIGEST_SECTIONS = {
     "onr": "ONR Master Document Cache",
 }
 DIGEST_SECTION_PERIODS = {"none", "morning", "evening", "both"}
+DIGEST_MEMBER_PERIODS = ("morning", "evening")
 MONTHLY_CHARTS = {
     "incidents": "Incidents by status",
     "ptc_cases": "PTC cases by status",
@@ -295,10 +296,30 @@ def validate_members(members):
             raise ValueError("Individual alert selections are invalid.")
         if any(type(value) is not bool for value in alert_rules.values()):
             raise ValueError("Individual alert selections must be true or false.")
+        supplied_digest_periods = member.get("digest_periods")
+        if supplied_digest_periods is None:
+            # Existing recipients selected the digest as one notification.
+            # Preserve that intent by subscribing them to both daily slots.
+            supplied_digest_periods = {
+                period: normalized["command_daily_digest"]
+                for period in DIGEST_MEMBER_PERIODS
+            }
+        if (not isinstance(supplied_digest_periods, dict)
+                or set(supplied_digest_periods) - set(DIGEST_MEMBER_PERIODS)
+                or any(type(value) is not bool for value in supplied_digest_periods.values())):
+            raise ValueError("Daily digest selections must be true or false for morning and evening.")
+        digest_periods = {
+            period: supplied_digest_periods.get(period, False)
+            for period in DIGEST_MEMBER_PERIODS
+        }
+        # The matrix checkbox is the broad daily-digest subscription. Keep it
+        # in sync with the more precise choices edited in the member dialog.
+        normalized["command_daily_digest"] = any(digest_periods.values())
         result.append({
             "email": email,
             "notifications": normalized,
             "alert_rules": {key: alert_rules.get(key, True) for key in ALERT_RULE_LABELS},
+            "digest_periods": digest_periods,
         })
     return result
 
@@ -310,7 +331,8 @@ def load_settings():
                 "alerts": validate_alerts(data.get("alerts", _copy_defaults()))}
     except FileNotFoundError:
         return {"members": [{"email": DEFAULT_RECIPIENT, "notifications": {key: True for key in NOTIFICATIONS},
-                              "alert_rules": {key: True for key in ALERT_RULE_LABELS}}],
+                              "alert_rules": {key: True for key in ALERT_RULE_LABELS},
+                              "digest_periods": {period: True for period in DIGEST_MEMBER_PERIODS}}],
                 "alerts": _copy_defaults()}
 
 
@@ -329,11 +351,13 @@ def save_settings(members, alerts=None):
     return data
 
 
-def recipients_for(notification, rule=None):
+def recipients_for(notification, rule=None, digest_period=None):
     settings = load_settings()
     return [member["email"] for member in settings["members"]
             if member["notifications"].get(notification, False)
-            and (not rule or member["alert_rules"].get(rule, True))]
+            and (not rule or member["alert_rules"].get(rule, True))
+            and (notification != "command_daily_digest" or not digest_period
+                 or member["digest_periods"].get(digest_period, False))]
 
 
 def alert_settings(notification):
@@ -398,6 +422,10 @@ def save_user_subscription(username, email, notifications):
     member["notifications"] = {
         key: member["notifications"][key] if key in MANDATORY_NOTIFICATIONS else notifications[key]
         for key in NOTIFICATIONS
+    }
+    member["digest_periods"] = {
+        period: member["notifications"]["command_daily_digest"]
+        for period in DIGEST_MEMBER_PERIODS
     }
     save_settings(settings["members"], settings["alerts"])
     return user_subscription(username)

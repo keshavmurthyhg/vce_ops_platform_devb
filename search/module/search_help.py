@@ -21,7 +21,7 @@ in a single view.</p>
 <ul>
   <li>Search across four data sources simultaneously</li>
   <li>Vendor Ticket, Azure Bug, Azure User Story, and PTC Article link columns — all clickable</li>
-  <li>Azure User Story environment badges (PROD / QA / TEST / UAT / DEV / WC13) sourced from AOM data</li>
+  <li>Azure User Story environment badges (PROD / QA / TEST / UAT / DEVA / WC13) sourced from AOM data</li>
   <li>Filter by Status, Priority, User Group, and Date</li>
   <li>Sort any column by clicking its header; or set a default sort in Preferences</li>
   <li>Toggle column visibility and row source colouring in ⚙ Preferences</li>
@@ -168,7 +168,7 @@ Each ID appears as an indigo chip. Next to it is a colour-coded environment badg
   <li><span style="background:#d97706;color:#fff;padding:1px 6px;border-radius:8px;font-size:11px">QA</span> — QA environment</li>
   <li><span style="background:#0891b2;color:#fff;padding:1px 6px;border-radius:8px;font-size:11px">TEST</span> — Test environment</li>
   <li><span style="background:#7c3aed;color:#fff;padding:1px 6px;border-radius:8px;font-size:11px">UAT</span> — User acceptance testing</li>
-  <li><span style="background:#64748b;color:#fff;padding:1px 6px;border-radius:8px;font-size:11px">DEV</span> — Development / devA</li>
+  <li><span style="background:#64748b;color:#fff;padding:1px 6px;border-radius:8px;font-size:11px">DEVA</span> — Development A</li>
   <li><span style="background:#0f766e;color:#fff;padding:1px 6px;border-radius:8px;font-size:11px">WC13</span> — WC13 server</li>
 </ul>
 <p>The badge environment is sourced from <code>AOM_user_stories.csv</code> — first from the

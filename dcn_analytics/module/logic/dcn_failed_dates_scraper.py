@@ -1,10 +1,10 @@
 """Recheck suspicious DCN sequence gaps produced by daily automation.
 
-When the newest daily summary reports more than ten skipped DCNs, this module
-uses the preceding reported skip date and the current date as an exact,
-inclusive recovery window. This is important when several daily runs were
-missed: stopping at the date where the oversized gap was first reported would
-leave all subsequently created DCNs absent and preserve the false gap.
+When a recent daily summary reports more than ten skipped DCNs, this module
+finds the newest such row and uses the preceding chronological checkpoint and
+the current date as an exact, inclusive recovery window. This is important
+when a newer, smaller gap exists: inspecting only the first dashboard row
+would otherwise leave the older oversized gap permanently unrecovered.
 """
 from __future__ import annotations
 
@@ -238,12 +238,16 @@ def large_gap_recovery_window(
     threshold=LARGE_SEQUENCE_GAP_THRESHOLD,
     current_date=None,
 ):
-    """Return the previous reported date through today for a suspicious gap."""
-    if not daily_summary or len(daily_summary) < 2:
+    """Return the checkpoint before the newest oversized gap through today.
+
+    Dashboard rows are newest-first.  The oversized gap is not necessarily in
+    row zero: a later normal-sized gap can appear above an unresolved large
+    one.  For the selected row, the following row is its older chronological
+    checkpoint.  If no older row exists, start on the gap row's own date.
+    """
+    if not daily_summary:
         return None
-    newest, previous = daily_summary[0], daily_summary[1]
     try:
-        skipped = int(newest.get("Sequence Skipped", 0))
         from datetime import datetime
 
         def parse(value):
@@ -253,11 +257,17 @@ def large_gap_recovery_window(
             except ValueError:
                 return datetime.strptime(text, "%d-%b-%Y").date()
 
-        start = parse(previous["Date"])
+        gap_index = next(
+            index
+            for index, row in enumerate(daily_summary)
+            if int(row.get("Sequence Skipped", 0)) > threshold
+        )
+        checkpoint_index = min(gap_index + 1, len(daily_summary) - 1)
+        start = parse(daily_summary[checkpoint_index]["Date"])
         end = parse(current_date) if current_date is not None else date.today()
-    except (KeyError, TypeError, ValueError):
+    except (KeyError, StopIteration, TypeError, ValueError):
         return None
-    if skipped <= threshold or start > end:
+    if start > end:
         return None
     return start.isoformat(), end.isoformat()
 
@@ -299,7 +309,7 @@ def recheck_large_daily_gap(*, threshold=LARGE_SEQUENCE_GAP_THRESHOLD):
     if window is None:
         return {
             "success": True, "skipped": True, "job": "catchup", "count": 0,
-            "new_count": 0, "message": "No newest daily sequence gap above 10 DCNs.",
+            "new_count": 0, "message": "No daily sequence gap above 10 DCNs.",
         }
     return collect_failed_dates_data(window[0], window[1])
 

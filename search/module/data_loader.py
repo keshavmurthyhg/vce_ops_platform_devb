@@ -34,6 +34,27 @@ def col(df, *names):
     return None
 
 
+def _all_row_text(df):
+    """Combine every source column so Windchill references are not lost.
+
+    Source exports are not consistent about where users enter a DCN or part
+    statement.  The extractors themselves require a WC suffix, CAD extension,
+    or nearby part terminology, so scanning the whole row remains contextual
+    instead of treating every numeric value as a part number.
+    """
+    if df.empty:
+        return pd.Series(dtype=str, index=df.index)
+    return df.fillna("").astype(str).agg("\n".join, axis=1)
+
+
+def _windchill_columns(df):
+    row_text = _all_row_text(df)
+    return (
+        row_text.apply(extract_dcn_column),
+        row_text.apply(extract_part_column),
+    )
+
+
 # -------------------------------
 # AZURE
 # -------------------------------
@@ -44,12 +65,15 @@ def build_azure(df):
     for values in (col(df, "title"), descriptions, resolutions):
         if values is not None:
             reference_text = reference_text + "\n" + values.fillna("").astype(str)
+    dcn_numbers, part_numbers = _windchill_columns(df)
     return pd.DataFrame({
         "Number": col(df, "id"),
         "Description": col(df, "title"),
         "Full Description": descriptions,
         "Resolution Notes": resolutions,
         "PTC Articles": reference_text.apply(lambda value: ", ".join(_extract_ptc_articles(value))),
+        "DCN Numbers": dcn_numbers,
+        "Part Numbers": part_numbers,
         "Priority": col(df, "release_windchill"),
         "Status": col(df, "state"),
         "Created By": col(df, "created by"),
@@ -81,6 +105,7 @@ def build_jira(df):
     for values in (titles, col(df, "description"), col(df, "comments"), col(df, "tags")):
         if values is not None:
             reference_text = reference_text + "\n" + values.fillna("").astype(str)
+    dcn_numbers, part_numbers = _windchill_columns(df)
     return pd.DataFrame({
         "Number": keys,
         "Azure Archive ID": archive_ids,
@@ -92,6 +117,8 @@ def build_jira(df):
         "Full Description": clean_titles,
         "Resolution Notes": None,
         "PTC Articles": reference_text.apply(lambda value: ", ".join(_extract_ptc_articles(value))),
+        "DCN Numbers": dcn_numbers,
+        "Part Numbers": part_numbers,
         "Priority": col(df, "tags"),
         "Status": col(df, "state"),
         "Created By": None,
@@ -133,14 +160,14 @@ _ENV_TITLE_PATTERNS = [
     (_re.compile(r"[\s\-–]+QA\s*$",               _re.IGNORECASE), "QA"),
     (_re.compile(r"[\s\-–]+TEST(?:ING)?\s*$",    _re.IGNORECASE), "TEST"),
     (_re.compile(r"[\s\-–]+UAT\s*$",             _re.IGNORECASE), "UAT"),
-    (_re.compile(r"[\s\-–]+DEVA?\s*$",           _re.IGNORECASE), "DEV"),
+    (_re.compile(r"[\s\-–]+DEVA?\s*$",           _re.IGNORECASE), "DEVA"),
     (_re.compile(r"[\s\-–]+WC13\s*$",            _re.IGNORECASE), "WC13"),
     # Also match mid-title like "... on PROD server" / "... in QA environment"
     (_re.compile(r"\bPROD(?:UCTION)?(?:\s+(?:server|env(?:ironment)?|instance))?\b", _re.IGNORECASE), "PROD"),
     (_re.compile(r"\bQA(?:\s+(?:server|env(?:ironment)?|instance))?\b",               _re.IGNORECASE), "QA"),
     (_re.compile(r"\bTEST(?:ING)?(?:\s+(?:server|env(?:ironment)?|instance))?\b",    _re.IGNORECASE), "TEST"),
     (_re.compile(r"\bUAT(?:\s+(?:server|env(?:ironment)?|instance))?\b",             _re.IGNORECASE), "UAT"),
-    (_re.compile(r"\bDEVA?(?:\s+(?:server|env(?:ironment)?|instance))?\b",           _re.IGNORECASE), "DEV"),
+    (_re.compile(r"\bDEVA?(?:\s+(?:server|env(?:ironment)?|instance))?\b",           _re.IGNORECASE), "DEVA"),
     (_re.compile(r"\bWC13\b",                                                         _re.IGNORECASE), "WC13"),
 ]
 
@@ -150,7 +177,7 @@ _ENV_TAG_PATTERNS = [
     (_re.compile(r"\bQA\b",               _re.IGNORECASE), "QA"),
     (_re.compile(r"\bTEST(?:ING)?\b",    _re.IGNORECASE), "TEST"),
     (_re.compile(r"\bUAT\b",             _re.IGNORECASE), "UAT"),
-    (_re.compile(r"\bDEVA?\b",           _re.IGNORECASE), "DEV"),
+    (_re.compile(r"\bDEVA?\b",           _re.IGNORECASE), "DEVA"),
     (_re.compile(r"\bWC13\b",            _re.IGNORECASE), "WC13"),
 ]
 
@@ -297,11 +324,14 @@ def build_aom(df):
                         break
         env_series.append(env or "")
 
+    dcn_numbers, part_numbers = _windchill_columns(df)
     return pd.DataFrame({
         "Number":           col(df, "id"),
         "Description":      col(df, "title"),
         "Full Description": col(df, "title"),
         "Resolution Notes": None,
+        "DCN Numbers":      dcn_numbers,
+        "Part Numbers":     part_numbers,
         "Environment":      env_series,
         "Priority":         col(df, "priority", "tags"),
         "Status":           col(df, "state"),
@@ -363,17 +393,10 @@ def build_snow(df):
     def _safe_str(v):
         return "" if (v is None or (isinstance(v, float) and v != v)) else str(v)
 
+    all_row_text = _all_row_text(df)
+
     def _combined_notes(row_idx):
-        parts = []
-        if description_col is not None:
-            parts.append(_safe_str(description_col.iloc[row_idx]))
-        if work_notes_col is not None:
-            parts.append(_safe_str(work_notes_col.iloc[row_idx]))
-        if add_comments_col is not None:
-            parts.append(_safe_str(add_comments_col.iloc[row_idx]))
-        if resolution_col is not None:
-            parts.append(_safe_str(resolution_col.iloc[row_idx]))
-        return "\n".join(p for p in parts if p)
+        return _safe_str(all_row_text.iloc[row_idx])
 
     n = len(df)
 
@@ -439,12 +462,15 @@ def build_ptc(df):
     for values in (subject, resolution, col(df, "description", "problem description")):
         if values is not None:
             reference_text = reference_text + "\n" + values.fillna("").astype(str)
+    dcn_numbers, part_numbers = _windchill_columns(df)
     return pd.DataFrame({
         "Number": col(df, "case number"),
         "Description": col(df, "subject"),
         "Full Description": col(df, "description", "problem description"),
         "Resolution Notes": resolution,
         "PTC Articles": reference_text.apply(lambda value: ", ".join(_extract_ptc_articles(value))),
+        "DCN Numbers": dcn_numbers,
+        "Part Numbers": part_numbers,
         "Priority": col(df, "severity"),
         "Status": col(df, "status"),
         "Created By": col(df, "case contact"),
@@ -458,6 +484,45 @@ def build_ptc(df):
 # -------------------------------
 # LOAD DATA
 # -------------------------------
+def _merge_latest_snow_snapshot(history, snapshot):
+    """Overlay the Ops Center snapshot without discarding Search history fields."""
+    if history.empty or snapshot.empty:
+        return snapshot.copy() if history.empty else history.copy()
+
+    history = history.copy()
+    snapshot = snapshot.copy()
+    history.columns = history.columns.astype(str).str.strip().str.lower()
+    snapshot.columns = snapshot.columns.astype(str).str.strip().str.lower()
+    snapshot = snapshot.rename(columns={
+        source: target
+        for source, target in {
+            "status": "incident state",
+            "vendor ticket": "u_vendor_reference",
+            "created date": "created",
+            "resolved date": "resolved",
+        }.items()
+        if source in snapshot.columns and target in history.columns
+    })
+    if "number" not in history.columns or "number" not in snapshot.columns:
+        return history
+
+    history["number"] = history["number"].fillna("").astype(str).str.strip().str.upper()
+    snapshot["number"] = snapshot["number"].fillna("").astype(str).str.strip().str.upper()
+    snapshot = snapshot[snapshot["number"].ne("")].drop_duplicates("number", keep="last")
+
+    history = history.set_index("number", drop=False)
+    snapshot = snapshot.set_index("number", drop=False)
+    shared_columns = [column for column in snapshot.columns if column in history.columns]
+    shared_numbers = history.index.intersection(snapshot.index)
+    history.loc[shared_numbers, shared_columns] = snapshot.loc[shared_numbers, shared_columns]
+
+    new_numbers = snapshot.index.difference(history.index)
+    if len(new_numbers):
+        additions = snapshot.loc[new_numbers].reindex(columns=history.columns, fill_value="")
+        history = pd.concat([history, additions])
+    return history.reset_index(drop=True)
+
+
 def _build_data_from_sources():
 
     # Reset AOM cache on each data reload so new AOM file is picked up
@@ -484,6 +549,21 @@ def _build_data_from_sources():
         _dl_log.info(f"Loaded Snow.xlsx — {len(snow)} rows")
     except Exception as e:
         _dl_log.warning(f"Snow.xlsx unavailable, skipping: {e}")
+
+    # Operations Center refreshes this workbook independently of Snow.xlsx.
+    # Overlay its current fields while retaining Search's historical notes.
+    try:
+        ops_snow = pd.read_excel(
+            "data/cache/snow_incidents_by_status.xlsx",
+            sheet_name="SNOW_Incidents",
+            engine="openpyxl",
+        )
+        snow = _merge_latest_snow_snapshot(snow, ops_snow)
+        _dl_log.info(f"Merged {len(ops_snow)} current Operations Center SNOW rows")
+    except FileNotFoundError:
+        pass
+    except Exception as e:
+        _dl_log.warning(f"Operations Center SNOW snapshot unavailable, skipping: {e}")
 
     try:
         ptc = pd.read_csv("data/Ptc.csv", index_col=False, engine="python")
@@ -564,7 +644,7 @@ def _build_data_from_sources():
 # CSV/XLSX parsing and cross-reference extraction out of those request paths by
 # materialising one workbook and caching the loaded DataFrame in memory.
 from pathlib import Path as _Path
-from threading import RLock as _RLock
+from threading import Lock as _Lock, RLock as _RLock, Thread as _Thread
 
 _UNIFIED_INDEX_PATH = _Path("data/history/unified_search_cross_links.xlsx")
 _UNIFIED_CACHE_PATH = _Path("data/history/unified_search_cross_links.pkl")
@@ -576,8 +656,10 @@ _SOURCE_PATHS = (
     _Path("data/AOM_user_stories.csv"),
     _Path("data/AOM_user_stories.xlsx"),
     _Path("data/jira_archieve_08Dec2026.csv"),
+    _Path("data/cache/snow_incidents_by_status.xlsx"),
 )
 _INDEX_LOCK = _RLock()
+_REFRESH_LOCK = _Lock()
 _INDEX_CACHE = {"mtime": None, "df": None, "info": None}
 
 
@@ -913,7 +995,11 @@ def _write_unified_index(df, refreshed_at):
     wb.calculation.iterate = True
     wb.calculation.iterateCount = 100
     wb.calculation.iterateDelta = 0.001
-    wb.save(_UNIFIED_INDEX_PATH)
+    # Publish the workbook atomically. Request threads can continue reading the
+    # previous unified dataset while a background rebuild is in progress.
+    temporary_index = _UNIFIED_INDEX_PATH.with_suffix(".tmp.xlsx")
+    wb.save(temporary_index)
+    temporary_index.replace(_UNIFIED_INDEX_PATH)
 
     # Excel remains the human-readable history artifact.  Keep a local binary
     # companion for request-time reads; parsing the workbook costs 10+ seconds.
@@ -967,11 +1053,46 @@ def rebuild_unified_index():
     return df, info
 
 
-def load_data():
-    """Read the prepared unified history without touching the main sources."""
-    with _INDEX_LOCK:
-        if not _UNIFIED_INDEX_PATH.exists():
+def _refresh_unified_index_in_background():
+    """Refresh stale materialized data without delaying an HTTP request."""
+    if not _REFRESH_LOCK.acquire(blocking=False):
+        return
+    try:
+        if _index_is_stale():
             rebuild_unified_index()
+    except Exception:
+        import logging
+        logging.getLogger("search").exception("Background unified Search refresh failed")
+    finally:
+        _REFRESH_LOCK.release()
+
+
+def schedule_unified_index_refresh():
+    """Start one best-effort stale-data check/rebuild on a daemon thread."""
+    if _REFRESH_LOCK.locked():
+        return
+    _Thread(
+        target=_refresh_unified_index_in_background,
+        name="search-unified-index-refresh",
+        daemon=True,
+    ).start()
+
+
+def load_data():
+    """Read prepared unified history; never rebuild it on the request thread."""
+    with _INDEX_LOCK:
+        # A normal page load must only consume materialized data. Source
+        # freshness checks (including workbook schema inspection) and rebuilds
+        # are owned by the backend scheduler and scraper-completion hooks.
+        if not _UNIFIED_INDEX_PATH.exists():
+            if _UNIFIED_CACHE_PATH.exists():
+                cached = pd.read_pickle(_UNIFIED_CACHE_PATH)
+                df = cached["df"].fillna("")
+                info = cached["info"]
+                return df.copy(), info
+            raise FileNotFoundError(
+                "Unified Search data is being prepared; retry shortly"
+            )
 
         mtime = _UNIFIED_INDEX_PATH.stat().st_mtime
         if _INDEX_CACHE["df"] is not None and _INDEX_CACHE["mtime"] == mtime:

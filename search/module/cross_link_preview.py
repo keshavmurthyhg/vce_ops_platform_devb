@@ -29,6 +29,38 @@ def _windchill_environment_overrides(incident_number, work_notes):
     return overrides
 
 
+def _deduplicate_linked_records(records):
+    """Collapse duplicate linked rows, treating JIRA archive as JIRA."""
+    deduplicated = []
+    positions = {}
+    for record in records:
+        record = dict(record)
+        record_type = str(record.get("type") or "").strip()
+        number = str(record.get("number") or "").strip().upper()
+        semantic_type = "jira" if record_type.casefold().startswith("jira") else record_type.casefold()
+        key = (semantic_type, number)
+        if not number or key not in positions:
+            positions[key] = len(deduplicated)
+            deduplicated.append(record)
+            continue
+
+        index = positions[key]
+        existing = deduplicated[index]
+        # Prefer the authoritative tracker row over the synthetic archive
+        # reference, but retain useful link/detail fields if they are missing.
+        prefer_current = (
+            semantic_type == "jira"
+            and record_type.casefold() == "jira"
+            and str(existing.get("type") or "").casefold() != "jira"
+        )
+        primary, secondary = (record, existing) if prefer_current else (existing, record)
+        for field in ("url", "subject", "status", "owner", "environment"):
+            if not primary.get(field) and secondary.get(field):
+                primary[field] = secondary[field]
+        deduplicated[index] = primary
+    return deduplicated
+
+
 def build_cross_link_preview(source, number, *, include_communication=True):
     """Return linked records and incident detail for a tracker reference.
 
@@ -68,11 +100,20 @@ def build_cross_link_preview(source, number, *, include_communication=True):
             for item in linked_records
         }
         for ref in prepared.get("references") or []:
-            if ref.get("type") not in {"ptc_article", "azure_user_story"}:
+            if ref.get("type") not in {"ptc_article", "azure_user_story", "jira"}:
                 continue
-            ref_type = "PTC article" if ref.get("type") == "ptc_article" else "Azure user story"
+            ref_type = {
+                "ptc_article": "PTC article", "azure_user_story": "Azure user story",
+                "jira": "JIRA archive",
+            }[ref.get("type")]
             ref_number = str(ref.get("id") or "")
             key = (ref_type.casefold(), ref_number.casefold())
+            if ref.get("type") == "jira" and any(
+                str(item.get("number") or "").casefold() == ref_number.casefold()
+                and str(item.get("type") or "").casefold().startswith("jira")
+                for item in linked_records
+            ):
+                continue
             if not ref_number or key in existing:
                 continue
             linked_records.append({
@@ -94,6 +135,8 @@ def build_cross_link_preview(source, number, *, include_communication=True):
         } for ref in prepared.get("references") or []
           if ref.get("type") in {"dcn", "part"} and ref.get("id")]
         incident_reports.append(report)
+
+    linked_records = _deduplicate_linked_records(linked_records)
 
     for record in linked_records:
         if str(record.get("number") or "").upper().startswith("INC"):

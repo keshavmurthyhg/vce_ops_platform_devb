@@ -29,6 +29,7 @@ import pandas as pd
 
 from common.utils.wc_badges import extract_dcn_numbers, extract_part_numbers
 from common.utils.windchill_env import get_windchill_home_url
+from common.utils.links import JIRA_ARCHIVE_QUERY_URL, get_url
 
 logger = logging.getLogger("references_service")
 
@@ -52,6 +53,43 @@ _PTC_ARTICLE2 = re.compile(
     r"https?://(?:www\.)?ptc\.com[^\s\"'<>]*?/([A-Za-z]{2}\d{4,})/?\b",
     re.IGNORECASE,
 )
+_JIRA_KEY = re.compile(r"\b(VCEPLM-\d+)\b", re.IGNORECASE)
+_JIRA_ARCHIVE_CACHE = None
+
+
+def _jira_archive_ids():
+    """Map legacy JIRA keys to archived Azure IDs when the catalogue exists."""
+    global _JIRA_ARCHIVE_CACHE
+    if _JIRA_ARCHIVE_CACHE is not None:
+        return _JIRA_ARCHIVE_CACHE
+    _JIRA_ARCHIVE_CACHE = {}
+    path = os.path.join("data", "jira_archieve_08Dec2026.csv")
+    try:
+        frame = pd.read_csv(path, dtype=str).fillna("")
+        frame.columns = frame.columns.astype(str).str.strip().str.lower()
+        if "title" in frame.columns and "id" in frame.columns:
+            for _, row in frame.iterrows():
+                match = _JIRA_KEY.search(str(row.get("title", "")))
+                if match and str(row.get("id", "")).strip():
+                    _JIRA_ARCHIVE_CACHE[match.group(1).upper()] = str(row["id"]).strip()
+    except Exception as exc:
+        logger.debug("JIRA archive catalogue unavailable: %s", exc)
+    return _JIRA_ARCHIVE_CACHE
+
+
+def _extract_jira_refs(text):
+    refs = []
+    archive_ids = _jira_archive_ids()
+    for key in dict.fromkeys(match.upper() for match in _JIRA_KEY.findall(text or "")):
+        archive_id = archive_ids.get(key, "")
+        refs.append({
+            "type": "jira", "id": key,
+            "url": get_url("jira", archive_id) if archive_id else JIRA_ARCHIVE_QUERY_URL,
+            "label": f"JIRA {key}", "environment": None,
+            "context": f"Archived work item {archive_id}" if archive_id else "Archived JIRA reference",
+            "archive_id": archive_id,
+        })
+    return refs
 
 # Environment keywords for Tags and Title lookup
 _ENV_TAG_PATTERNS = [
@@ -59,7 +97,7 @@ _ENV_TAG_PATTERNS = [
     (re.compile(r"\bQA\b",               re.IGNORECASE), "QA"),
     (re.compile(r"\bTEST(?:ING)?\b",    re.IGNORECASE), "TEST"),
     (re.compile(r"\bUAT\b",             re.IGNORECASE), "UAT"),
-    (re.compile(r"\bDEVA?\b",           re.IGNORECASE), "DEV"),
+    (re.compile(r"\bDEVA?\b",           re.IGNORECASE), "DEVA"),
     (re.compile(r"\bWC13\b",            re.IGNORECASE), "WC13"),
     (re.compile(r"\bSTAGE?\b",          re.IGNORECASE), "STAGE"),
 ]
@@ -68,13 +106,13 @@ _ENV_TITLE_PATTERNS = [
     (re.compile(r"[\s\-–]+QA\s*$",               re.IGNORECASE), "QA"),
     (re.compile(r"[\s\-–]+TEST(?:ING)?\s*$",    re.IGNORECASE), "TEST"),
     (re.compile(r"[\s\-–]+UAT\s*$",             re.IGNORECASE), "UAT"),
-    (re.compile(r"[\s\-–]+DEVA?\s*$",           re.IGNORECASE), "DEV"),
+    (re.compile(r"[\s\-–]+DEVA?\s*$",           re.IGNORECASE), "DEVA"),
     (re.compile(r"[\s\-–]+WC13\s*$",            re.IGNORECASE), "WC13"),
     (re.compile(r"\bPROD(?:UCTION)?(?:\s+(?:server|env(?:ironment)?))?\b", re.IGNORECASE), "PROD"),
     (re.compile(r"\bQA(?:\s+(?:server|env(?:ironment)?))?\b",               re.IGNORECASE), "QA"),
     (re.compile(r"\bTEST(?:ING)?(?:\s+(?:server|env(?:ironment)?))?\b",    re.IGNORECASE), "TEST"),
     (re.compile(r"\bUAT(?:\s+(?:server|env(?:ironment)?))?\b",             re.IGNORECASE), "UAT"),
-    (re.compile(r"\bDEVA?(?:\s+(?:server|env(?:ironment)?))?\b",           re.IGNORECASE), "DEV"),
+    (re.compile(r"\bDEVA?(?:\s+(?:server|env(?:ironment)?))?\b",           re.IGNORECASE), "DEVA"),
     (re.compile(r"\bWC13\b",                                                 re.IGNORECASE), "WC13"),
 ]
 
@@ -324,17 +362,24 @@ def extract_references(data: dict) -> list:
         id:          str           # work item ID or article ID
         url:         str           # canonical URL
         label:       str           # human-readable label
-        environment: str | None    # TEST / QA / PROD / UAT / DEV or None
+        environment: str | None    # TEST / QA / PROD / UAT / DEVA or None
         context:     str           # surrounding sentence explaining why
     }
     Deduplicated by (type, id).
     """
     note_fields = [
+        _safe(data.get("short_description",  data.get("Short description", ""))),
         _safe(data.get("description",        data.get("Description",         ""))),
         _safe(data.get("work_notes",         data.get("Work notes",         ""))),
         _safe(data.get("additional_comments", data.get("Additional comments",""))),
         _safe(data.get("resolution_notes",    data.get("Resolution notes",  ""))),
     ]
+    # Preview payloads and tracker exports evolve independently and may place a
+    # useful statement in fields such as title, subject, problem, or analysis.
+    # Include every scalar column after the conventional narrative fields.
+    for value in data.values():
+        if isinstance(value, (str, int, float)) and _safe(value) not in note_fields:
+            note_fields.append(_safe(value))
     combined = "\n".join(f for f in note_fields if f)
 
     if not combined:
@@ -345,21 +390,23 @@ def extract_references(data: dict) -> list:
     ptc_refs   = _extract_ptc_refs(combined)
     dcn_refs   = _extract_dcn_refs(combined)
     part_refs  = _extract_part_refs(combined)
+    jira_refs  = _extract_jira_refs(combined)
 
     # Deduplicate by (type, id)
     seen = set()
     result = []
-    for r in azure_refs + ptc_refs + dcn_refs + part_refs:
+    for r in azure_refs + ptc_refs + dcn_refs + part_refs + jira_refs:
         key = (r["type"], r["id"])
         if key not in seen:
             seen.add(key)
             result.append(r)
 
-    logger.info("References extracted: %d azure, %d ptc, %d dcn, %d part (total=%d)",
+    logger.info("References extracted: %d azure, %d ptc, %d dcn, %d part, %d jira (total=%d)",
                 len([r for r in result if r["type"]=="azure_user_story"]),
                 len([r for r in result if r["type"]=="ptc_article"]),
                 len([r for r in result if r["type"]=="dcn"]),
                 len([r for r in result if r["type"]=="part"]),
+                len([r for r in result if r["type"]=="jira"]),
                 len(result))
     return result
 
@@ -403,7 +450,7 @@ def render_references_html(refs: list) -> str:
     }
     ENV_COLORS  = {
         "PROD": "#16a34a", "QA": "#d97706", "TEST": "#0891b2",
-        "UAT": "#7c3aed",  "DEV": "#64748b", "STAGE": "#64748b",
+        "UAT": "#7c3aed",  "DEVA": "#64748b", "STAGE": "#64748b",
         "WC13": "#0f766e",
     }
 
@@ -412,6 +459,8 @@ def render_references_html(refs: list) -> str:
         color   = TYPE_COLOR.get(r["type"], "#64748b")
         icon    = TYPE_ICON.get(r["type"], "⚪")
         env     = r.get("environment")
+        if str(env or "").strip().upper() == "DEV":
+            env = "DEVA"
         ctx     = r.get("context", "")
         env_badge = ""
         if env:

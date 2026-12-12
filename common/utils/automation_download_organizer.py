@@ -59,14 +59,18 @@ def _destination_folder(module: str) -> Path:
 
 
 def download_timestamp(module: str, now: datetime | None = None) -> str:
-    """Return the common, module-aware timestamp used in downloaded filenames."""
+    """Return the common, module-aware timestamp used in downloaded filenames.
+
+    ServiceNow and the other Ops trackers use ``DDMMMYYYY_HHMMIST`` with an
+    uppercase English month token, for example ``11DEC2026_0908IST``.
+    """
     module = module.lower().strip()
     if module not in _MODULE_FOLDERS:
         raise ValueError(f"Unsupported download module: {module!r}")
     timestamp = _clock(module, now)
     if module == "dcn":
         return timestamp.strftime("%Y%m%d_%H%M%Z")
-    return timestamp.strftime("%d%b%Y_%H%MIST")
+    return timestamp.strftime("%d%b%Y_%H%MIST").upper()
 
 
 def archive_completed_export(

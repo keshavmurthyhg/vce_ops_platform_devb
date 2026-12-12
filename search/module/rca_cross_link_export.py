@@ -9,11 +9,11 @@ from search.module.cross_link_preferences import (
 def build_rca_export_payload(data, problem="", root_cause="", resolution=""):
     references = list(data.get("references") or [])
     linked = [{
-        "type": "PTC article" if ref.get("type") == "ptc_article" else "Azure user story",
+        "type": {"ptc_article": "PTC article", "azure_user_story": "Azure user story", "jira": "JIRA archive"}[ref.get("type")],
         "number": ref.get("id"), "url": ref.get("url"),
         "environment": ref.get("environment") or "", "status": "Reference",
         "subject": ref.get("context") or ref.get("label") or "",
-    } for ref in references if ref.get("type") in {"ptc_article", "azure_user_story"}]
+    } for ref in references if ref.get("type") in {"ptc_article", "azure_user_story", "jira"}]
     windchill = [{
         "type": ref.get("type"), "number": ref.get("id"),
         "url": ref.get("url"), "environment": ref.get("environment") or "",

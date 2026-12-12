@@ -22,10 +22,14 @@ if (window.self !== window.top) {
    so callers can show accurate success/failure feedback instead of
    assuming success. */
 function copyToClipboard(text) {
+    // Copy synchronously while the originating click still owns user
+    // activation. Opening a target=_blank link can consume that activation
+    // before the asynchronous Clipboard API promise is serviced.
+    const fallbackCopied = _copyToClipboardFallback(text);
     if (window.isSecureContext && navigator.clipboard && navigator.clipboard.writeText) {
-        return navigator.clipboard.writeText(text).then(() => true).catch(() => _copyToClipboardFallback(text));
+        return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopied);
     }
-    return Promise.resolve(_copyToClipboardFallback(text));
+    return Promise.resolve(fallbackCopied);
 }
 
 function _copyToClipboardFallback(text) {

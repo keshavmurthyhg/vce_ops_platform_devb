@@ -3575,6 +3575,31 @@ html.theme-system select.env-badge { color-scheme: only light; }
 }
 [data-theme="dark"] .toolbar-search-input::placeholder { color: var(--ds-input-placeholder) !important; }
 
+/* Search surfaces intentionally use single-line textareas. Chromium's password
+   manager can offer saved credentials on any focused input on a login origin,
+   even when type=search and autocomplete explicitly excludes credentials. */
+textarea.global-search-input,
+textarea.top-search-input,
+textarea.fly-toolbar-search-input,
+textarea.toolbar-search-input {
+    height: 30px;
+    resize: none;
+    overflow: hidden;
+    white-space: nowrap;
+    font-family: inherit;
+    line-height: 28px;
+    text-align: left;
+    vertical-align: middle;
+    box-sizing: border-box;
+}
+
+textarea.global-search-input,
+textarea.top-search-input,
+textarea.fly-toolbar-search-input {
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
 /* ─── Status pills — Operations Center ───────────────────────────────────── */
 [data-theme="dark"] .status-pill,
 [data-theme="dark"] .ops-status-pill {

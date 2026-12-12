@@ -194,7 +194,8 @@ function downloadBulkZip() {
         },
         body: JSON.stringify({
             incidents: incidents,
-            output_type: document.getElementById("bulk_output_type").value
+            output_type: document.getElementById("bulk_output_type").value,
+            include_attachments: document.getElementById("includeBulkAttachments")?.checked || false
         })
     })
     .then(response => response.blob())
@@ -216,6 +217,11 @@ function downloadBulkZip() {
         console.error(error);
     });
 }
+
+fetch("/api/search/attachment-preferences").then(r=>r.ok?r.json():null).then(p=>{
+    const input=document.getElementById("includeBulkAttachments");
+    if(input && (!p?.enabled || !p?.downloads?.bulk_package_enabled)) input.closest("label").hidden=true;
+}).catch(()=>{});
 
 
 function downloadFailedReport() {

@@ -121,11 +121,13 @@
                     <circle cx="8.5" cy="8.5" r="5.5"/>
                     <line x1="13" y1="13" x2="18" y2="18"/>
                 </svg>
-                <input type="text" id="globalSearchInput"
+                <textarea id="globalSearchInput" rows="1" wrap="off"
                        class="global-search-input"
                        placeholder="Search incidents, reports, and modules..."
-                       autocomplete="off" readonly onfocus="this.removeAttribute('readonly')"
-                       onkeyup="executePageSearch(this.value)">
+                       name="ops_global_search" autocomplete="section-ops-search one-time-code"
+                       data-lpignore="true" data-1p-ignore="true" data-bwignore="true"
+                       readonly onfocus="this.removeAttribute('readonly')"
+                       onkeyup="executePageSearch(this.value)" onkeydown="if(event.key==='Enter') event.preventDefault();"></textarea>
             </div>
         </div>
 
@@ -142,12 +144,14 @@
                         <line x1="13" y1="13" x2="18" y2="18"/>
                     </svg>
                 </button>
-                <input type="text" id="snowSearchInput"
+                <textarea id="snowSearchInput" rows="1" wrap="off"
                        class="top-search-input"
                        placeholder="Search page content..."
-                       autocomplete="off" readonly onfocus="this.removeAttribute('readonly')"
+                       name="ops_page_search" autocomplete="section-ops-search one-time-code"
+                       data-lpignore="true" data-1p-ignore="true" data-bwignore="true"
+                       readonly onfocus="this.removeAttribute('readonly')"
                        oninput="executePageSearch(this.value)"
-                       onkeydown="if(event.key==='Escape') toggleSnowSearch();">
+                       onkeydown="if(event.key==='Enter') event.preventDefault(); if(event.key==='Escape') toggleSnowSearch();"></textarea>
             </div>
 
             <!-- Help — circular button, Explorer-style dropdown -->
@@ -286,10 +290,10 @@
                     <button class="fly-toolbar-icon-btn" onclick="toggleFlyPanelSearch()" title="Search / filter this panel">
                         {{ common_icon('search', '', 15) }}
                     </button>
-                    <input type="text" class="fly-toolbar-search-input" id="flyToolbarSearchInput"
+                    <textarea class="fly-toolbar-search-input" id="flyToolbarSearchInput" rows="1" wrap="off"
                            placeholder="Filter…" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')"
                            oninput="filterActiveFlyPanel(this.value)"
-                           onkeydown="if(event.key==='Escape') toggleFlyPanelSearch(false);">
+                           onkeydown="if(event.key==='Enter') event.preventDefault(); if(event.key==='Escape') toggleFlyPanelSearch(false);"></textarea>
                 </div>
                 {% if current_user and current_user.role == 'admin' %}
                 <button class="fly-toolbar-icon-btn" onclick="openDownloadPanel()" title="Download">
@@ -1236,8 +1240,8 @@ document.addEventListener('click', (e) => {
     timerHandle = setInterval(tick, 1000);
 })();
 </script>
-<script src="{{ url_for('common_static.static', filename='js/common.js') }}"></script>
-<script src="{{ url_for('common_static.static', filename='js/badges.js') }}"></script>
+<script src="{{ url_for('common_static.static', filename='js/common.js', v='20261210-clipboard') }}"></script>
+<script src="{{ url_for('common_static.static', filename='js/badges.js', v='20261210-clipboard') }}"></script>
 <script src="{{ url_for('common_static.static', filename='js/dashboard_components.js', v='20261001-layout4') }}"></script>
 <script src="{{ url_for('common_static.static', filename='js/event_viewer_float.js') }}"></script>
 <script src="{{ url_for('common_static.static', filename='js/tracker_alert_feed.js', v='20261110-dismissible-centered') }}"></script>
@@ -1260,17 +1264,76 @@ document.addEventListener('click', (e) => {
    window, so this can't clobber genuine input. Runs twice: immediately,
    and once more after a short delay in case the autofill apply itself
    lands slightly after DOMContentLoaded (observed happening asynchronously
-   right after the save-password dialog closes). */
+   right after the save-password dialog closes). The repeated delayed passes
+   cover that asynchronous window, and the mutation observer also protects
+   module search controls created after initial rendering. */
 (function () {
-    const IDS = ["globalSearchInput", "snowSearchInput", "flyToolbarSearchInput", "searchInput", "incident_number"];
+    const SEARCH_SELECTOR = [
+        ".toolbar-search-input",
+        "#globalSearchInput",
+        "#snowSearchInput",
+        "#flyToolbarSearchInput"
+    ].join(",");
+    const userActivated = new WeakSet();
+
+    function hardenSearchBox(el) {
+        if (el.dataset.autofillHardened === "true") return;
+        el.dataset.autofillHardened = "true";
+        // `autocomplete=off` is deliberately ignored by Chromium for fields
+        // it heuristically classifies as usernames. Keep searches in their own
+        // non-credential autofill section and classify them as one-time-code.
+        // Protected controls are textareas because Chromium's built-in password
+        // manager can ignore every input autocomplete hint on this login origin.
+        el.setAttribute("autocomplete", "section-ops-search one-time-code");
+        el.setAttribute("name", `ops_search_${el.id || "toolbar"}`);
+        el.setAttribute("role", "searchbox");
+        el.setAttribute("aria-autocomplete", "none");
+        el.setAttribute("data-lpignore", "true");
+        el.setAttribute("data-1p-ignore", "true");
+        el.setAttribute("data-bwignore", "true");
+        el.setAttribute("autocorrect", "off");
+        el.setAttribute("autocapitalize", "none");
+        el.setAttribute("spellcheck", "false");
+
+        // A read-only text control is not considered a credential target by
+        // Chromium. Remove the guard as soon as the user intentionally enters
+        // the control, matching the behaviour of the top-bar search.
+        el.readOnly = true;
+        const activate = () => {
+            userActivated.add(el);
+            el.readOnly = false;
+        };
+        el.addEventListener("pointerdown", activate, { once: true });
+        el.addEventListener("keydown", activate, { once: true });
+        el.addEventListener("focus", () => { el.readOnly = false; }, { once: true });
+    }
+
+    function searchBoxes() {
+        return Array.from(document.querySelectorAll(SEARCH_SELECTOR));
+    }
+
     function clearAutofilledSearchBoxes() {
-        IDS.forEach((id) => {
-            const el = document.getElementById(id);
-            if (el && el.value) el.value = "";
+        searchBoxes().forEach((el) => {
+            hardenSearchBox(el);
+            if (!userActivated.has(el) && el.value) {
+                el.value = "";
+                el.dispatchEvent(new Event("input", { bubbles: true }));
+            }
         });
     }
+
     clearAutofilledSearchBoxes();
-    setTimeout(clearAutofilledSearchBoxes, 400);
+    // Password-manager injection is asynchronous and has been observed well
+    // after DOMContentLoaded, especially immediately after saving a password.
+    [250, 750, 1500, 3000].forEach((delay) => {
+        setTimeout(clearAutofilledSearchBoxes, delay);
+    });
+
+    // Module Builder and a few modules can add toolbar controls dynamically.
+    new MutationObserver(clearAutofilledSearchBoxes).observe(document.body, {
+        childList: true,
+        subtree: true
+    });
 })();
 </script>
 

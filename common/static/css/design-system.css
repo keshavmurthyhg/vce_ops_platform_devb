@@ -62,6 +62,7 @@
   --ds-accent:       #0f6cbd;
   --ds-accent-hover: #115ea3;
   --ds-accent-light: #e8f0fb;
+  --ds-accent-soft:  #f0f7ff;
   --ds-accent-text:  #0f6cbd;
   --ds-accent-on:    #ffffff;
 
@@ -249,6 +250,7 @@
   --ds-accent:       #60a5fa;
   --ds-accent-hover: #93c5fd;
   --ds-accent-light: #1a3050;
+  --ds-accent-soft:  #263548;
   --ds-accent-text:  #60a5fa;
   --ds-accent-on:    #ffffff;
 

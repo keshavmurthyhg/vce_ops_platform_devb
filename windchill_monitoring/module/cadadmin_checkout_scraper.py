@@ -7,10 +7,9 @@ Correct flow (mirrors the manual steps from user screenshots):
   3. Click the "Search" tab inside the Navigator to show the Search panel (image 4)
   4. Click "cadadmin checked out" under Saved Searches > Created by Me
   5. Wait up to 90 seconds for the search results table to load
-  6. Click Actions -> Export List to File -> Export List to XLSX
-  7. Wait for the XLSX file to appear in C:\\Users\\...\\Downloads (Edge default)
-  8. Parse the XLSX with openpyxl and convert to history CSV rows
-  Fallback: if the XLSX export fails, scrape visible grid rows directly
+  6. For fewer than 10 results, read the on-screen result table directly
+  7. For 10 or more results, export XLSX and parse it with openpyxl
+  Fallback: if the XLSX export fails, scrape the result table directly
 """
 import csv
 import os
@@ -57,6 +56,7 @@ CADADMIN_CHECKOUT_CSV = os.path.join(DATA_DIR, "cadadmin_checkout_history.csv")
 WINDCHILL_BASE_URL = WINDCHILL_AUTOMATION_URL
 WINDCHILL_HOME_URL = f"{WINDCHILL_BASE_URL}/app/#ptc1/homepage"
 SAVED_SEARCH_NAME  = "cadadmin checked out"
+XLSX_EXPORT_MIN_RESULTS = 10
 
 FIELDNAMES = [
     "number", "name", "type", "state",
@@ -1014,9 +1014,9 @@ def _scrape_cadadmin_checkouts_locked(save_history=True):
             _save_debug_snapshot(driver, "cadadmin_search_result")
 
         # ── Step 5: Collect results ───────────────────────────────────────────
-        # Primary path: XLSX export (reliable for all result set sizes — gives
-        # correct Number, Version, State, etc. regardless of grid rendering).
-        # Fallback: grid scrape if XLSX download fails or returns nothing.
+        # Small result sets are already fully available in the on-screen table,
+        # so avoid creating a transient workbook for fewer than 10 objects.
+        # Larger result sets use XLSX first, with the table as a fallback.
 
         # Isolate the real search-results container (#searchResultTableDiv)
         # so the "Actions" click and any grid-scrape fallback stay scoped to
@@ -1034,9 +1034,12 @@ def _scrape_cadadmin_checkouts_locked(save_history=True):
         if count == 0:
             rows = []
             data_source = "empty_search"
+        elif count < XLSX_EXPORT_MIN_RESULTS:
+            print(f"[CadadminCheckout] {count} objects — reading the result table directly.")
+            rows, row_count = _scrape_grid_with_scroll(driver, root=results_panel)
+            data_source = "grid_scrape"
         else:
-            # Always try XLSX export first — it is the only reliable source for
-            # Number and Version fields (grid col_map indices vary by page state).
+            # Export larger sets so virtualized/paged rows are captured reliably.
             print(f"[CadadminCheckout] {count} objects — attempting XLSX export…")
             # Match the browser destination to the directory being watched.
             _configure_download_directory(driver)

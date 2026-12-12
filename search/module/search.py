@@ -1,3 +1,5 @@
+import re
+
 import pandas as pd
 
 
@@ -83,27 +85,27 @@ def apply_search(df, keyword, search_in=None):
     if not columns_to_search:
         return df
 
+    # Asterisk and question-mark use familiar glob semantics. Everything else
+    # remains a literal substring search for backwards compatibility.
+    wildcard = "*" in keyword or "?" in keyword
+    pattern = None
+    if wildcard:
+        pattern = re.escape(keyword).replace(r"\*", ".*").replace(r"\?", ".")
+
+    def matches(series):
+        values = series.fillna("").astype(str).str.casefold()
+        return values.str.contains(pattern if wildcard else keyword, regex=wildcard, na=False)
+
     # Build mask across selected columns
     mask = pd.Series([False] * len(df), index=df.index)
     for col in columns_to_search:
-        mask = mask | (
-            df[col]
-            .fillna("")
-            .astype(str)
-            .str.casefold()
-            .str.contains(keyword, regex=False, na=False)
-        )
+        mask = mask | matches(df[col])
 
     if "Source" in df.columns:
         jira_rows = df["Source"].fillna("").astype(str).str.upper().eq("JIRA")
         for col in JIRA_KEYWORD_COLUMNS:
             if col not in df.columns or col in columns_to_search:
                 continue
-            mask = mask | (
-                jira_rows
-                & df[col].fillna("").astype(str).str.casefold().str.contains(
-                    keyword, regex=False, na=False
-                )
-            )
+            mask = mask | (jira_rows & matches(df[col]))
 
     return df[mask]

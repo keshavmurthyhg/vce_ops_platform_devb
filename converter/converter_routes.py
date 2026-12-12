@@ -564,6 +564,30 @@ def download_converter(filename):
         return jsonify({"error": str(e)}), 500
 
 
+@converter_bp.route("/converter/download-package", methods=["POST"])
+def download_converter_package():
+    """Download selected converter outputs together with stored SNOW attachments."""
+    from search.module.servicenow_attachment_preferences import attachment_download_enabled
+    if not attachment_download_enabled("converter_package_enabled"):
+        return jsonify({"error": "Converter attachment packages are disabled by admin preferences"}), 403
+    data = request.get_json(silent=True) or {}
+    incident = str(data.get("incident") or "").strip().upper()
+    artifacts = []
+    for raw_name in data.get("filenames") or []:
+        filename = os.path.basename(str(raw_name))
+        path = os.path.abspath(os.path.join(OUTPUT_FOLDER, filename))
+        if os.path.commonpath([path, os.path.abspath(OUTPUT_FOLDER)]) == os.path.abspath(OUTPUT_FOLDER) and os.path.isfile(path):
+            artifacts.append((filename, open(path, "rb").read()))
+    if not artifacts:
+        return jsonify({"error": "No generated files found"}), 404
+    from search.module.servicenow_attachment_scraper import build_incident_download_package
+    packaged = build_incident_download_package(incident, artifacts, "Converter")
+    if not packaged:
+        return jsonify({"error": "No downloaded attachment archive was found"}), 404
+    package_buffer, package_name = packaged
+    return send_file(package_buffer, as_attachment=True, download_name=package_name, mimetype="application/zip")
+
+
 # ═══════════════════════════════════════════════════════════════════
 # DOWNLOAD INDIVIDUAL SLIDE IMAGE
 # ═══════════════════════════════════════════════════════════════════

@@ -66,6 +66,30 @@ def _normalized_status(row: dict) -> str:
     return re.sub(r"[^a-z0-9]+", " ", value.casefold()).strip()
 
 
+_STATUS_RANKS = {
+    "new": 10, "information received": 10, "open": 10,
+    "active": 20, "in progress": 20, "working": 20,
+    "on hold": 30, "pending": 30,
+    "resolved": 40,
+    "cancelled": 50, "canceled": 50, "closed": 50,
+}
+
+
+def _is_forward_status_change(previous_status: str, new_status: str) -> bool:
+    """Reject stale lifecycle regressions while allowing unfamiliar states.
+
+    Azure, PTC and ServiceNow exports can briefly be read from different
+    generations of their files.  A lower-ranked state is therefore stale, not
+    a real transition.  Closed is explicitly terminal across all three.
+    """
+    previous = re.sub(r"[^a-z0-9]+", " ", previous_status.casefold()).strip()
+    current = re.sub(r"[^a-z0-9]+", " ", new_status.casefold()).strip()
+    if previous == "closed":
+        return False
+    old_rank, new_rank = _STATUS_RANKS.get(previous), _STATUS_RANKS.get(current)
+    return old_rank is None or new_rank is None or new_rank >= old_rank
+
+
 def _status_change_detail(
     row: dict, previous_status: str, new_status: str, *, is_incident: bool
 ) -> dict:
@@ -223,6 +247,7 @@ class CriticalAlertEngine:
             for row in authoritative
             if (key := _identity(row, "source", "id", "number")) in previous
             and previous[key] != current[key]
+            and _is_forward_status_change(previous[key], current[key])
         ]
         if self._enabled("case_status_changes") and changes:
             events.append(AlertEvent("case_status_changes", f"{len(changes)} tracker status change(s)", changes, len(changes)))
@@ -233,7 +258,15 @@ class CriticalAlertEngine:
             for row in rows if row.get("status_authoritative", True) is False
             and _identity(row, "source", "id", "number") in previous
         }
-        self.state["case_statuses"] = {**current, **retained}
+        accepted = {
+            key: status for key, status in current.items()
+            if key not in previous or _is_forward_status_change(previous[key], status)
+        }
+        rejected = {
+            key: previous[key] for key, status in current.items()
+            if key in previous and not _is_forward_status_change(previous[key], status)
+        }
+        self.state["case_statuses"] = {**accepted, **rejected, **retained}
 
     def _incidents(self, snapshot: dict, events: list[AlertEvent]) -> None:
         rows = snapshot.get("incidents", [])
@@ -278,20 +311,16 @@ class CriticalAlertEngine:
     def _wvs(self, snapshot: dict, events: list[AlertEvent]) -> None:
         if "ready_jobs" in snapshot:
             ready = _integer(snapshot.get("ready_jobs"))
-            previous_ready = _integer(self.state.get("ready_jobs"))
             rule = self.rules["ready_jobs"]
-            tier, old_tier = _tier(ready, rule["levels"]), _tier(previous_ready, rule["levels"])
+            tier = _tier(ready, rule["levels"])
             marker = str(snapshot.get("ready_snapshot_marker") or "")
-            previous_marker = str(self.state.get("ready_snapshot_marker") or "")
-            new_breached_snapshot = bool(
-                tier and marker and marker != previous_marker
-                and rule.get("alert_on_each_breached_snapshot", True)
-            )
-            if self._enabled("ready_jobs") and (
-                    (tier and tier != old_tier)
-                    or (rule.get("alert_on_hourly_increase") and ready > previous_ready > 0)
-                    or new_breached_snapshot):
+            last_alerted = _integer(self.state.get("ready_jobs_alerted"))
+            worsened_since_email = bool(tier and (
+                not last_alerted or ready > last_alerted
+            ))
+            if self._enabled("ready_jobs") and worsened_since_email:
                 events.append(AlertEvent("ready_jobs", f"Ready jobs threshold breached at {ready}", snapshot.get("ready_job_details", []), ready, tier))
+                self.state["ready_jobs_alerted"] = ready
             self.state["ready_jobs"] = ready
             if marker:
                 self.state["ready_snapshot_marker"] = marker
@@ -346,12 +375,38 @@ class CriticalAlertEngine:
             if _percent(r.get("failed_percent") or r.get("failed_pct")) >= limit
         ]
         rows = applications + workers
-        if self._enabled("worker_failures") and rows:
+        current = {}
+        for row in rows:
+            identity = _identity(
+                row, "statistics_type", "authoring_application", "application",
+                "worker", "worker_name", "name", "worker_type",
+            )
+            current[identity] = {
+                "failed_percent": _percent(row.get("failed_percent") or row.get("failed_pct")),
+                "failed": _integer(row.get("failed") or row.get("failure_count")),
+                "total": _integer(row.get("total") or row.get("publishing_count")),
+            }
+        previous = self.state.get("worker_failure_alert", {})
+        worsened = bool(rows) and (
+            not previous
+            or len(current) > len(previous)
+            or any(
+                key not in previous
+                or values["failed_percent"] > _percent(previous[key].get("failed_percent"))
+                or values["failed"] > _integer(previous[key].get("failed"))
+                or values["total"] > _integer(previous[key].get("total"))
+                for key, values in current.items()
+            )
+        )
+        if self._enabled("worker_failures") and worsened:
             title = (
                 f"{len(applications)} authoring application(s) and "
                 f"{len(workers)} worker(s) at or above {limit:g}% failures"
             )
             events.append(AlertEvent("worker_failures", title, rows, len(rows), limit))
+            # This is the last alert-worthy snapshot. Improvements deliberately
+            # do not lower it, so a later partial recovery is not called worse.
+            self.state["worker_failure_alert"] = current
 
     def _cadadmin(self, snapshot: dict, events: list[AlertEvent]) -> None:
         if "cadadmin_checkouts" not in snapshot and "cadadmin_count" not in snapshot:

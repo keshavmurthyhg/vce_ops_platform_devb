@@ -185,6 +185,7 @@ function downloadReport(format){
     // Images in report option
     const imgMode = document.querySelector("input[name='imagesInDoc']:checked")?.value || "all";
     fd.append("images_in_doc", imgMode);
+    fd.append("include_attachments", document.getElementById("includeRcaAttachments")?.checked ? "1" : "0");
     if(imgMode !== "none"){
         uploadedFiles.problem.forEach(f    => fd.append("problem_images",    f));
         uploadedFiles.root.forEach(f       => fd.append("root_images",       f));
@@ -193,8 +194,8 @@ function downloadReport(format){
 
     const url = format==="zip" ? "/download/zip" : `/download/${format}`;
     fetch(url,{method:"POST",body:fd})
-    .then(r=>{ if(!r.ok) throw new Error("Download failed."); return r.blob(); })
-    .then(blob=>{
+    .then(async r=>{ if(!r.ok) throw new Error("Download failed."); return {blob:await r.blob(), disposition:r.headers.get("Content-Disposition")||""}; })
+    .then(({blob,disposition})=>{
         const u=URL.createObjectURL(blob);
         const a=document.createElement("a"); a.href=u;
         if(format==="word")      a.download=`${currentIncidentNumber}.docx`;
@@ -202,12 +203,19 @@ function downloadReport(format){
         else if(format==="html") a.download=`${currentIncidentNumber}.html`;
         else if(format==="xlsx") a.download=`${currentIncidentNumber}.xlsx`;
         else                     a.download=`${currentIncidentNumber}.zip`;
+        const serverName=disposition.match(/filename\*?=(?:UTF-8''|\")?([^";]+)/i)?.[1];
+        if(serverName) a.download=decodeURIComponent(serverName.replace(/"$/,""));
         document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(u);
         document.getElementById("lastAction").innerText = `${format.toUpperCase()} Downloaded`;
         document.getElementById("downloadStatus").innerText = `${format.toUpperCase()} Generated`;
     })
     .catch(err=>{ alert(`Download failed: ${err.message}`); document.getElementById("lastAction").innerText="Download failed"; });
 }
+
+fetch("/api/search/attachment-preferences").then(r=>r.ok?r.json():null).then(p=>{
+    const input=document.getElementById("includeRcaAttachments");
+    if(input && (!p?.enabled || !p?.downloads?.rca_package_enabled)) input.closest("label").hidden=true;
+}).catch(()=>{});
 
 async function _exportPPT(){
     const fd = new FormData();

@@ -66,6 +66,10 @@
 <div id="panel-bulk-downloads" class="panel-section">
     <div class="panel-heading">Downloads</div>
     <p style="font-size:11px;color:#616161;line-height:1.5;margin-bottom:8px">Generate reports to enable downloads.</p>
+    <label style="display:flex;align-items:flex-start;gap:7px;font-size:12px;cursor:pointer;margin-bottom:10px">
+        <input id="includeBulkAttachments" type="checkbox">
+        <span>Include ServiceNow attachments</span>
+    </label>
     <button class="panel-btn" style="margin-bottom:5px" onclick="if(typeof downloadBulkZip==='function') downloadBulkZip()">⬇ Download ZIP</button>
     <button class="panel-btn" onclick="if(typeof downloadFailedReport==='function') downloadFailedReport()">⚠ Failed Report</button>
 </div>

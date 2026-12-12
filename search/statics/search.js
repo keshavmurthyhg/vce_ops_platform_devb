@@ -72,6 +72,14 @@ async function loadFilterOptions() {
             "Select Group"
         );
 
+        populateDropdown("attachmentGroup", data.groups, "All Groups");
+        const attachmentStatus = document.getElementById("attachmentStatus");
+        if (attachmentStatus) {
+            const statuses = Array.from(new Set(["Resolved", ...(data.status || [])]));
+            attachmentStatus.innerHTML = statuses.map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join("");
+            attachmentStatus.value = statuses.includes("Resolved") ? "Resolved" : (statuses[0] || "");
+        }
+
         updateInitialSearchSummary(data);
         setSearchTableLoading(false);
 
@@ -83,6 +91,114 @@ async function loadFilterOptions() {
 
         setSearchTableLoading(true, "Search data could not be loaded", true);
 
+    }
+}
+
+let attachmentPollTimer = null;
+let attachmentLastState = "idle";
+
+function attachmentIsoDate(value) {
+    const pad = number => String(number).padStart(2, "0");
+    return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+}
+
+function applyAttachmentPreset() {
+    const preset = document.getElementById("attachmentPreset")?.value || "all";
+    const customRange = document.getElementById("attachmentCustomRange");
+    const start = document.getElementById("attachmentStartDate");
+    const end = document.getElementById("attachmentEndDate");
+    if (customRange) customRange.hidden = preset !== "custom";
+    if (!start || !end || preset === "custom") return;
+    if (preset === "all") { start.value = ""; end.value = ""; return; }
+    const today = new Date();
+    const from = new Date(today);
+    from.setDate(today.getDate() - Number(preset));
+    start.value = attachmentIsoDate(from);
+    end.value = attachmentIsoDate(today);
+}
+
+function renderAttachmentStatus(job) {
+    const button = document.getElementById("startAttachmentDownloadBtn");
+    const state = job.state || "idle";
+    const active = ["queued", "running"].includes(state);
+    if (button) button.disabled = active;
+    attachmentLastState = state;
+    if (state === "idle") return;
+
+    const dot = document.getElementById("statusDot");
+    const status = document.getElementById("statusMessage");
+    const wrapper = document.getElementById("progressWrapper");
+    const fill = document.getElementById("progressFill");
+    const progressText = document.getElementById("progressText");
+    if (!status || !wrapper || !fill || !progressText) return;
+
+    const total = Number(job.total || 0);
+    const processed = Number(job.processed || 0);
+    const percent = state === "completed" || state === "failed"
+        ? 100 : (total ? Math.max(2, Math.round(processed * 100 / total)) : 2);
+    const totals = total
+        ? `${processed} of ${total} • Downloaded ${job.downloaded || 0} • Skipped ${job.skipped || 0} • Failed ${job.failed || 0}`
+        : (job.message || "Preparing incident list…");
+    const logName = job.log_file ? String(job.log_file).split(/[\\/]/).pop() : "";
+
+    wrapper.classList.remove("hidden");
+    fill.classList.remove("ops-bar-processing", "ops-bar-completed", "ops-bar-failed");
+    fill.style.width = `${percent}%`;
+    if (state === "completed") {
+        status.textContent = `Completed — ${job.message || totals}`;
+        progressText.textContent = logName ? `${totals} • Log: ${logName}` : totals;
+        fill.classList.add("ops-bar-completed");
+        if (dot) dot.style.background = "#22c55e";
+    } else if (state === "failed") {
+        status.textContent = `Attachment download failed — ${job.message || "Unknown error"}`;
+        progressText.textContent = logName ? `Log: ${logName}` : "";
+        fill.classList.add("ops-bar-failed");
+        if (dot) dot.style.background = "#ef4444";
+    } else {
+        status.textContent = job.current ? `Downloading ${job.current}` : (job.message || "Preparing attachments");
+        progressText.textContent = totals;
+        fill.classList.add("ops-bar-processing");
+        if (dot) dot.style.background = "#f97316";
+    }
+    if (!active && attachmentPollTimer) { clearInterval(attachmentPollTimer); attachmentPollTimer = null; }
+}
+
+async function pollAttachmentStatus() {
+    try {
+        const response = await fetch("/search/attachments/status");
+        const job = await response.json();
+        renderAttachmentStatus(job);
+        return job;
+    } catch (_) { /* Preserve progress and retry on the next poll. */ }
+    return null;
+}
+
+async function restoreAttachmentJobStatus() {
+    const job = await pollAttachmentStatus();
+    if (["queued", "running"].includes(job?.state || attachmentLastState) && !attachmentPollTimer) {
+        attachmentPollTimer = setInterval(pollAttachmentStatus, 2000);
+    }
+}
+
+async function startAttachmentDownload() {
+    const body = {
+        group: document.getElementById("attachmentGroup")?.value || "",
+        status: document.getElementById("attachmentStatus")?.value || "Resolved",
+        date_field: document.getElementById("attachmentDateField")?.value || "resolved",
+        start_date: document.getElementById("attachmentStartDate")?.value || "",
+        end_date: document.getElementById("attachmentEndDate")?.value || ""
+    };
+    renderAttachmentStatus({state: "queued", message: "Starting attachment download…"});
+    try {
+        const response = await fetch("/search/attachments/start", {
+            method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || `HTTP ${response.status}`);
+        renderAttachmentStatus(data.job);
+        if (!attachmentPollTimer) attachmentPollTimer = setInterval(pollAttachmentStatus, 2000);
+    } catch (error) {
+        renderAttachmentStatus({state: "failed", message: error.message});
     }
 }
 
@@ -116,6 +232,50 @@ function updateInitialSearchSummary(data) {
     if (status) status.setAttribute("aria-label", `Data last refreshed ${data.last_refresh || "unavailable"} IST`);
 }
 
+async function refreshSearchData() {
+    const button = document.getElementById("searchRefreshButton");
+    const label = document.getElementById("searchLastRefresh");
+    const previousLabel = label?.textContent || "";
+    if (button?.disabled) return;
+    if (button) {
+        button.disabled = true;
+        button.classList.add("is-refreshing");
+    }
+    if (label) label.textContent = "Downloading latest SNOW data...";
+    updateProcessingStatus(
+        "Collecting latest SNOW incidents",
+        "Opening ServiceNow and preparing the incident report...",
+        "processing"
+    );
+
+    try {
+        const response = await fetch("/search/refresh", {method: "POST"});
+        const data = await response.json();
+        if (!response.ok || data.error) throw new Error(data.error || response.statusText);
+        populateDropdown("statusFilter", data.status || [], "Status");
+        populateDropdown("priorityFilter", data.priority || [], "Priority");
+        populateDropdown("groupFilter", data.groups || [], "Group");
+        updateInitialSearchSummary(data);
+        const merge = data.download?.merge || {};
+        updateProcessingStatus(
+            "SNOW incident refresh completed",
+            `${merge.updated_rows ?? 0} updated, ${merge.new_rows ?? 0} new, ${merge.retained_rows ?? 0} retained`,
+            "completed"
+        );
+    } catch (error) {
+        console.error(error);
+        if (label) label.textContent = previousLabel || "Refresh failed";
+        const status = document.getElementById("searchRefreshStatus");
+        if (status) status.setAttribute("aria-label", `Search refresh failed: ${error.message}`);
+        updateProcessingStatus("SNOW incident refresh failed", error.message, "failed");
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.classList.remove("is-refreshing");
+        }
+    }
+}
+
 
 /* =========================================
    POPULATE DROPDOWN
@@ -125,6 +285,11 @@ function populateDropdown(id, values, label) {
 
     const dropdown =
         document.getElementById(id);
+
+    // Several Search controls are role-specific (for example, attachment
+    // collection is admin-only). A missing optional dropdown must not abort
+    // the shared filter/KPI initialization used by normal users.
+    if (!dropdown) return;
 
     dropdown.innerHTML =
         `<option value="">${label}</option>`;
@@ -480,6 +645,10 @@ function populateSearchTableRows(results) {
 
     results.forEach((item, index) => {
 
+        const jiraReferenceKeys = String(item.jira_references || "")
+            .split(",").map(value => value.trim().toUpperCase()).filter(value => /^VCEPLM-\d+$/.test(value));
+        const jiraDisplayLabel = (archiveIndex, fallback) => jiraReferenceKeys[archiveIndex] || fallback;
+
         // ── Vendor Ticket (SNOW only) — PTC case link
         // Values: numeric like 18076027 or C18028229 → support.ptc.com case URL
         function vendorTicketUrl(v) {
@@ -506,17 +675,18 @@ function populateSearchTableRows(results) {
         let azureBugCell = "";
         if (item.azure_bug && item.azure_bug !== "nan") {
             azureBugCell = item.azure_bug.split(",").map(s => s.trim()).filter(Boolean)
-                .map(id => {
+                .map((id, archiveIndex) => {
                     const project = item.source === "JIRA" ? "ARCHIVE_VCEWindchillPLM" : "VCEWindchillPLM";
                     const url = `https://dev.azure.com/VolvoGroup-DVP/${project}/_workitems/edit/${id}`;
-                    return `<a href="${url}" target="_blank" class="azure-bug-chip">${id}</a>`;
+                    const display = item.source === "JIRA" ? item.number : jiraDisplayLabel(archiveIndex, id);
+                    return `<a href="${url}" target="_blank" class="azure-bug-chip">${display}</a>`;
                 }).join(", ");
         }
 
         let azureFeatureCell = "";
         if (item.azure_feature && item.azure_feature !== "nan") {
             azureFeatureCell = item.azure_feature.split(",").map(s => s.trim()).filter(Boolean)
-                .map(id => `<a href="https://dev.azure.com/VolvoGroup-DVP/ARCHIVE_VCEWindchillPLM/_workitems/edit/${id}" target="_blank" class="azure-bug-chip">${id}</a>`)
+                .map((id, archiveIndex) => `<a href="https://dev.azure.com/VolvoGroup-DVP/ARCHIVE_VCEWindchillPLM/_workitems/edit/${id}" target="_blank" class="azure-bug-chip">${item.source === "JIRA" ? item.number : jiraDisplayLabel(archiveIndex, id)}</a>`)
                 .join(", ");
         }
 
@@ -525,13 +695,14 @@ function populateSearchTableRows(results) {
         let azureUserStoryCell = "";
         if (item.azure_user_story && item.azure_user_story !== "nan") {
             azureUserStoryCell = item.azure_user_story.split(",").map(s => s.trim()).filter(Boolean)
-                .map(entry => {
+                .map((entry, archiveIndex) => {
                     const [id, env] = entry.split("|");
                     if (!id) return "";
                     const project = item.source === "JIRA" ? "ARCHIVE_VCEWindchillPLM" : "VPA";
                     const url = `https://dev.azure.com/VolvoGroup-DVP/${project}/_workitems/edit/${id}`;
                     const envBadge = WcBadges.renderEnvBadge(env);
-                    return `<a href="${url}" target="_blank" class="azure-vpa-chip">${id}</a>${envBadge}`;
+                    const display = item.source === "JIRA" ? item.number : jiraDisplayLabel(archiveIndex, id);
+                    return `<a href="${url}" target="_blank" class="azure-vpa-chip">${display}</a>${envBadge}`;
                 }).join(", ");
         }
 
@@ -677,6 +848,7 @@ function populateSearchTableRows(results) {
     tbody.innerHTML = rowsHtml;
 
     applyColClasses();
+    applySearchColumnOrder();
     if (_rowColorsEnabled) applyRowColors();
 }
 
@@ -738,30 +910,29 @@ function updatePageInfo() {
         );
 
 
-    document.getElementById(
-        "pageInfo"
-    ).innerText =
-        `${start} to ${end} of ${total}`;
+    document.getElementById("pageInfo").innerText = `${start}–${end} of ${total}`;
 
-
-    // buttons
-    document.getElementById(
-        "firstPageBtn"
-    ).disabled = currentPage === 1;
-
-    document.getElementById(
-        "prevPageBtn"
-    ).disabled = currentPage === 1;
-
-    document.getElementById(
-        "nextPageBtn"
-    ).disabled =
-        currentPage === totalPages;
-
-    document.getElementById(
-        "lastPageBtn"
-    ).disabled =
-        currentPage === totalPages;
+    const buttons = document.getElementById("searchPageButtons");
+    if (!buttons) return;
+    buttons.replaceChildren();
+    const addButton = (label, page, disabled = false, active = false) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.disabled = disabled;
+        button.classList.toggle("active", active);
+        if (active) button.setAttribute("aria-current", "page");
+        button.addEventListener("click", () => {
+            currentPage = page;
+            renderCurrentPage();
+        });
+        buttons.appendChild(button);
+    };
+    addButton("‹", currentPage - 1, currentPage === 1);
+    const first = Math.max(1, Math.min(currentPage - 2, totalPages - 4));
+    const last = Math.min(totalPages, first + 4);
+    for (let page = first; page <= last; page += 1) addButton(String(page), page, false, page === currentPage);
+    addButton("›", currentPage + 1, currentPage === totalPages);
 }
 
 /* =========================================
@@ -853,6 +1024,7 @@ function applySearchFilters() {
 ========================================= */
 
 loadFilterOptions();
+restoreAttachmentJobStatus();
 
 /* =========================================
    DATE FILTER MODES
@@ -942,63 +1114,6 @@ document
         renderCurrentPage();
     });
 
-
-/* =========================================
-   PAGINATION BUTTONS
-========================================= */
-
-document
-    .getElementById("firstPageBtn")
-    .addEventListener("click", function() {
-
-        currentPage = 1;
-
-        renderCurrentPage();
-    });
-
-
-document
-    .getElementById("prevPageBtn")
-    .addEventListener("click", function() {
-
-        if (currentPage > 1) {
-
-            currentPage--;
-
-            renderCurrentPage();
-        }
-    });
-
-
-document
-    .getElementById("nextPageBtn")
-    .addEventListener("click", function() {
-
-        const totalPages = Math.ceil(
-            currentResults.length /
-            rowsPerPage
-        );
-
-        if (currentPage < totalPages) {
-
-            currentPage++;
-
-            renderCurrentPage();
-        }
-    });
-
-
-document
-    .getElementById("lastPageBtn")
-    .addEventListener("click", function() {
-
-        currentPage = Math.ceil(
-            currentResults.length /
-            rowsPerPage
-        );
-
-        renderCurrentPage();
-    });
 
 /* =========================================================
    COLUMN RESIZE + SAVE PREFERENCE
@@ -1563,8 +1678,13 @@ function downloadResults(downloadOptions = {}) {
     });
 
     const btn = document.getElementById("downloadBtn");
+    const iconButton = btn?.classList.contains("search-icon-btn");
     const origText = btn ? btn.textContent : "";
-    if (btn) { btn.textContent = "Building…"; btn.disabled = true; }
+    if (btn) {
+        if (!iconButton) btn.textContent = "Building…";
+        btn.disabled = true;
+        btn.setAttribute("aria-busy", "true");
+    }
 
     fetch("/search/download", {
         method: "POST",
@@ -1594,7 +1714,11 @@ function downloadResults(downloadOptions = {}) {
         alert("Download failed: " + err.message);
     })
     .finally(() => {
-        if (btn) { btn.textContent = origText; btn.disabled = false; }
+        if (btn) {
+            if (!iconButton) btn.textContent = origText;
+            btn.disabled = false;
+            btn.removeAttribute("aria-busy");
+        }
     });
 }
 
@@ -1955,7 +2079,19 @@ let _sortKey          = "";     // empty = no sort applied yet
 let _sortDir          = "asc";
 let _prefSortApplied  = false;  // true only after user sets a preference sort
 
+const SEARCH_SORT_KEY_BY_COLUMN = {
+    number: "number", description: "description", vendorticket: "vendor_ticket",
+    azurebug: "azure_bug", azurefeature: "azure_feature", azureuserstory: "azure_user_story",
+    ptcarticles: "ptc_articles", incidents: "incidents", dcnnumbers: "dcn_numbers",
+    partnumbers: "part_numbers", priority: "priority", status: "status",
+    createdby: "created_by", createddate: "created_date", assignedto: "assigned_to",
+    resolveddate: "resolved_date"
+};
+const searchSortableColumns = new Set(["number", "description", "priority", "status", "createddate", "resolveddate"]);
+
 function sortResults(key) {
+    const columnKey = Object.keys(SEARCH_SORT_KEY_BY_COLUMN).find(column => SEARCH_SORT_KEY_BY_COLUMN[column] === key);
+    if (!columnKey || !searchSortableColumns.has(columnKey)) return;
     // Toggle direction if same key, else new key ascending
     if (_sortKey === key) {
         _sortDir = (_sortDir === "asc") ? "desc" : "asc";
@@ -2052,6 +2188,141 @@ function toggleColumn(colKey, visible) {
     // Re-render so new rows get the right class
     renderCurrentPage();
 }
+
+function initializeSearchColumnsMenu() {
+    const button = document.getElementById("searchColumnsButton");
+    const menu = document.getElementById("searchColumnsMenu");
+    const table = document.getElementById("searchResultsTable");
+    if (!button || !menu || !table) return;
+
+    menu.replaceChildren();
+    const heading = document.createElement("div");
+    heading.className = "search-columns-menu-heading";
+    heading.innerHTML = "<span>Visible</span><span>Sortable</span>";
+    menu.appendChild(heading);
+    table.querySelectorAll("thead th[data-column]").forEach(header => {
+        const key = header.dataset.column;
+        const label = document.createElement("label");
+        const name = document.createElement("span");
+        name.textContent = header.textContent.trim();
+        const visibleCheckbox = document.createElement("input");
+        visibleCheckbox.type = "checkbox";
+        visibleCheckbox.title = `Show ${name.textContent}`;
+        visibleCheckbox.checked = !_hiddenCols.has(key);
+        visibleCheckbox.addEventListener("change", () => {
+            toggleColumn(key, visibleCheckbox.checked);
+            const preferenceToggle = document.getElementById(`col-toggle-${key}`);
+            if (preferenceToggle) preferenceToggle.checked = visibleCheckbox.checked;
+        });
+        const sortCheckbox = document.createElement("input");
+        sortCheckbox.type = "checkbox";
+        sortCheckbox.title = `Allow sorting by ${name.textContent}`;
+        sortCheckbox.disabled = !SEARCH_SORT_KEY_BY_COLUMN[key];
+        sortCheckbox.checked = searchSortableColumns.has(key);
+        sortCheckbox.addEventListener("change", () => {
+            if (sortCheckbox.checked) searchSortableColumns.add(key);
+            else searchSortableColumns.delete(key);
+            configureSearchSorting();
+        });
+        label.append(name, visibleCheckbox, sortCheckbox);
+        menu.appendChild(label);
+    });
+
+    button.addEventListener("click", event => {
+        event.stopPropagation();
+        menu.hidden = !menu.hidden;
+        button.setAttribute("aria-expanded", String(!menu.hidden));
+    });
+    document.addEventListener("click", event => {
+        if (!event.target.closest(".search-columns-control")) {
+            menu.hidden = true;
+            button.setAttribute("aria-expanded", "false");
+        }
+    });
+}
+
+initializeSearchColumnsMenu();
+
+const SEARCH_COLUMN_ORDER_KEY = "search_table_column_order_v1";
+const SEARCH_DEFAULT_COLUMN_ORDER = [
+    "slno", "number", "description", "vendorticket", "azurebug", "azurefeature",
+    "azureuserstory", "ptcarticles", "incidents", "dcnnumbers", "partnumbers",
+    "priority", "status", "createdby", "createddate", "assignedto", "resolveddate"
+];
+let searchColumnOrder = (() => {
+    try {
+        const saved = JSON.parse(localStorage.getItem(SEARCH_COLUMN_ORDER_KEY) || "[]");
+        return saved.length === SEARCH_DEFAULT_COLUMN_ORDER.length
+            && SEARCH_DEFAULT_COLUMN_ORDER.every(key => saved.includes(key)) ? saved : [...SEARCH_DEFAULT_COLUMN_ORDER];
+    } catch (_) {
+        return [...SEARCH_DEFAULT_COLUMN_ORDER];
+    }
+})();
+
+function applySearchColumnOrder() {
+    const table = document.getElementById("searchResultsTable");
+    if (!table) return;
+    const colgroup = table.querySelector("colgroup");
+    const headerRow = table.querySelector("thead tr");
+    const columns = new Map([...colgroup.children].map(col => [col.id.replace(/^col-/, ""), col]));
+    const headers = new Map([...headerRow.children].map(th => [th.dataset.column, th]));
+    searchColumnOrder.forEach(key => {
+        if (columns.has(key)) colgroup.appendChild(columns.get(key));
+        if (headers.has(key)) headerRow.appendChild(headers.get(key));
+    });
+    table.querySelectorAll("tbody tr").forEach(row => {
+        const cells = new Map([...row.cells].map(cell => {
+            const className = [...cell.classList].find(name => name.startsWith("col-"));
+            return [className?.replace(/^col-/, ""), cell];
+        }));
+        searchColumnOrder.forEach(key => { if (cells.has(key)) row.appendChild(cells.get(key)); });
+    });
+}
+
+function configureSearchSorting() {
+    document.querySelectorAll("#searchResultsTable thead th[data-column]").forEach(header => {
+        const key = header.dataset.column;
+        const sortKey = SEARCH_SORT_KEY_BY_COLUMN[key];
+        const sortable = Boolean(sortKey && searchSortableColumns.has(key));
+        header.classList.toggle("sortable", sortable);
+        header.dataset.sort = sortable ? sortKey : "";
+        header.onclick = event => {
+            if (sortable && !event.target.closest(".resize-handle") && !header.classList.contains("search-column-dragging")) sortResults(sortKey);
+        };
+    });
+}
+
+function initializeSearchColumnReorder() {
+    applySearchColumnOrder();
+    document.querySelectorAll("#searchResultsTable thead th[data-column]").forEach(header => {
+        header.draggable = true;
+        header.ondragstart = event => {
+            if (event.target.closest(".resize-handle")) { event.preventDefault(); return; }
+            header.classList.add("search-column-dragging");
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("text/plain", header.dataset.column);
+        };
+        header.ondragover = event => { event.preventDefault(); header.classList.add("search-column-drop-target"); };
+        header.ondragleave = () => header.classList.remove("search-column-drop-target");
+        header.ondrop = event => {
+            event.preventDefault();
+            header.classList.remove("search-column-drop-target");
+            const fromKey = event.dataTransfer.getData("text/plain");
+            const toKey = header.dataset.column;
+            const fromIndex = searchColumnOrder.indexOf(fromKey);
+            const toIndex = searchColumnOrder.indexOf(toKey);
+            if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return;
+            const [moved] = searchColumnOrder.splice(fromIndex, 1);
+            searchColumnOrder.splice(toIndex, 0, moved);
+            localStorage.setItem(SEARCH_COLUMN_ORDER_KEY, JSON.stringify(searchColumnOrder));
+            applySearchColumnOrder();
+        };
+        header.ondragend = () => header.classList.remove("search-column-dragging", "search-column-drop-target");
+    });
+    configureSearchSorting();
+}
+
+initializeSearchColumnReorder();
 
 // Attach col class to each <td> so toggleColumn can target them
 // Called after populateSearchTableRows builds innerHTML
@@ -2245,7 +2516,9 @@ async function openTicketPreview(source, number) {
     document.getElementById("tpvSourceBadge").innerText = source || "";
     modal.dataset.tracker = source === "PTC" ? "ptc_case" : source === "AOM" ? "azure_story" : source === "AZURE" ? "azure_bug" : "incident";
     const link = document.getElementById("tpvExternalLink");
+    const attachment = document.getElementById("tpvAttachmentDownload");
     link.hidden = true;
+    if (attachment) { attachment.hidden = true; attachment.dataset.number = ""; attachment.disabled = false; }
     body.innerHTML = '<div class="cc-preview-loading">Loading&hellip;</div>';
     modal.classList.add("visible");
     try {
@@ -2262,10 +2535,46 @@ async function openTicketPreview(source, number) {
             }
         } catch (_) { data.linked_records = []; }
         if (data.url) { link.href = data.url; link.hidden = false; }
+        if (attachment && data.attachment_available && data.attachment_download_url) {
+            attachment.dataset.number = number;
+            attachment.title = `Download evidence package containing ${data.attachment_filename || "incident attachments"} and HTML preview`;
+            attachment.hidden = false;
+        }
         renderCommandCenterSearchPreview(data);
     } catch (error) {
         body.innerHTML = `<div class="cc-preview-empty">Failed to load preview: ${escapeHtml(error.message || error)}</div>`;
     }
+}
+
+async function downloadAttachmentPackage(button) {
+    const modal = document.getElementById("ticketPreviewModal");
+    const number = button.dataset.number || modal?._searchPreviewPayload?.number || "";
+    if (!number || !modal?._searchPreviewPayload) return;
+    button.disabled = true;
+    updateProcessingStatus("Preparing evidence package", `${number}: attachments and HTML preview`, "processing");
+    try {
+        const response = await fetch(`/search/attachments/package/${encodeURIComponent(number)}`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(modal._searchPreviewPayload)
+        });
+        const contentType = response.headers.get("Content-Type") || "";
+        if (!response.ok) {
+            const error = contentType.includes("json") ? (await response.json()).error : `HTTP ${response.status}`;
+            throw new Error(error || `HTTP ${response.status}`);
+        }
+        const blob = await response.blob();
+        const disposition = response.headers.get("Content-Disposition") || "";
+        const match = disposition.match(/filename\*?=(?:UTF-8''|\")?([^\";]+)/i);
+        const filename = decodeURIComponent((match?.[1] || `${number}_Evidence_Package.zip`).replace(/^\"|\"$/g, ""));
+        const anchor = document.createElement("a");
+        anchor.href = URL.createObjectURL(blob); anchor.download = filename;
+        document.body.appendChild(anchor); anchor.click(); anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(anchor.href), 1000);
+        updateProcessingStatus("Completed", `${filename} downloaded`, "completed");
+    } catch (error) {
+        updateProcessingStatus("Evidence package failed", error.message, "failed");
+    } finally { button.disabled = false; }
 }
 
 function closeTicketPreview() {
@@ -2305,22 +2614,33 @@ function searchPreviewLinked(records) {
     return records.length ? `
         <div class="cc-preview-linked-field">
             <span>Linked records</span>
-            <div class="cc-preview-linked-list">${records.map(record => `<div class="cc-preview-linked-row">
+            <div class="cc-preview-linked-list">${records.map(record => { const isAzureUserStory = /user story/i.test(record.type || ""); return `<div class="cc-preview-linked-row">
                 <div class="cc-preview-linked-record" role="link" tabindex="0" data-search-linked-url="${escapeHtml(record.url || "#")}" aria-label="Open ${escapeHtml(record.number)}">
-                    <span class="cc-preview-linked-type">${escapeHtml(/user story/i.test(record.type || "") ? "AZ US" : record.type)}</span>
-                    <span class="cc-preview-linked-number"><strong>${escapeHtml(record.number)}</strong>${/^INC\d+$/i.test(record.number || "") ? `<a class="cc-preview-archive-retry" href="https://volvoitsm.service-now.com/now/nav/ui/classic/params/target/ar_incident.do%3Fsysparm_query%3Dnumber%3D${encodeURIComponent(record.number)}" target="_blank" rel="noopener noreferrer" title="Open archived incident" aria-label="Open archived incident">&#8635;</a>` : ""}</span>
-                    <span class="cc-preview-env-badge${record.environment ? "" : " cc-preview-env-badge-empty"}"${record.environment ? "" : ' aria-hidden="true"'}>${escapeHtml(record.environment || "")}</span>
+                    <span class="cc-preview-linked-type">${escapeHtml(isAzureUserStory ? "AZ US" : record.type)}</span>
+                    <span class="cc-preview-linked-identity${isAzureUserStory ? " cc-preview-linked-identity-azure" : ""}"><span class="cc-preview-linked-number"><strong>${escapeHtml(record.number)}</strong>${/^INC\d+$/i.test(record.number || "") ? `<a class="cc-preview-archive-retry" href="https://volvoitsm.service-now.com/now/nav/ui/classic/params/target/ar_incident.do%3Fsysparm_query%3Dnumber%3D${encodeURIComponent(record.number)}" target="_blank" rel="noopener noreferrer" title="Open archived incident" aria-label="Open archived incident">&#8635;</a>` : ""}</span>${isAzureUserStory ? searchPreviewEnvironmentBadge(record.environment, true) : ""}</span>
                     <span class="cc-preview-linked-status" data-status="${escapeHtml(String(record.status || "").toLowerCase())}">${escapeHtml(record.status || "Not available")}</span>
                     <span class="cc-preview-linked-subject" title="${escapeHtml(record.subject || "")}">${escapeHtml(record.subject || "—")}</span>
-                </div></div>`).join("")}</div>
+                </div></div>`; }).join("")}</div>
         </div>` : "";
+}
+
+function searchPreviewEnvironmentBadge(environment, hideWhenEmpty = false) {
+    const label = String(environment || "").trim();
+    const rawKey = label.replace(/[^A-Za-z0-9]+/g, "").toUpperCase();
+    const key = rawKey === "DEV" ? "DEVA" : rawKey;
+    const emptyClass = !label && hideWhenEmpty ? " cc-preview-env-badge-empty" : "";
+    const hidden = !label && hideWhenEmpty ? ' aria-hidden="true"' : "";
+    return `<span class="cc-preview-env-badge${emptyClass}" data-environment="${escapeHtml(key)}"${hidden}>${escapeHtml(key || "—")}</span>`;
 }
 
 function searchPreviewWindchill(references) {
     if (!references.length) return "";
     const dcns = references.filter(ref => ref.type === "dcn");
     const parts = references.filter(ref => ref.type === "part");
-    return `<div class="cc-preview-linked-field"><span>Windchill References</span><div class="cc-preview-reference-table" data-windchill-references><div class="cc-preview-reference-row cc-preview-reference-head"><span>DCN Number</span><span>Environment</span><span>Part Number</span><span>Environment</span></div>${Array.from({length: Math.max(dcns.length, parts.length)}, (_, index) => { const dcn = dcns[index] || {}; const part = parts[index] || {}; return `<div class="cc-preview-reference-row"><a class="cc-preview-reference-number-dcn" href="${escapeHtml(dcn.url || "#")}" target="_blank">${escapeHtml(dcn.number || "—")}</a><span class="cc-preview-env-badge">${escapeHtml(dcn.environment || "—")}</span><a class="cc-preview-reference-number-part" href="${escapeHtml(part.url || "#")}" target="_blank">${escapeHtml(part.number || "—")}</a><span class="cc-preview-env-badge">${escapeHtml(part.environment || "—")}</span></div>`; }).join("")}</div></div>`;
+    const copyAttr = ref => ref.number
+        ? ` data-copy-number="${escapeHtml(String(ref.number))}" title="Click to copy and open in Windchill"`
+        : "";
+    return `<div class="cc-preview-linked-field"><span>Windchill References</span><div class="cc-preview-reference-table" data-windchill-references><div class="cc-preview-reference-row cc-preview-reference-head"><span>DCN Number</span><span>Environment</span><span>Part Number</span><span>Environment</span></div>${Array.from({length: Math.max(dcns.length, parts.length)}, (_, index) => { const dcn = dcns[index] || {}; const part = parts[index] || {}; return `<div class="cc-preview-reference-row"><a class="cc-preview-reference-number-dcn" href="${escapeHtml(dcn.url || "#")}" target="_blank"${copyAttr(dcn)}>${escapeHtml(dcn.number || "—")}</a>${searchPreviewEnvironmentBadge(dcn.environment)}<a class="cc-preview-reference-number-part" href="${escapeHtml(part.url || "#")}" target="_blank"${copyAttr(part)}>${escapeHtml(part.number || "—")}</a>${searchPreviewEnvironmentBadge(part.environment)}</div>`; }).join("")}</div></div>`;
 }
 
 function searchPreviewSection(title, content, count = null) {
@@ -2385,6 +2705,10 @@ function collapseOtherSearchPreviewSections(body, activeHeading) {
 }
 
 document.addEventListener("click", async event => {
+    const windchillReference = event.target.closest("#ticketPreviewModal [data-copy-number]");
+    if (windchillReference && window.WcBadges) {
+        WcBadges.copyToClipboard(windchillReference.dataset.copyNumber || "");
+    }
     const linkedRecord = event.target.closest("#ticketPreviewModal [data-search-linked-url]");
     if (linkedRecord && !event.target.closest(".cc-preview-archive-retry")) {
         window.open(linkedRecord.dataset.searchLinkedUrl, "_blank", "noopener,noreferrer");

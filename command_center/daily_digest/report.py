@@ -1159,9 +1159,13 @@ def _story_environment(story):
         return "DEVB"
     explicit = _text((story or {}).get("Environment"), "")
     if explicit:
-        return explicit.upper()
+        environment = explicit.upper()
+        return "DEVA" if environment == "DEV" else environment
     match = re.search(r"\b(PROD|TEST|DEV|QA|UAT)\b", description, flags=re.I)
-    return match.group(1).upper() if match else "Not specified"
+    if not match:
+        return "Not specified"
+    environment = match.group(1).upper()
+    return "DEVA" if environment == "DEV" else environment
 
 
 def _linked_story_environment(story, contextual=""):
@@ -1170,7 +1174,8 @@ def _linked_story_environment(story, contextual=""):
     # must not be reduced to DEV by context inferred from related records.
     if detected == "DEVB":
         return detected
-    return _text(contextual, "") or detected
+    environment = _text(contextual, "") or detected
+    return "DEVA" if environment.upper() == "DEV" else environment
 
 
 def _action_badge(value):

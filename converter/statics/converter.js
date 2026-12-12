@@ -8,6 +8,10 @@ let generatedHtmlName   = null;
 let generatedXlsxName   = null;
 let generatedPdfName    = null;
 let generatedPptxName   = null;
+fetch("/api/search/attachment-preferences").then(r=>r.ok?r.json():null).then(p=>{
+    const input=document.getElementById("includeConverterAttachments");
+    if(input && (!p?.enabled || !p?.downloads?.converter_package_enabled)) input.closest("label").hidden=true;
+}).catch(()=>{});
 let pptConverted        = false;
 let currentIncident     = null;
 let currentFilename     = null;
@@ -556,7 +560,24 @@ function _showDownloadBtns(fmt,data){
     if(data.xlsx_filename) document.getElementById("downloadXlsxBtn")?.classList.remove("hidden");
     // downloadPptxBtn is intentionally kept hidden — Export as PPT auto-downloads
 }
-function downloadFormat(type){
+async function downloadFormat(type){
+    const includeAttachments=document.getElementById("includeConverterAttachments")?.checked;
+    if(includeAttachments){
+        const names=[];
+        if(type==="word"&&generatedDocxName) names.push(generatedDocxName);
+        else if(type==="pdf"&&generatedPdfName) names.push(generatedPdfName);
+        else if(type==="html"&&generatedHtmlName) names.push(generatedHtmlName);
+        else if(type==="xlsx"&&generatedXlsxName) names.push(generatedXlsxName);
+        else if(type==="both") [generatedDocxName,generatedPdfName].filter(Boolean).forEach(v=>names.push(v));
+        if(names.length){
+            const res=await fetch("/converter/download-package",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({incident:currentIncident,filenames:names})});
+            if(res.ok){
+                const blob=await res.blob(), url=URL.createObjectURL(blob), a=document.createElement("a");
+                a.href=url; a.download=res.headers.get("Content-Disposition")?.match(/filename\*?=(?:UTF-8''|\")?([^";]+)/i)?.[1]||`${currentIncident}_Converter_Package.zip`;
+                document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); return;
+            }
+        }
+    }
     if(type==="word"&&generatedDocxName) window.location.href=`/converter/download/${generatedDocxName}`;
     else if(type==="pdf"&&generatedPdfName) window.location.href=`/converter/download/${generatedPdfName}`;
     else if(type==="html"&&generatedHtmlName) window.location.href=`/converter/download/${generatedHtmlName}`;

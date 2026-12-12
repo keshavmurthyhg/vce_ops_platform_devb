@@ -671,6 +671,28 @@
 
 .search-refresh-label { color: #6b7280; }
 
+.search-refresh-button {
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #2563eb;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.search-refresh-button:hover { background: rgba(37, 99, 235, .08); }
+.search-refresh-button:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+.search-refresh-button:disabled { cursor: wait; opacity: .65; }
+.search-refresh-button.is-refreshing { animation: search-refresh-spin .8s linear infinite; }
+
+@keyframes search-refresh-spin { to { transform: rotate(360deg); } }
+
 .search-refresh-timezone {
     margin-left: 3px;
     padding: 2px 6px;
@@ -711,6 +733,11 @@
 [data-theme="dark"] .page-btn:hover:not(:disabled) { background: #334155; }
 [data-theme="dark"] .page-btn:disabled { color: #94a3b8; opacity: .65; }
 [data-theme="dark"] .search-refresh-label { color: #cbd5e1; }
+[data-theme="dark"] .search-refresh-button {
+    background: transparent;
+    color: #93c5fd;
+}
+[data-theme="dark"] .search-refresh-button:hover { background: rgba(147, 197, 253, .12); }
 [data-theme="dark"] .search-refresh-timezone {
     border-color: #3b82f6;
     background: #172554;
@@ -3367,7 +3394,8 @@ th.sortable {
 th.sortable:hover { background: #ebebeb; }
 th.sort-asc  { color: #0f6cbd; }
 th.sort-desc { color: #0f6cbd; }
-th.sortable::after { content: ""; display: inline-block; width: 0; height: 0; margin-left: 5px; vertical-align: middle; }
+th.sortable { padding-right: 20px !important; }
+th.sortable::after { content: ""; position: absolute; right: 9px; top: 50%; width: 0; height: 0; margin-top: -3px; }
 th.sortable.sort-asc::after { border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 6px solid currentColor; }
 th.sortable.sort-desc::after { border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 6px solid currentColor; }
 
@@ -3450,16 +3478,15 @@ td:has(.status-pill) {
 
 #ticketPreviewModal .cc-preview-linked-record {
     display: grid;
-    grid-template-columns: 110px 130px 54px 96px minmax(120px, 1fr);
+    grid-template-columns: var(--cc-preview-linked-columns);
     align-items: center;
-    gap: 5px 8px;
+    gap: 5px;
     width: 100%;
     box-sizing: border-box;
     cursor: pointer;
 }
 
 #ticketPreviewModal .cc-preview-linked-number {
-    grid-column: 2;
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -3479,7 +3506,7 @@ td:has(.status-pill) {
 }
 
 #ticketPreviewModal .cc-preview-linked-subject {
-    grid-column: 5;
+    grid-column: 4;
 }
 
 
@@ -3759,3 +3786,202 @@ td:has(.status-pill) {
 .report-source-list label { cursor: pointer; }
 .predefined-report-error { min-height: 16px; margin-top: 7px; color: var(--ds-danger, #b91c1c); font-size: 11px; }
 .report-action-row .panel-btn { flex: 1; }
+
+.cc-preview-attachment-download {
+    display: inline-flex;
+    width: 30px;
+    height: 30px;
+    align-items: center;
+    justify-content: center;
+    border: 0 !important;
+    border-radius: 0;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #ffffff !important;
+    padding: 4px;
+    cursor: pointer;
+}
+.cc-preview-attachment-download[hidden] { display: none !important; }
+.cc-preview-attachment-download:hover,
+.cc-preview-attachment-download:focus-visible { background: transparent !important; color: #dbeafe !important; }
+.cc-preview-attachment-download svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor !important;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* ServiceNow attachment action must remain readable in every shell theme. */
+#panel-snow-attachments #startAttachmentDownloadBtn {
+    display: inline-flex;
+    width: 100%;
+    min-height: 32px;
+    align-items: center;
+    justify-content: center;
+    background: #0f6cbd !important;
+    border-color: #0f6cbd !important;
+    color: #ffffff !important;
+    font-weight: 600;
+    opacity: 1;
+}
+#panel-snow-attachments #startAttachmentDownloadBtn:hover {
+    background: #115ea3 !important;
+    border-color: #115ea3 !important;
+}
+#panel-snow-attachments #startAttachmentDownloadBtn:disabled {
+    background: #94a3b8 !important;
+    border-color: #94a3b8 !important;
+    color: #ffffff !important;
+    cursor: not-allowed;
+    opacity: .78;
+}
+[data-theme="dark"] #panel-snow-attachments #startAttachmentDownloadBtn {
+    background: #2563eb !important;
+    border-color: #60a5fa !important;
+}
+
+[data-theme="snow"] #panel-snow-attachments #startAttachmentDownloadBtn {
+    background: #5b8dff !important;
+    border-color: #8fb4ff !important;
+    color: #ffffff !important;
+}
+[data-theme="snow"] #panel-snow-attachments #startAttachmentDownloadBtn:hover {
+    background: #4677e0 !important;
+}
+
+[data-theme="wc"] #panel-snow-attachments #startAttachmentDownloadBtn {
+    background: #5c9a3c !important;
+    border-color: #5c9a3c !important;
+    color: #ffffff !important;
+}
+[data-theme="wc"] #panel-snow-attachments #startAttachmentDownloadBtn:hover {
+    background: #4a7c2c !important;
+    border-color: #4a7c2c !important;
+}
+
+/* Cross-theme interaction states. Keep these at the end of the module sheet
+   so source-color rules cannot erase hover/focus feedback. */
+.kpi-filter-button:hover,
+.kpi-filter-button:focus-visible {
+    background: var(--ds-accent-soft, #f0f7ff);
+}
+.kpi-source-row:hover,
+.kpi-source-row:focus-visible {
+    box-shadow: inset 3px 0 0 var(--ds-accent, #0f6cbd);
+}
+
+[data-theme="dark"] .kpi-filter-button:hover,
+[data-theme="dark"] .kpi-filter-button:focus-visible {
+    background: var(--ds-accent-soft, #263548) !important;
+}
+[data-theme="dark"] .kpi-source-row[data-kpi-source="AZURE"]:hover,
+[data-theme="dark"] .kpi-source-row[data-kpi-source="AZURE"]:focus-visible {
+    background:#312e55 !important;
+    box-shadow:inset 3px 0 0 #a78bfa;
+}
+[data-theme="dark"] #searchResultsTable tbody tr.row-snow:hover td { background:#17334a !important; }
+[data-theme="dark"] #searchResultsTable tbody tr.row-azure:hover td { background:#2b2350 !important; }
+[data-theme="dark"] #searchResultsTable tbody tr.row-ptc:hover td { background:#39350f !important; }
+[data-theme="dark"] #searchResultsTable tbody tr.row-aom:hover td { background:#153d2a !important; }
+[data-theme="dark"] #searchResultsTable tbody tr.row-jira:hover td { background:#432817 !important; }
+
+/* Search / Command Center table alignment (Dec 2026). */
+.page-scroll { padding: 8px !important; }
+.search-kpi-bar { gap: 8px; margin-bottom: 8px; }
+.search-kpi-tile {
+    min-height: 58px;
+    padding: 5px 8px;
+    gap: 8px;
+    border-radius: 6px;
+    border-top-width: 1px;
+    border-left: 4px solid #94a3b8;
+}
+.search-kpi-tile.kpi-open { border-left-color: #3b82f6; }
+.search-kpi-tile.kpi-closed { border-left-color: #22c55e; }
+.search-kpi-tile.kpi-cancelled { border-left-color: #f59e0b; }
+.kpi-current { gap: 2px; }
+.kpi-tile-value { font-size: 18px; }
+.results-summary-bar { min-height: 30px; margin-bottom: 5px; align-items: center; }
+.results-summary-copy { display: flex; align-items: center; min-width: 0; gap: 10px; }
+.results-count { flex: 0 0 auto; font-size: 18px; }
+.results-breakdown { margin-top: 0; white-space: nowrap; }
+.search-table-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.search-icon-btn {
+    width: 28px; height: 28px; padding: 5px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid var(--ds-border-medium, #c8c6c4); border-radius: 5px;
+    background: var(--ds-bg-surface, #fff); color: var(--ds-text-primary, #334155); cursor: pointer;
+}
+.search-icon-btn:hover:not(:disabled) { background: #f0f6fc; color: #0f6cbd; border-color: #8bbce5; }
+.search-icon-btn:disabled { opacity: .55; cursor: wait; }
+.search-icon-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.search-columns-control { position: relative; }
+.search-columns-menu {
+    position: absolute; z-index: 80; right: 0; top: 32px; width: 250px; max-height: 310px; overflow-y: auto;
+    padding: 7px; border: 1px solid var(--ds-border, #d1d5db); border-radius: 6px;
+    background: var(--ds-bg-surface, #fff); color: var(--ds-text-primary, #242424); box-shadow: 0 8px 24px rgba(15,23,42,.16);
+}
+.search-columns-menu label { display: grid; grid-template-columns: minmax(0,1fr) 48px 48px; align-items: center; gap: 6px; padding: 5px 7px; font-size: 12px; cursor: pointer; }
+.search-columns-menu label input { justify-self: center; }
+.search-columns-menu-heading { display: grid; grid-template-columns: minmax(0,1fr) 48px 48px; gap: 6px; padding: 2px 7px 5px; color: var(--ds-text-muted,#64748b); font-size: 10px; font-weight: 700; }
+.search-columns-menu-heading span:first-child { grid-column: 2; text-align: center; }
+.search-columns-menu-heading span:last-child { grid-column: 3; text-align: center; }
+.search-columns-menu label:hover { background: #f3f6fa; border-radius: 4px; }
+.search-results-container { flex: 1; min-height: 0; border-radius: 6px 6px 0 0; }
+.search-table-footer {
+    flex-shrink: 0; min-height: 38px; display: flex; align-items: center; gap: 12px;
+    padding: 5px 8px; border: 1px solid var(--ds-border, #dbe3ec); border-top: 0;
+    border-radius: 0 0 6px 6px; background: var(--ds-bg-surface, #fff); color: var(--ds-text-muted, #64748b); font-size: 11px;
+}
+.search-table-footer label { display: flex; align-items: center; gap: 6px; }
+.search-table-footer .pagination-controls { margin-left: auto; }
+.search-table-footer .rows-select { height: 27px; }
+.search-table-footer .page-info { margin-left: auto; font-size: 11px; color: var(--ds-text-muted, #64748b); }
+.search-page-buttons { display:flex; gap:4px; }
+.search-page-buttons button { min-width:28px; height:28px; padding:0 6px; border:1px solid #d6e0eb; border-radius:5px; background:var(--ds-bg-surface,#fff); color:var(--ds-text-primary,#334155); cursor:pointer; }
+.search-page-buttons button:hover:not(:disabled){ border-color:#0f6cbd; color:#0f6cbd; }
+.search-page-buttons button.active{ background:#0f6cbd; border-color:#0f6cbd; color:#fff; }
+.search-page-buttons button:disabled{ opacity:.4; cursor:default; }
+#downloadBtn.search-icon-btn { width:28px; min-width:28px; height:28px; }
+#searchResultsTable thead th.search-column-dragging { opacity:.45; cursor:grabbing; }
+#searchResultsTable thead th.search-column-drop-target { box-shadow:inset 3px 0 #0f6cbd; background:#e0efff; }
+[data-theme="dark"] .source-count-filter[data-source="JIRA"] { color:#fb923c; }
+[data-theme="dark"] #searchResultsTable tbody tr.row-jira td { background:#352518 !important; color:#f3f4f6; }
+[data-theme="dark"] .number-link--jira { color:#fdba74; background:#432817; border-color:#9a541d; }
+[data-theme="dark"] .search-icon-btn,
+[data-theme="dark"] .search-columns-menu,
+[data-theme="dark"] .search-table-footer { background: #242424; border-color: #3a3a3a; color: #d4d4d4; }
+
+[data-theme="snow"] .kpi-filter-button:hover,
+[data-theme="snow"] .kpi-filter-button:focus-visible {
+    background:#e8f0ff !important;
+    color:#172b46 !important;
+}
+[data-theme="snow"] .kpi-source-row[data-kpi-source="AZURE"]:hover,
+[data-theme="snow"] .kpi-source-row[data-kpi-source="AZURE"]:focus-visible {
+    background:#ede9fe !important;
+    box-shadow:inset 3px 0 0 #7c3aed;
+}
+
+/* Snow uses a light results/footer surface; keep these counters dark enough
+   to pass through the theme's page-wide foreground overrides. */
+[data-theme="snow"] .source-count-filter[data-source="JIRA"],
+[data-theme="snow"] .source-count-filter[data-source="JIRA"] span {
+    color:#c2410c !important;
+}
+[data-theme="snow"] .search-table-footer .page-info,
+[data-theme="snow"] .search-table-footer .page-info span {
+    color:#334155 !important;
+}
+
+[data-theme="wc"] .kpi-filter-button:hover,
+[data-theme="wc"] .kpi-filter-button:focus-visible {
+    background:#eef3e9 !important;
+}
+[data-theme="wc"] .kpi-source-row:hover,
+[data-theme="wc"] .kpi-source-row:focus-visible {
+    box-shadow:inset 3px 0 0 #5c9a3c;
+}

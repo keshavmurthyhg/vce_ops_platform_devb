@@ -96,6 +96,32 @@ def admin_cross_link_preview_page():
     )
 
 
+@admin_bp.route("/admin/servicenow-attachments")
+def admin_servicenow_attachments_page():
+    from search.module.servicenow_attachment_preferences import get_attachment_preferences
+    return render_template(
+        "admin_servicenow_attachments.html",
+        preferences=get_attachment_preferences(),
+        admin_view="servicenow_attachments",
+        admin_title="ServiceNow Attachments",
+    )
+
+
+@admin_bp.route("/api/admin/servicenow-attachments", methods=["GET", "POST"])
+def admin_servicenow_attachment_preferences():
+    from search.module.servicenow_attachment_preferences import (
+        get_attachment_preferences, update_attachment_preferences,
+    )
+    if request.method == "GET":
+        return jsonify({"preferences": get_attachment_preferences()})
+    try:
+        saved = update_attachment_preferences(request.get_json(silent=True) or {})
+    except (ValueError, OSError) as exc:
+        return jsonify({"error": str(exc)}), 400
+    logger.info("ServiceNow attachment preferences updated by %s", (current_user() or {}).get("username", "admin"))
+    return jsonify({"success": True, "preferences": saved})
+
+
 @admin_bp.route("/api/admin/cross-link-preview", methods=["GET", "POST"])
 def admin_cross_link_preview_preferences():
     from search.module.cross_link_preferences import (
@@ -765,6 +791,12 @@ AUTOMATION_MODULES = {
             ("incident", "SNOW Incidents",        60),
             ("azure",    "Azure Bugs & Stories",  60),
             ("ptc",      "PTC Cases",             60),
+        ],
+    },
+    "search": {
+        "title": "Search",
+        "sequence": [
+            ("unified_index", "Unified Data Rebuild", 60),
         ],
     },
     "dcn": {

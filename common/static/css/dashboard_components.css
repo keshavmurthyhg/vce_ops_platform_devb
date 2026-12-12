@@ -4,6 +4,7 @@
   --dashboard-table-header-text: #fff;
   --dashboard-table-font-size: 11px;
   --dashboard-table-header-size: 12px;
+  --dashboard-table-row-hover: #fff7ed;
 }
 
 .ops-table {
@@ -36,7 +37,8 @@
   overflow-wrap: anywhere;
   box-sizing: border-box;
 }
-.ops-table tbody tr:hover { background: #fff7ed; }
+.ops-table tbody tr:hover,
+.ops-table tbody tr:hover td { background: var(--dashboard-table-row-hover); }
 .ops-table td.dashboard-text-column { text-align: left !important; }
 .ops-table th.dashboard-text-column { text-align: center !important; }
 .operations-section .table-wrapper,
@@ -153,5 +155,9 @@
 .dashboard-badge--env { color:#0e7490; background:#cffafe; }
 
 [data-theme="dark"] .ops-table tbody td { color:#e5e7eb; border-bottom-color:#374151; }
-[data-theme="dark"] .ops-table tbody tr:hover { background:#34271d; }
+[data-theme="dark"] { --dashboard-table-row-hover:#34271d; }
+[data-theme="snow"] { --dashboard-table-row-hover:#e8f0ff; }
+[data-theme="wc"] { --dashboard-table-row-hover:#eef3e9; }
+[data-theme="dark"] .ops-table tbody tr:hover,
+[data-theme="dark"] .ops-table tbody tr:hover td { background:var(--dashboard-table-row-hover); }
 [data-theme="dark"] .ops-kpi-chip { background:#242424; }

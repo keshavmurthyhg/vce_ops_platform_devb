@@ -230,6 +230,20 @@ def _details_table(event: AlertEvent) -> str:
                 if str(key).casefold() == wanted and key not in columns
             )
         columns.extend(key for key in available if key not in columns)
+        # Status-change mail is intentionally compact: New Status is the final
+        # column. Source metadata and journal payloads belong in the app.
+        new_status_index = next(
+            (index for index, key in enumerate(columns)
+             if str(key).casefold() == "new_status"), None
+        )
+        if new_status_index is not None:
+            columns = columns[:new_status_index + 1]
+    elif event.rule == "worker_failures":
+        # The heading already distinguishes authoring applications/workers.
+        columns = [
+            key for key in columns
+            if str(key).casefold() != "statistics_type"
+        ]
     centered_header = "padding:7px 8px;border:1px solid #b8c7d9;background:#315b7d;color:#fff;text-align:center;vertical-align:middle"
     header = f"<th style='{centered_header}'>#</th>"
     header += "".join(

@@ -13,22 +13,27 @@
     "use strict";
 
     const ENV_COLORS = {
-        PROD: "#16a34a", QA: "#d97706", QB: "#d97706", TEST: "#0891b2",
-        UAT: "#7c3aed", DEV: "#64748b", WC13: "#0f766e", STAGE: "#64748b",
-        MBM: "#0f766e",
+        PROD: "#16a34a", QA: "#d97706", QB: "#b45309",
+        TEST: "#0891b2", TESTA: "#0284c7", TESTB: "#2563eb",
+        MBM: "#0e7490", DEVA: "#64748b", DEVB: "#4f46e5",
+        DEVC: "#7c3aed", DEVMA: "#a21caf", DEVWCU: "#be123c",
+        INTVCE: "#0369a1", EDU2: "#ca8a04", AOMDEV: "#c2410c",
+        WC13: "#0f766e", WCU: "#0d9488",
     };
 
     function normalizeEnvKey(env) {
-        return (env || "").replace(/[^A-Za-z0-9]+/g, "").toUpperCase();
+        const key = (env || "").replace(/[^A-Za-z0-9]+/g, "").toUpperCase();
+        return key === "DEV" ? "DEVA" : key;
     }
 
     function envColor(env) {
-        return ENV_COLORS[(env || "").toUpperCase()] || "#64748b";
+        return ENV_COLORS[normalizeEnvKey(env)] || "#64748b";
     }
 
     function renderEnvBadge(env) {
         if (!env) return "";
-        return `<span class="env-badge" style="background:${envColor(env)}">${env}</span>`;
+        const label = normalizeEnvKey(env);
+        return `<span class="env-badge" style="background:${envColor(label)}">${label}</span>`;
     }
 
     /**
@@ -68,9 +73,10 @@
     function renderWcBadge(number, env, kind) {
         if (!number) return "";
         const url = windchillUrlForEnv(env);
-        const envBadge = renderEnvBadge(env);
+        const environment = normalizeEnvKey(env);
+        const envBadge = renderEnvBadge(environment);
         const cls = `wc-badge wc-badge--${kind}`;
-        const title = `Click to copy "${number}" and open ${env || "PROD"} in Windchill`;
+        const title = `Click to copy "${number}" and open ${environment || "PROD"} in Windchill`;
         const chip = url
             ? `<a href="${url}" target="_blank" class="${cls}" title="${title}" onclick="WcBadges.copyToClipboard('${number}')">${number}</a>`
             : `<span class="${cls} wc-badge--nolink">${number}</span>`;
