@@ -1301,6 +1301,14 @@ const RM = (() => {
         el.classList.remove('hidden');
     }
 
+    function setRestartStatus(target, text, kind) {
+        const promptId = target === selfEnvironment ? 'rmSelfRestartPrompt' : 'rmRestartPrompt';
+        const prompt = document.getElementById(promptId);
+        if (!prompt) return;
+        prompt.textContent = text;
+        prompt.className = `rm-restart-prompt rm-message-${kind}`;
+    }
+
     const restartDelay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
     async function waitForRestart(target, requireOffline) {
@@ -1326,7 +1334,7 @@ const RM = (() => {
     }
 
     async function restartEnv(target) {
-        showMessage(`${target} restart requested. Waiting for it to come back online...`, 'info');
+        setRestartStatus(target, `${target} restart requested. Waiting for it to come back online...`, 'info');
         let responseReceived = false;
         try {
             const r = await fetch('/api/release-manager/restart', {
@@ -1335,18 +1343,16 @@ const RM = (() => {
             });
             responseReceived = true;
             const d = await r.json().catch(() => ({}));
-            if (!r.ok) { showMessage(d.error || 'Restart failed — restart manually.', 'error'); return; }
+            if (!r.ok) { setRestartStatus(target, d.error || 'Restart failed — restart manually.', 'error'); return; }
         } catch (e) {
             // Restarting DEVA terminates this request before it can return. Verify
             // the actual environment state instead of treating that as failure.
         }
         const restarted = await waitForRestart(target, !responseReceived);
         if (restarted) {
-            showMessage(`${target} restarted successfully and is back online.`, 'success');
-            document.getElementById('rmRestartPrompt')?.classList.add('hidden');
-            document.getElementById('rmSelfRestartPrompt')?.classList.add('hidden');
+            setRestartStatus(target, `${target} restarted successfully and is back online.`, 'success');
         } else {
-            showMessage(`${target} restart was initiated, but it did not come back online within 90 seconds. Check the launcher log.`, 'error');
+            setRestartStatus(target, `${target} restart was initiated, but it did not come back online within 90 seconds. Check the launcher log.`, 'error');
         }
     }
 
@@ -1563,11 +1569,11 @@ const RM = (() => {
         try {
             const r = await fetch('/api/release-manager/settings/environment-paths');
             const d = await r.json();
-            form.innerHTML = Object.keys(d).map(env => `
+            form.innerHTML = Object.keys(d).filter(env => env !== 'DEV').map(env => `
                 <div class="rm-form-row">
-                    <label>${escapeHtml(env)}${env === 'DEV' ? ' (fixed)' : ''}</label>
+                    <label>${escapeHtml(env)}${env === selfEnvironment ? ' (current, fixed)' : ''}</label>
                     <input type="text" id="rmEnvPath_${escapeHtml(env)}" value="${escapeHtml(d[env] || '')}"
-                        placeholder="e.g. \\\\server\\share\\ops-platform-${env.toLowerCase()}" ${env === 'DEV' ? 'disabled' : ''}>
+                        placeholder="e.g. \\\\server\\share\\ops-platform-${env.toLowerCase()}" ${env === selfEnvironment ? 'disabled' : ''}>
                 </div>
             `).join('');
         } catch (e) {

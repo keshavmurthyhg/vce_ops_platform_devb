@@ -1,6 +1,12 @@
 {% extends "main.html" %}
 {% block page_title %}Release Manager — Ops Platform{% endblock %}
 {% block module_name %}Release Manager{% endblock %}
+{% block toolbar_left %}
+{% set admin_group = 'environment-releases' %}
+{% set admin_group_label = 'Environment and releases' %}
+{% set admin_view = 'release_manager' %}
+{% include '_admin_group_nav.html' %}
+{% endblock %}
 
 {% block page_css %}
 <link rel="stylesheet" href="{{ url_for('release_manager.static', filename='release_manager.css') }}">
@@ -14,6 +20,11 @@
         Release Manager is an admin-only tool. Sign in as an admin to use it.
     </div>
     {% else %}
+
+    <header class="rm-head">
+        <h1>Release manager</h1>
+        <p>Compare, promote, finalize, restart, and recover platform releases.</p>
+    </header>
 
     <div class="rm-tabs">
         <button class="rm-tab active" data-tab="self" onclick="RM.showTab('self')">Self Promotion</button>
@@ -271,7 +282,7 @@
     <div class="rm-panel hidden" id="rmPanelSettings">
         <h4>Environment Paths</h4>
         <p class="rm-hint">Filesystem root for each deployment — used by Promote/Deploy/Rollback (and Data Rehost)
-            to know where to read/write. DEV is always this app's own running location.</p>
+            to know where to read/write. {{ current_env }} is this app's current running location and is fixed.</p>
         <div id="rmEnvPathsForm"></div>
         <button class="rm-btn rm-btn-primary" onclick="RM.saveEnvPaths()">Save Environment Paths</button>
 

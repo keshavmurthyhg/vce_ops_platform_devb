@@ -5,12 +5,19 @@
 
 {% block page_css %}
 <style>
-    .admin-wrap { padding: 16px 24px 24px; max-width: 1440px; margin: 0 auto; }
+    #pageScroll { overflow: hidden; }
+    .admin-wrap { display:flex; flex-direction:column; padding: 16px 24px 24px; max-width: 1440px; height: 100%; min-height: 0; overflow:hidden; box-sizing: border-box; margin: 0 auto; }
     .admin-section {
         background: var(--ds-bg-surface); border: 1px solid var(--ds-border);
         border-radius: 8px; padding: 18px 20px; margin-bottom: 20px;
     }
     .admin-section h2 { font-size: 15px; margin: 0 0 12px; color: var(--ds-text-heading); }
+    .admin-section,.admin-section label,.admin-section td,.admin-status-msg { min-width: 0; overflow-wrap: anywhere; }
+    .account-workspace { display:grid; grid-template-columns:220px minmax(0,1fr); gap:10px; flex:1 1 auto; min-height:0; overflow:hidden; }
+    .account-content { display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden; }
+    .account-panel:not([hidden]) { display:flex; flex:1 1 auto; min-height:0; overflow:hidden; }
+    .account-panel:not([hidden]) > .admin-section { flex:1 1 auto; min-height:0; margin-bottom:0; overflow:auto; scrollbar-gutter:stable; }
+    .admin-wrap > .admin-section:not([hidden]) { flex:1 1 auto; min-height:0; margin-bottom:0; overflow:auto; scrollbar-gutter:stable; }
     .admin-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
     .admin-row label { font-size: 12.5px; color: var(--ds-text-secondary); min-width: 130px; }
     .admin-row input[type="text"], .admin-row input[type="email"] {
@@ -36,7 +43,18 @@
         text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--ds-border-subtle);
         vertical-align: top;
     }
-    table.admin-table th { color: var(--ds-text-muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; }
+    table.admin-table th {
+        position:sticky; top:0; z-index:2; color:var(--ds-text-muted); font-weight:600;
+        font-size:11.5px; text-transform:uppercase; background:var(--ds-bg-surface);
+        box-shadow:0 1px 0 var(--ds-border-subtle);
+    }
+    #accountPanel-activity > .admin-section { display:flex; flex-direction:column; overflow:hidden; }
+    #accountPanel-activity > .admin-section > h2 { flex:0 0 auto; }
+    .account-activity-scroll {
+        flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain;
+        scrollbar-gutter:stable; isolation:isolate; background:var(--ds-bg-surface);
+    }
+    .account-activity-scroll table.admin-table { border-collapse:separate; border-spacing:0; }
     .admin-badge {
         display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600;
     }
@@ -88,23 +106,22 @@
         border: 1px solid var(--ds-border-subtle); border-radius: 5px; padding: 8px 10px; margin-bottom: 12px;
     }
     .admin-quick-launch-list {
-        display: flex; flex-wrap: wrap; gap: 6px 14px; max-height: 160px; overflow-y: auto;
-        border: 1px solid var(--ds-border-subtle); border-radius: 5px; padding: 8px 10px;
-        background: var(--ds-bg-inset); margin-bottom: 14px;
+        display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:4px 18px;
+        overflow:visible; padding:0; margin:0;
     }
     .admin-quick-launch-list label {
         font-size: 11.5px; color: var(--ds-text-secondary); display: flex; align-items: center;
-        gap: 5px; white-space: nowrap; cursor: pointer; width: 200px;
+        gap: 5px; white-space: normal; cursor: pointer; width:auto; overflow-wrap:anywhere;
     }
     .admin-quick-launch-list input { margin: 0; }
     .role-workspace-layout {
-        display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 10px;
-        margin-bottom: 14px;
+        display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 10px;
+        height:clamp(360px, calc(100vh - 310px), 620px); min-height:0;
     }
+    .role-workspace-rail { display:flex; flex-direction:column; gap:12px; min-height:0; overflow-y:auto; scrollbar-gutter:stable; padding:6px; border:1px solid var(--ds-border-subtle); border-radius:5px; background:var(--ds-bg-inset); }
     .role-workspace-tabs {
         display: flex; flex-direction: column; gap: 5px;
-        padding: 6px; border: 1px solid var(--ds-border-subtle); border-radius: 5px;
-        background: var(--ds-bg-inset);
+        padding:0;
     }
     .role-workspace-tab {
         padding: 6px 12px; border: 1px solid var(--ds-border-medium); border-radius: 5px;
@@ -116,9 +133,16 @@
         color: var(--ds-accent-on); background: var(--ds-accent); border-color: var(--ds-accent);
     }
     .role-workspace-panel[hidden] { display: none !important; }
+    .role-aux-tabs { display:flex; flex-direction:column; gap:5px; border-top:1px solid var(--ds-border-subtle); padding-top:10px; }
+    .role-aux-panel { padding:14px; box-sizing:border-box; min-height:100%; }
+    .role-aux-panel h3 { margin:0 0 12px; font-size:14px; color:var(--ds-text-heading); }
+    .role-highlight-control { display:flex; flex-direction:column; gap:7px; max-width:420px; }
+    .role-highlight-control label { font-size:12px; font-weight:600; color:var(--ds-text-heading); }
+    .role-highlight-control select { width:100%; min-width:0; padding:7px 8px; }
+    .role-highlight-help { font-size:10.5px; color:var(--ds-text-muted); line-height:1.35; }
     .role-workspace-viewport {
-        height: 246px; min-width: 0; border: 1px solid var(--ds-border-subtle);
-        border-radius: 5px; background: var(--ds-bg-inset); overflow: hidden;
+        height:100%; min-width: 0; border: 1px solid var(--ds-border-subtle);
+        border-radius: 5px; background: var(--ds-bg-inset); overflow:auto; scrollbar-gutter:stable;
     }
     #roleDefaultsBody .admin-modules-list {
         max-width: none; max-height: none; height: 100%; overflow: visible;
@@ -129,8 +153,8 @@
     }
     #roleDefaultsBody .admin-module-name { width: 130px; font-weight: 600; }
     #roleDefaultsBody .admin-module-caps { gap: 4px 8px; }
-    .account-section-tabs { display: flex; gap: 6px; margin-bottom: 14px; padding: 4px; width: fit-content; border: 1px solid var(--ds-border); border-radius: 8px; background: var(--ds-bg-inset); }
-    .account-section-tab { padding: 7px 14px; border: 0; border-radius: 5px; background: transparent; color: var(--ds-text-secondary); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .account-section-tabs { display:flex; flex-direction:column; gap:5px; min-height:0; overflow-y:auto; scrollbar-gutter:stable; padding:6px; border:1px solid var(--ds-border-subtle); border-radius:8px; background:var(--ds-bg-inset); }
+    .account-section-tab { padding:8px 12px; border:1px solid var(--ds-border-medium); border-radius:5px; background:var(--ds-bg-surface); color:var(--ds-text-secondary); font-size:12.5px; font-weight:600; cursor:pointer; text-align:left; width:100%; }
     .account-section-tab.active { color: var(--ds-accent-on); background: var(--ds-accent); }
     .account-panel[hidden] { display: none; }
     .account-panel .admin-section { margin-bottom: 0; }
@@ -159,13 +183,12 @@
     }
     @media (max-width: 680px) {
         .admin-wrap { padding: 12px; }
-        .role-workspace-layout { grid-template-columns: 1fr; }
+        .role-workspace-layout { grid-template-columns: 220px minmax(0,1fr); }
         .role-workspace-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .role-workspace-viewport { height: auto; min-height: 246px; }
         #roleDefaultsBody .admin-module-row { align-items: flex-start; flex-direction: column; gap: 4px; }
         #roleDefaultsBody .admin-module-name { width: 100%; }
-        .account-section-tabs { width: 100%; overflow-x: auto; }
-        .account-section-tab { flex: 1 0 auto; }
+        .account-workspace { grid-template-columns:180px minmax(0,1fr); }
         .account-create-grid { grid-template-columns: 1fr; }
         .account-detail .admin-modules-list { grid-template-columns: 1fr; max-height: 48vh; }
         .account-browser { align-items: stretch; flex-direction: column; }
@@ -185,12 +208,14 @@
 <div class="admin-wrap">
 
     {% if admin_view != 'role_defaults' %}
+    <div class="account-workspace">
     <div class="account-section-tabs" role="tablist" aria-label="Account settings sections">
         <button class="account-section-tab" id="accountTab-signup" role="tab" aria-selected="false" aria-controls="accountPanel-signup" onclick="switchAccountSection('signup')">Self sign-up</button>
         <button class="account-section-tab" id="accountTab-create" role="tab" aria-selected="false" aria-controls="accountPanel-create" onclick="switchAccountSection('create')">Create account</button>
         <button class="account-section-tab active" id="accountTab-manage" role="tab" aria-selected="true" aria-controls="accountPanel-manage" onclick="switchAccountSection('manage')">Manage accounts</button>
         <button class="account-section-tab" id="accountTab-activity" role="tab" aria-selected="false" aria-controls="accountPanel-activity" onclick="switchAccountSection('activity')">Sign-in activity</button>
     </div>
+    <div class="account-content">
     {% endif %}
 
     <div class="account-panel" id="accountPanel-signup" role="tabpanel" aria-labelledby="accountTab-signup" hidden>
@@ -285,6 +310,7 @@
     <div class="account-panel" id="accountPanel-activity" role="tabpanel" aria-labelledby="accountTab-activity" hidden>
     <div class="admin-section">
         <h2>Recent sign-in activity</h2>
+        <div class="account-activity-scroll">
         <table class="admin-table" id="auditTable">
             <thead>
                 <tr><th>Time</th><th>User</th><th>Result</th><th>IP</th><th>Reason</th></tr>
@@ -293,8 +319,14 @@
                 <tr><td colspan="5">Loading…</td></tr>
             </tbody>
         </table>
+        </div>
     </div>
     </div>
+
+    {% if admin_view != 'role_defaults' %}
+    </div>
+    </div>
+    {% endif %}
 
 </div>
 {% endblock %}
@@ -444,15 +476,27 @@ function renderRoleDefaultsBody() {
         </div>`;
     };
     const workspaces = Array.from(new Set(modules.map(m => m.category || "Other")));
-    if (!workspaces.includes(activeRoleWorkspace)) activeRoleWorkspace = workspaces[0] || null;
+    const workspaceViews = [...workspaces, "quick-launch", "highlighted-tile"];
+    if (!workspaceViews.includes(activeRoleWorkspace)) activeRoleWorkspace = workspaces[0] || "quick-launch";
     const moduleAccessHtml = `
         <div class="role-workspace-layout">
-            <div class="role-workspace-tabs" role="tablist" aria-label="Module workspaces">
-                ${workspaces.map((workspace, index) => `
-                    <button type="button" class="role-workspace-tab ${workspace === activeRoleWorkspace ? "active" : ""}"
-                            role="tab" aria-selected="${workspace === activeRoleWorkspace}"
-                            onclick="switchRoleWorkspace(${index})">${workspace}</button>
-                `).join("")}
+            <div class="role-workspace-rail">
+                <div class="role-workspace-tabs" role="tablist" aria-label="Module workspaces">
+                    ${workspaces.map(workspace => `
+                        <button type="button" class="role-workspace-tab ${workspace === activeRoleWorkspace ? "active" : ""}"
+                                role="tab" aria-selected="${workspace === activeRoleWorkspace}"
+                                data-role-workspace="${workspace}"
+                                onclick='switchRoleWorkspace(${JSON.stringify(workspace)})'>${workspace}</button>
+                    `).join("")}
+                </div>
+                <div class="role-aux-tabs">
+                    <button type="button" class="role-workspace-tab ${activeRoleWorkspace === "quick-launch" ? "active" : ""}"
+                            role="tab" aria-selected="${activeRoleWorkspace === "quick-launch"}"
+                            data-role-workspace="quick-launch" onclick="switchRoleWorkspace('quick-launch')">Quick Launch</button>
+                    <button type="button" class="role-workspace-tab ${activeRoleWorkspace === "highlighted-tile" ? "active" : ""}"
+                            role="tab" aria-selected="${activeRoleWorkspace === "highlighted-tile"}"
+                            data-role-workspace="highlighted-tile" onclick="switchRoleWorkspace('highlighted-tile')">Highlighted tile</button>
+                </div>
             </div>
             <div class="role-workspace-viewport">
                 ${workspaces.map((workspace, index) => `
@@ -461,34 +505,50 @@ function renderRoleDefaultsBody() {
                         ${modules.filter(m => (m.category || "Other") === workspace).map(moduleRow).join("")}
                     </div>
                 `).join("")}
+                <div class="role-workspace-panel role-aux-panel" data-role-panel="quick-launch"
+                     role="tabpanel" ${activeRoleWorkspace === "quick-launch" ? "" : "hidden"}>
+                    <h3>Quick Launch by default</h3>
+                    ${quickLaunchHtml}
+                </div>
+                <div class="role-workspace-panel role-aux-panel" data-role-panel="highlighted-tile"
+                     role="tabpanel" ${activeRoleWorkspace === "highlighted-tile" ? "" : "hidden"}>
+                    <h3>Highlighted tile</h3>
+                    <div class="role-highlight-control">
+                        <label for="rdHighlightedTile">Quick Launch tile highlighted in blue</label>
+                        <select id="rdHighlightedTile">${highlightOptions}</select>
+                        <span class="role-highlight-help">Optional. Select one enabled Quick Launch tile to emphasize.</span>
+                    </div>
+                </div>
             </div>
         </div>`;
 
     body.innerHTML = `
         ${note}
-        <div class="admin-row" style="margin-bottom:4px;"><label style="min-width:auto;font-weight:600;">Module access</label></div>
         ${moduleAccessHtml}
-        <div class="admin-row" style="margin-bottom:4px;"><label style="min-width:auto;font-weight:600;">Quick Launch by default</label></div>
-        ${quickLaunchHtml}
-        <div class="admin-row">
-            <label style="font-weight:600;">Highlighted tile</label>
-            <select id="rdHighlightedTile">${highlightOptions}</select>
-            <span style="font-size:11px;color:var(--ds-text-muted);">Optional; displays one Quick Launch tile in blue.</span>
-        </div>
     `;
 }
 
-function switchRoleWorkspace(index) {
+function switchRoleWorkspace(workspace) {
     const tabs = Array.from(document.querySelectorAll(".role-workspace-tab"));
     const panels = Array.from(document.querySelectorAll(".role-workspace-panel"));
-    if (!tabs[index] || !panels[index]) return;
-    activeRoleWorkspace = tabs[index].textContent.trim();
-    tabs.forEach((tab, tabIndex) => {
-        const active = tabIndex === index;
+    const selectedTab = tabs.find(tab => tab.dataset.roleWorkspace === workspace);
+    if (!selectedTab) return;
+    activeRoleWorkspace = workspace;
+    tabs.forEach(tab => {
+        const active = tab.dataset.roleWorkspace === workspace;
         tab.classList.toggle("active", active);
         tab.setAttribute("aria-selected", String(active));
     });
-    panels.forEach((panel, panelIndex) => { panel.hidden = panelIndex !== index; });
+    panels.forEach(panel => {
+        const panelWorkspace = panel.dataset.rolePanel || workspacesForPanel(panel);
+        panel.hidden = panelWorkspace !== workspace;
+    });
+}
+
+function workspacesForPanel(panel) {
+    const index = Number(panel.dataset.workspaceIndex);
+    const tabs = Array.from(document.querySelectorAll(".role-workspace-tabs .role-workspace-tab"));
+    return tabs[index] ? tabs[index].dataset.roleWorkspace : "";
 }
 
 async function saveRoleDefaults() {

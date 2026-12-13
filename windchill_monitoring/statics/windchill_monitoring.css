@@ -805,7 +805,7 @@
     background: #ffffff !important;
     border: 1px solid #e5e7eb !important;
     box-shadow: none !important;
-    min-height: 90px !important;
+    min-height: 72px !important;
 }
 .wm-kpi-fail     .wm-kpi-val { color: #ef4444 !important; }
 .wm-kpi-wvs      .wm-kpi-val { color: #f59e0b !important; }
@@ -1066,7 +1066,8 @@
 .wm-mini-worker   { border-left: 4px solid #3b82f6 !important; }
 .wm-mini-checkout { border-left: 4px solid #0ea5e9 !important; }
 
-.wm-kpi-icon  { font-size: 20px; margin-bottom: 2px; }
+.wm-kpi-metric { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.wm-kpi-icon  { font-size: 20px; line-height: 1; }
 .wm-kpi-val   { font-size: 28px; font-weight: 800; line-height: 1; }
 .wm-kpi-label { font-size: 12px; font-weight: 600; color: #374151; }
 .wm-kpi-sub   { font-size: 10.5px; color: #9ca3af; margin-top: 2px; }

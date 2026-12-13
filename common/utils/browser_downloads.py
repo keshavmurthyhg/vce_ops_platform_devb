@@ -9,7 +9,9 @@ directory: once that directory is removed Edge reports the next download as
 from __future__ import annotations
 
 import os
+import shutil
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 
@@ -25,6 +27,16 @@ def module_download_directory(module: str) -> Path:
     safe_module = str(module or "browser").strip().lower().replace(" ", "_")
     if not safe_module or any(char in safe_module for char in '<>:"/\\|?*'):
         raise ValueError(f"Invalid download module name: {module!r}")
+    preference_keys = {
+        "cadadmin": "wm_cadadmin_download", "dcn": "dcn_download",
+        "snow": "ops_snow_download", "command_center": "command_center_download",
+        "search": "search_download", "azure": "ops_azure_download",
+        "ptc": "ops_ptc_download",
+    }
+    preference_key = preference_keys.get(safe_module)
+    if preference_key:
+        from common.utils.directory_preferences import directory_path
+        return directory_path(preference_key)
     return environment_output_root() / safe_module
 
 
@@ -72,3 +84,26 @@ def configure_download_directory(driver, preferred=None) -> Path:
 def restore_durable_download_directory(driver, module: str = "browser") -> Path:
     """Heal stale temporary paths and leave the persistent browser usable."""
     return configure_download_directory(driver, module_download_directory(module))
+
+
+@contextmanager
+def temporary_download_directory(driver, module: str, *, prefix: str = ".tracker-"):
+    """Use an isolated folder and never leave Chromium pointing at its deletion.
+
+    If restoring the verified durable destination fails, the run directory is
+    retained.  This prevents Edge's misleading ``No permissions`` error on the
+    next manual or automated download.
+    """
+    durable = writable_download_directory(module_download_directory(module))
+    run_path = Path(tempfile.mkdtemp(prefix=prefix, dir=durable))
+    configure_download_directory(driver, run_path)
+    restored = False
+    try:
+        yield run_path
+    finally:
+        try:
+            configure_download_directory(driver, durable)
+            restored = True
+        finally:
+            if restored:
+                shutil.rmtree(run_path, ignore_errors=True)

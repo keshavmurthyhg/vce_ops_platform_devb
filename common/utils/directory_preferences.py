@@ -30,6 +30,22 @@ DIRECTORY_DEFINITIONS = {
         "kind": "download",
         "default": str(Path.home() / "Downloads"),
     },
+    "command_center_download": {
+        "label": "Command Center downloads", "kind": "download",
+        "default": str(PROJECT_ROOT / "outputs" / "command_center"),
+    },
+    "search_download": {
+        "label": "Search / attachment downloads", "kind": "download",
+        "default": str(PROJECT_ROOT / "outputs" / "search"),
+    },
+    "ops_azure_download": {
+        "label": "Operations Center / Azure downloads", "kind": "download",
+        "default": str(PROJECT_ROOT / "outputs" / "azure"),
+    },
+    "ops_ptc_download": {
+        "label": "Operations Center / PTC downloads", "kind": "download",
+        "default": str(PROJECT_ROOT / "outputs" / "ptc"),
+    },
     "dcn_backup": {
         "label": "DCN Analytics archived exports",
         "kind": "backup",

@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import re
 import json
+import shutil
 import threading
 import time
+import tempfile
 import zipfile
 from io import BytesIO
 from datetime import datetime
@@ -19,14 +21,17 @@ from common.utils.user_group import build_group_mapping, filter_dataframe_by_gro
 from search.module.data_loader import load_data
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-ATTACHMENT_DIR = PROJECT_ROOT / "outputs" / "servicenow_attachments"
+from common.utils.directory_preferences import directory_path
+
+ATTACHMENT_DIR = directory_path("search_download")
 HISTORY_FILE = ATTACHMENT_DIR / "attachment_download_history.json"
 SESSION_LOG_DIR = PROJECT_ROOT / "search" / "logs" / "attachment_downloads"
 INCIDENT_RE = re.compile(r"^INC\d+$", re.IGNORECASE)
 ATTACHMENT_COUNT_RE = re.compile(r"manage\s+attachments?\s*\(\s*(\d+)\s*\)", re.IGNORECASE)
+ATTACHMENT_DETECTOR_VERSION = 2
 _guard = threading.Lock()
 _job = {"state":"idle","total":0,"processed":0,"downloaded":0,"skipped":0,"failed":0,
-        "current":"","message":"Ready","started_at":None,"finished_at":None,"failures":[],"log_file":""}
+        "current":"","message":"Ready","started_at":None,"finished_at":None,"failures":[],"log_file":"","report_file":""}
 
 def attachment_filename(number, when=None):
     """Build the canonical Ops Platform ServiceNow download filename."""
@@ -116,7 +121,7 @@ def start_attachment_job(filters):
             raise RuntimeError("A ServiceNow attachment download is already running")
         _job.update({"state":"queued","total":0,"processed":0,"downloaded":0,"skipped":0,"failed":0,
                      "current":"","message":"Selecting incidents…","started_at":datetime.now().isoformat(timespec="seconds"),
-                     "finished_at":None,"failures":[],"log_file":""})
+                     "finished_at":None,"failures":[],"log_file":"","report_file":""})
     threading.Thread(target=_run_job,args=(dict(filters),preferences),daemon=True,name="snow-attachment-download").start()
     return job_status()
 
@@ -132,6 +137,13 @@ def _save_history(history):
     temporary.write_text(json.dumps(history,indent=2,sort_keys=True),encoding="utf-8")
     temporary.replace(HISTORY_FILE)
 
+def _history_entry_is_current(history, number):
+    """Retry legacy empty results after attachment-detection improvements."""
+    entry=history.get(number)
+    if not isinstance(entry,dict): return bool(entry)
+    if entry.get("result") != "no_attachments": return True
+    return int(entry.get("detector_version") or 0) >= ATTACHMENT_DETECTOR_VERSION
+
 def _new_session_log():
     SESSION_LOG_DIR.mkdir(parents=True,exist_ok=True)
     stem=f"ServiceNow_Attachments_{download_timestamp('snow')}"
@@ -139,6 +151,41 @@ def _new_session_log():
     while path.exists(): path=SESSION_LOG_DIR/f"{stem}_{counter}.jsonl"; counter+=1
     path.touch()
     return path
+
+def _new_cycle_report():
+    ATTACHMENT_DIR.mkdir(parents=True,exist_ok=True)
+    stem=f"ServiceNow_Attachments_Report_{download_timestamp('snow')}"
+    path=ATTACHMENT_DIR/f"{stem}.txt"; counter=2
+    while path.exists(): path=ATTACHMENT_DIR/f"{stem}_{counter}.txt"; counter+=1
+    return path
+
+def _write_cycle_report(path,filters,rows,status,session_log=None,fatal_error=""):
+    """Write one human-readable, incident-level report after every collection cycle."""
+    grouped={name:[row for row in rows if row.get("status")==name] for name in ("DOWNLOADED","SKIPPED","FAILED")}
+    lines=[
+        "ServiceNow Attachment Download Cycle Report",
+        "="*43,
+        f"Started: {status.get('started_at') or ''}",
+        f"Finished: {status.get('finished_at') or datetime.now().isoformat(timespec='seconds')}",
+        f"State: {status.get('state') or ''}",
+        f"Filters: {json.dumps(filters,ensure_ascii=False,sort_keys=True)}",
+        f"Selected: {status.get('total',0)}",
+        f"Processed: {status.get('processed',0)}",
+        f"Downloaded: {len(grouped['DOWNLOADED'])}",
+        f"Skipped: {len(grouped['SKIPPED'])}",
+        f"Failed: {len(grouped['FAILED'])}",
+        f"JSONL audit log: {session_log.relative_to(PROJECT_ROOT) if session_log else ''}",
+    ]
+    if fatal_error: lines.append(f"Cycle error: {fatal_error}")
+    for label in ("DOWNLOADED","SKIPPED","FAILED"):
+        lines.extend(["",f"{label} INCIDENTS ({len(grouped[label])})","-"*32])
+        if not grouped[label]: lines.append("None")
+        for row in grouped[label]:
+            detail=row.get("file") or row.get("reason") or row.get("error") or ""
+            lines.append(f"{row.get('incident','')} | {detail}")
+    temporary=path.with_suffix(".tmp")
+    temporary.write_text("\n".join(lines)+"\n",encoding="utf-8")
+    temporary.replace(path)
 
 def _log_session(path,event,**details):
     record={"timestamp":datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(timespec="seconds"),"event":event,**details}
@@ -165,6 +212,22 @@ def _find_control(driver, labels):
     driver.switch_to.default_content()
     return _walk_frames(driver, find)
 
+def _scroll_record_to_top(driver):
+    """Reset the reused ServiceNow tab, record frames, and inner scrollers."""
+    def scroll():
+        driver.execute_script("""window.scrollTo(0,0);const q=[document],seen=new Set();while(q.length){const r=q.shift();if(!r||seen.has(r))continue;seen.add(r);const root=r.scrollingElement||r.documentElement;if(root){root.scrollTop=0;root.scrollLeft=0}for(const e of r.querySelectorAll('*')){if(e.shadowRoot)q.push(e.shadowRoot);if(e.scrollTop)e.scrollTop=0;if(e.scrollLeft)e.scrollLeft=0}}return false""")
+        return False
+    driver.switch_to.default_content()
+    _walk_frames(driver, scroll)
+    driver.switch_to.default_content()
+
+def _find_paperclip_control(driver):
+    """Find the toolbar attachment icon without mistaking the inline link for it."""
+    def find():
+        return driver.execute_script("""const q=[document],s=new Set();while(q.length){const r=q.shift();if(!r||s.has(r))continue;s.add(r);for(const e of r.querySelectorAll('button,a,[role=button],input')){if(e.shadowRoot)q.push(e.shadowRoot);if(!e.getClientRects().length)continue;const t=[e.title,e.getAttribute('aria-label'),e.getAttribute('data-original-title'),e.value].filter(Boolean).join(' ').trim().toLowerCase(),marker=[e.id,e.className,e.querySelector('[class*=paperclip]')?.className].filter(x=>typeof x==='string').join(' ').toLowerCase();if(!t.includes('manage attachment')&&(marker.includes('paperclip')||marker.includes('header_add_attachment')||/^(add|show|view)?\\s*attachments?$/.test(t)))return e}}return null""")
+    driver.switch_to.default_content()
+    return _walk_frames(driver, find)
+
 def parse_attachment_count(text):
     """Read the inline ServiceNow ``Manage Attachments (N)`` indicator."""
     match=ATTACHMENT_COUNT_RE.search(str(text or ""))
@@ -172,7 +235,7 @@ def parse_attachment_count(text):
 
 def _find_attachment_count(driver):
     def find():
-        value=driver.execute_script("""const q=[document],s=new Set(),re=/manage\\s+attachments?\\s*\\(\\s*(\\d+)\\s*\\)/i;while(q.length){const r=q.shift();if(!r||s.has(r))continue;s.add(r);for(const e of r.querySelectorAll('a,button,span,div')){if(e.shadowRoot)q.push(e.shadowRoot);if(!e.getClientRects().length)continue;const own=Array.from(e.childNodes).filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent).join(' ').trim();const m=own.match(re);if(m)return m[1]}}return null""")
+        value=driver.execute_script("""const q=[document],s=new Set(),re=/manage\\s+attachments?\\s*\\(\\s*(\\d+)\\s*\\)/i;while(q.length){const r=q.shift();if(!r||s.has(r))continue;s.add(r);for(const e of r.querySelectorAll('a,button,span,div')){if(e.shadowRoot)q.push(e.shadowRoot);if(!e.getClientRects().length)continue;const text=(e.innerText||e.textContent||'').trim(),m=text.match(re);if(m)return m[1]}}return null""")
         return int(value) if value is not None else None
     driver.switch_to.default_content()
     return _walk_frames(driver,find)
@@ -211,28 +274,123 @@ def _wait_zip(folder,before,started,timeout=180):
         time.sleep(.5)
     raise TimeoutError("Timed out waiting for the attachment zip")
 
+def _find_attachment_links(driver):
+    """Return filename links from the open attachment dialog, excluding view/actions."""
+    def find():
+        return driver.execute_script("""const q=[document],seen=new Set();while(q.length){const r=q.shift();if(!r||seen.has(r))continue;seen.add(r);for(const e of r.querySelectorAll('*'))if(e.shadowRoot)q.push(e.shadowRoot);for(const dialog of r.querySelectorAll('[role=dialog],.modal-dialog,.modal-content')){if(!dialog.getClientRects().length)continue;const links=[];for(const a of dialog.querySelectorAll('a')){if(!a.getClientRects().length)continue;const text=(a.innerText||a.textContent||'').trim(),lower=text.toLowerCase();if(!text||lower==='view'||lower==='[view]'||lower.includes('download all')||lower.includes('choose file'))continue;links.push(a)}if(links.length)return links}}return null""")
+    driver.switch_to.default_content()
+    return _walk_frames(driver,find) or []
+
+def _wait_downloaded_file(folder,before,started,timeout=180):
+    """Wait for one complete browser download of any attachment file type."""
+    deadline=time.time()+timeout
+    while time.time()<deadline:
+        active=[p for p in folder.glob("*.crdownload") if p.stat().st_mtime>=started-2]
+        candidates=[p for p in folder.iterdir() if p.is_file() and p.name not in before
+                    and not p.name.endswith(".crdownload") and p.stat().st_mtime>=started-2]
+        if candidates and not active:
+            newest=max(candidates,key=lambda p:p.stat().st_mtime); size=newest.stat().st_size; time.sleep(.5)
+            if newest.exists() and newest.stat().st_size==size: return newest
+        time.sleep(.5)
+    raise TimeoutError("Timed out waiting for an individual attachment download")
+
+def _attachment_link_name(driver,link):
+    value=driver.execute_script("return (arguments[0].innerText||arguments[0].textContent||'').trim()",link)
+    return Path(str(value or "").strip()).name
+
+def _normalized_attachment_name(value):
+    """Compare browser filenames while ignoring presentation-only whitespace runs."""
+    return " ".join(Path(str(value or "")).name.replace("\u00a0"," ").split()).casefold()
+
+def _bundle_individual_downloads(number,folder,paths,expected_names=None):
+    """Cross-check incident files, create a verified ZIP, then remove loose files."""
+    expected=[Path(name).name for name in (expected_names or [path.name for path in paths])]
+    actual=[path.name for path in paths]
+    if len(expected)!=len(actual) or any(_normalized_attachment_name(wanted)!=_normalized_attachment_name(found) for wanted,found in zip(expected,actual)):
+        raise RuntimeError(f"Attachment verification failed; expected {expected!r}, downloaded {actual!r}")
+    staging_files=[p for p in paths[0].parent.iterdir() if p.is_file()] if paths else []
+    if {p.resolve() for p in staging_files}!={p.resolve() for p in paths}:
+        extras=sorted(p.name for p in staging_files if p.resolve() not in {x.resolve() for x in paths})
+        raise RuntimeError(f"Unexpected files in incident download staging: {extras!r}")
+    destination=folder/attachment_filename(number); base_stem=destination.stem; suffix=2
+    while destination.exists(): destination=destination.with_name(f"{base_stem}_{suffix}.zip"); suffix+=1
+    used=set()
+    partial=destination.with_suffix(".zip.partial")
+    try:
+        with zipfile.ZipFile(partial,"w",zipfile.ZIP_DEFLATED) as archive:
+            for path,name in zip(paths,expected):
+                stem=Path(name).stem; extension=Path(name).suffix; candidate=name; index=2
+                while candidate.casefold() in used:
+                    candidate=f"{stem}_{index}{extension}"; index+=1
+                used.add(candidate.casefold()); archive.write(path,arcname=candidate)
+        with zipfile.ZipFile(partial) as archive:
+            if archive.testzip() is not None or len(archive.infolist())!=len(expected):
+                raise RuntimeError("Created attachment ZIP failed integrity verification")
+        partial.replace(destination)
+    except Exception:
+        partial.unlink(missing_ok=True)
+        raise
+    for path in paths:
+        path.unlink()
+    return destination
+
 def download_one(driver,number,folder,preferences=None):
     timers=(preferences or {}).get("timers", {})
     folder.mkdir(parents=True,exist_ok=True); driver.get(get_url("incident",number))
     if not _wait_incident_rendered(driver,number,timers.get("incident_render_timeout_seconds",15)):
         raise TimeoutError(f"Incident page did not render: {number}")
-    # The toolbar paperclip exists for every incident. Only the separate inline
-    # Manage Attachments (N) section proves that this record has files.
+    # Reused browser tabs retain their previous scroll offset. The attachment
+    # controls are at the top of the record and can otherwise be missed.
+    _scroll_record_to_top(driver)
+    # Only the inline Manage Attachments (N) indicator proves that files exist;
+    # the toolbar paperclip can be absent in some ServiceNow record layouts.
     count=_find_attachment_count(driver)
     if not count: return None
-    try: manage=_wait_control(driver,["manage attachments"],timers.get("control_timeout_seconds",5))
-    except TimeoutError: return None
-    driver.execute_script("arguments[0].click()",manage)
+    opener=_find_paperclip_control(driver)
+    if opener is None:
+        try: opener=_wait_control(driver,["manage attachments"],timers.get("control_timeout_seconds",5))
+        except TimeoutError: return None
+    driver.execute_script("arguments[0].click()",opener)
     try: download=_wait_control(driver,["download all"],timers.get("control_timeout_seconds",5))
-    except TimeoutError: return None
-    before={p.name for p in folder.glob("*.zip")}; started=time.time()
-    driver.execute_script("arguments[0].click()",download); source=_wait_zip(folder,before,started,timers.get("download_timeout_seconds",180))
-    destination=folder/attachment_filename(number); base_stem=destination.stem; suffix=2
-    while destination.exists(): destination=destination.with_name(f"{base_stem}_{suffix}.zip"); suffix+=1
-    source.replace(destination); return destination
+    except TimeoutError: download=None
+    if download is not None:
+        before={p.name for p in folder.glob("*.zip")}; started=time.time()
+        driver.execute_script("arguments[0].click()",download); source=_wait_zip(folder,before,started,timers.get("download_timeout_seconds",180))
+        destination=folder/attachment_filename(number); base_stem=destination.stem; suffix=2
+        while destination.exists(): destination=destination.with_name(f"{base_stem}_{suffix}.zip"); suffix+=1
+        source.replace(destination); return destination
+    links=_find_attachment_links(driver)
+    if len(links) != count:
+        raise RuntimeError(f"Expected {count} attachment links but found {len(links)}")
+    expected=[_attachment_link_name(driver,link) for link in links]
+    if any(not name for name in expected) or len(expected)!=count:
+        raise RuntimeError("Could not read every ServiceNow attachment filename")
+    staging=Path(tempfile.mkdtemp(prefix=f".{number}_",dir=folder))
+    downloaded=[]
+    try:
+        driver.execute_cdp_cmd("Page.setDownloadBehavior",{"behavior":"allow","downloadPath":str(staging)})
+        for index,wanted in enumerate(expected):
+            # ServiceNow refreshes the dialog after a filename is clicked, so
+            # rediscover and revalidate the complete incident list each time.
+            links=_find_attachment_links(driver)
+            current=[_attachment_link_name(driver,link) for link in links]
+            if current != expected:
+                raise RuntimeError(f"Attachment list changed during download; expected {expected!r}, found {current!r}")
+            before={p.name for p in staging.iterdir() if p.is_file()}; started=time.time()
+            driver.execute_script("arguments[0].click()",links[index])
+            path=_wait_downloaded_file(staging,before,started,timers.get("download_timeout_seconds",180))
+            if _normalized_attachment_name(path.name)!=_normalized_attachment_name(wanted):
+                raise RuntimeError(f"Attachment filename mismatch; expected {wanted!r}, downloaded {path.name!r}")
+            downloaded.append(path)
+        return _bundle_individual_downloads(number,folder,downloaded,expected)
+    finally:
+        driver.execute_cdp_cmd("Page.setDownloadBehavior",{"behavior":"allow","downloadPath":str(folder)})
+        if staging.exists(): shutil.rmtree(staging)
 
 def _run_job(filters,preferences):
-    driver=None; lock=None; lock_acquired=False; session_log=None
+    driver=None; lock=None; lock_acquired=False; session_log=None; cycle_rows=[]; fatal_error=""
+    report_path=_new_cycle_report()
+    _update(report_file=str(report_path.relative_to(PROJECT_ROOT)))
     try:
         session_log=_new_session_log(); _update(log_file=str(session_log.relative_to(PROJECT_ROOT)))
         _log_session(session_log,"session_started",filters=filters)
@@ -255,18 +413,21 @@ def _run_job(filters,preferences):
         for index,number in enumerate(numbers,1):
             _update(current=number,message=f"Processing {number} ({index} of {len(numbers)})")
             skip_processed=preferences.get("collection",{}).get("skip_previously_processed",True)
-            if skip_processed and (number in history or any(ATTACHMENT_DIR.glob(f"{number}_attachments_*.zip"))):
+            if skip_processed and (_history_entry_is_current(history,number) or any(ATTACHMENT_DIR.glob(f"{number}_attachments_*.zip"))):
                 status=job_status(); _update(skipped=status["skipped"]+1,processed=index)
+                cycle_rows.append({"incident":number,"status":"SKIPPED","reason":"already_processed"})
                 _log_session(session_log,"incident_skipped",incident=number,reason="already_processed"); continue
             try:
                 saved=download_one(driver,number,ATTACHMENT_DIR,preferences)
                 if saved or preferences.get("collection",{}).get("record_no_attachments",True):
-                    history[number]={"completed_at":datetime.now().isoformat(timespec="seconds"),"result":"downloaded" if saved else "no_attachments","file":saved.name if saved else ""}
+                    history[number]={"completed_at":datetime.now().isoformat(timespec="seconds"),"result":"downloaded" if saved else "no_attachments","file":saved.name if saved else "","detector_version":ATTACHMENT_DETECTOR_VERSION}
                     _save_history(history)
                 status=job_status(); key="downloaded" if saved else "skipped"; _update(**{key:status[key]+1})
+                cycle_rows.append({"incident":number,"status":"DOWNLOADED" if saved else "SKIPPED","file":saved.name if saved else "","reason":"" if saved else "no_attachments"})
                 _log_session(session_log,"attachment_downloaded" if saved else "incident_skipped",incident=number,file=saved.name if saved else "",reason="" if saved else "no_attachments")
             except Exception as exc:
                 status=job_status(); _update(failed=status["failed"]+1,failures=(status["failures"]+[{"number":number,"error":str(exc)}])[-50:])
+                cycle_rows.append({"incident":number,"status":"FAILED","error":str(exc)})
                 _log_session(session_log,"incident_failed",incident=number,error=str(exc))
             _update(processed=index)
             delay=float(preferences.get("timers",{}).get("inter_incident_delay_seconds",.5))
@@ -274,9 +435,13 @@ def _run_job(filters,preferences):
         status=job_status(); _update(state="completed",current="",message=f"Downloaded {status['downloaded']}; skipped {status['skipped']}; failed {status['failed']}",finished_at=datetime.now().isoformat(timespec="seconds"))
         _log_session(session_log,"session_completed",total=status["total"],downloaded=status["downloaded"],skipped=status["skipped"],failed=status["failed"])
     except Exception as exc:
+        fatal_error=str(exc)
         _update(state="failed",current="",message=str(exc),finished_at=datetime.now().isoformat(timespec="seconds"))
         if session_log: _log_session(session_log,"session_failed",error=str(exc))
     finally:
+        try:
+            _write_cycle_report(report_path,filters,cycle_rows,job_status(),session_log,fatal_error)
+        except Exception as exc: _update(message=f"{job_status().get('message','')}; report failed: {exc}")
         if driver:
             try: driver.quit()
             except Exception: pass

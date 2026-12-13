@@ -26,7 +26,9 @@ from command_center.module.ready_jobs_scraper import (
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT_DIR = ROOT / "outputs" / "command_center" / "wvs_job-logs"
-NATIVE_DOWNLOAD_DIR = Path.home() / "Downloads"
+from common.utils.directory_preferences import directory_path
+
+NATIVE_DOWNLOAD_DIR = directory_path("command_center_download")
 
 
 def _job_lookup(row: dict) -> str:
@@ -136,10 +138,11 @@ def _wait_for_download(folder: Path, before: dict, timeout: float) -> Path:
 
 
 @fresh_edge_for_tracker(WVS_JOB_SUMMARY_URL)
-def scrape_long_running_job_logs(
+def scrape_wvs_job_logs(
     jobs: list[dict], output_dir: str | Path = OUTPUT_DIR,
+    *, queue_filter: str = "Executing Jobs",
 ) -> list[Path]:
-    """Download each job log natively, then move it into the root outputs folder."""
+    """Download the supplied jobs from one WVS Job Summary filter."""
     targets = [(row, _job_lookup(row)) for row in jobs]
     targets = [(row, lookup) for row, lookup in targets if lookup]
     if not targets:
@@ -162,7 +165,7 @@ def scrape_long_running_job_logs(
         raise TimeoutError("The WVS Job Summary page did not load.")
 
     _wait_for_stable_count(driver, tracker_timing("wvs", "full_load_timeout"))
-    _wait_select_queue_filter(driver, "Executing Jobs")
+    _wait_select_queue_filter(driver, queue_filter)
     _wait_for_stable_count(driver, tracker_timing("wvs", "filter_timeout"))
 
     downloaded = []
@@ -182,9 +185,24 @@ def scrape_long_running_job_logs(
             native_folder, before, tracker_timing("wvs", "full_load_timeout")
         )
         suffix = path.suffix or ".log"
-        destination = folder / f"wvs_job_{_safe_name(lookup)}{suffix}"
+        filter_name = _safe_name(queue_filter.casefold().replace(" jobs", ""))
+        destination = folder / f"wvs_{filter_name}_job_{_safe_name(lookup)}{suffix}"
         if destination.exists():
             destination.unlink()
         shutil.move(str(path), str(destination))
         downloaded.append(destination)
     return downloaded
+
+
+def scrape_long_running_job_logs(
+    jobs: list[dict], output_dir: str | Path = OUTPUT_DIR,
+) -> list[Path]:
+    """Download exact logs for jobs that remain in the Executing filter."""
+    return scrape_wvs_job_logs(jobs, output_dir, queue_filter="Executing Jobs")
+
+
+def scrape_failed_job_logs(
+    jobs: list[dict], output_dir: str | Path = OUTPUT_DIR,
+) -> list[Path]:
+    """Download exact logs for the selected recent jobs in the Failed filter."""
+    return scrape_wvs_job_logs(jobs, output_dir, queue_filter="Failed Jobs")

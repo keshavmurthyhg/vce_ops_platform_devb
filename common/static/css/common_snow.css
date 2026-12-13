@@ -337,6 +337,33 @@
 ══════════════════════════════════════════════════════════════════════ */
 [data-theme="snow"] .page-scroll { background: #0b1220; }
 
+/* Admin Preferences is a family of pages, not one template. Keep all
+   page-level copy on the navy canvas readable here, while deliberately not
+   recoloring descendants of the light cards/tables each tool owns. */
+[data-theme="snow"] .admin-preferences-page :is(
+    .admin-hub-intro, .env-admin__head, .entity-heading, .cl-head,
+    .sa-head, .eds-head, .rm-head
+) :is(h1, h2) { color: #fff !important; }
+[data-theme="snow"] .admin-preferences-page :is(
+    .admin-hub-intro, .env-admin__head, .entity-heading, .cl-head,
+    .sa-head, .eds-head, .rm-head
+) p { color: rgba(255,255,255,.72) !important; }
+[data-theme="snow"] .admin-preferences-page .sa-head > .sa-option,
+[data-theme="snow"] .admin-preferences-page .sa-actions > .sa-status,
+[data-theme="snow"] .admin-preferences-page .eds-toolbar .eds-env-picker label,
+[data-theme="snow"] .admin-preferences-page .eds-actionbar :is(.eds-checkbox-option,.eds-selected-count),
+[data-theme="snow"] .admin-preferences-page .rm-panel > .rm-hint,
+[data-theme="snow"] .admin-preferences-page .rm-panel > .rm-review-tools .rm-hint,
+[data-theme="snow"] .admin-preferences-page .rm-panel > .rm-actionbar .rm-selected-count,
+[data-theme="snow"] .admin-preferences-page .rm-panel > .rm-git-status,
+[data-theme="snow"] .admin-preferences-page .rm-panel > .rm-toolbar .rm-env-picker label,
+[data-theme="snow"] .admin-preferences-page #rmPanelSettings :is(h4,.rm-form-row label) {
+    color: rgba(255,255,255,.78) !important;
+}
+[data-theme="snow"] .admin-preferences-page :is(.eds-arrow,.rm-arrow) {
+    color: rgba(255,255,255,.68) !important;
+}
+
 /* Module-specific full-bleed wrappers that hardcode their own background
    and so bypass .page-scroll (same gap exists in dark theme — fix as
    found rather than auditing every module up front). Add new offenders

@@ -556,26 +556,18 @@ def download_latest_ptc_csv() -> dict:
             # Edge may run as the interactive desktop user while this process
             # runs as LocalSystem. Stage the export below that user's profile
             # so Chromium can write it in TEST/PROD.
-            from common.utils.browser_downloads import module_download_directory
-            download_root = module_download_directory("ptc")
-            download_root.mkdir(parents=True, exist_ok=True)
-            with tempfile.TemporaryDirectory(prefix=".ops-ptc-", dir=download_root) as name:
-                folder = Path(name)
+            from common.utils.browser_downloads import temporary_download_directory
+            with temporary_download_directory(driver, "ptc", prefix=".ops-ptc-") as folder:
+                downloaded, rows = _run(driver, folder, log)
+                log("STEP 7/7 - Merging into data/Ptc.csv by Case number")
+                merge = _merge_ptc_csv(PTC_CSV_DEST, downloaded)
                 try:
-                    _configure_download(driver, folder)
-                    downloaded, rows = _run(driver, folder, log)
-                    log("STEP 7/7 - Merging into data/Ptc.csv by Case number")
-                    merge = _merge_ptc_csv(PTC_CSV_DEST, downloaded)
-                    try:
-                        archived = archive_completed_export(
-                            downloaded, "ptc", tracker_name="PTC_Cases_Report"
-                        )
-                        log(f"Raw PTC export archived: {archived}")
-                    except Exception as exc:
-                        log(f"Raw PTC export archive failed; source retained: {exc}")
-                finally:
-                    from common.utils.browser_downloads import restore_durable_download_directory
-                    restore_durable_download_directory(driver, "ptc")
+                    archived = archive_completed_export(
+                        downloaded, "ptc", tracker_name="PTC_Cases_Report"
+                    )
+                    log(f"Raw PTC export archived: {archived}")
+                except Exception as exc:
+                    log(f"Raw PTC export archive failed; source retained: {exc}")
         completed_at = datetime.now(timezone.utc).isoformat()
         # Archive work is deliberately non-fatal and may take place on a
         # network/OneDrive folder. Stamp the canonical CSV again at the true

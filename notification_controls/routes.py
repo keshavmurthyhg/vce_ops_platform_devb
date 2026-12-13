@@ -246,6 +246,12 @@ def _worker(job_id, kind, scheduled_digest_slot=None):
                 data, output_dir / f"command_center_daily_report_{now:%Y%m%d_%H%M}.xlsx",
                 included_sections=included_sections,
             )
+            job_log_attachments = []
+            if digest_slot == "morning":
+                from command_center.daily_digest.job_log_attachments import (
+                    collect_morning_digest_job_logs,
+                )
+                job_log_attachments = collect_morning_digest_job_logs(data)
             recipients = recipients_for(kind, digest_period=digest_slot)
             _set_job(job_id, {
                 "status": "running",
@@ -256,7 +262,7 @@ def _worker(job_id, kind, scheduled_digest_slot=None):
                 email for email in recipients
                 if not _send_outlook_for_job(
                     send_outlook, digest["subject"], digest["html"], email,
-                    [report_attachment, *outlook_asset_attachments()], kind, job_id,
+                    [report_attachment, *job_log_attachments, *outlook_asset_attachments()], kind, job_id,
                 ).get("success")
             ]
             if failed:
@@ -499,7 +505,16 @@ def page():
 def settings_api():
     try:
         payload = request.get_json(silent=True) or {}
-        data = save_settings(payload.get("members"), payload.get("alerts")) if request.method == "POST" else load_settings()
+        if request.method == "POST":
+            current = load_settings()
+            # Recipient subscriptions (including CC daily/monthly selections)
+            # are independent persisted state. A partial alert-settings save
+            # must never replace them with defaults or an empty list.
+            members = payload["members"] if "members" in payload else current["members"]
+            alerts = payload["alerts"] if "alerts" in payload else current["alerts"]
+            data = save_settings(members, alerts)
+        else:
+            data = load_settings()
         return jsonify(
             ok=True,
             notifications=NOTIFICATIONS,

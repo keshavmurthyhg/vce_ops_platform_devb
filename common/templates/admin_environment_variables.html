@@ -4,6 +4,18 @@
 {% block page_css %}
 <style>
 .env-admin{padding:18px 24px;display:grid;gap:14px;max-width:1180px}.env-admin__head h1{margin:0 0 5px;font-size:20px;color:var(--ds-text-heading)}.env-admin__head p,.env-admin__note{margin:0;color:var(--ds-text-muted);font-size:12px}.env-admin__tabs{display:flex;gap:6px}.env-admin__tab{border:1px solid var(--ds-border);border-radius:7px;background:var(--ds-bg-surface);color:var(--ds-text-primary);padding:7px 14px;cursor:pointer;font-size:12px;font-weight:600}.env-admin__tab.active{border-color:var(--ds-accent);background:var(--ds-accent-light);color:var(--ds-accent-text)}.env-admin__module{display:none;max-width:320px}.env-admin__module.visible{display:grid;gap:4px}.env-admin__module label{font-size:11px;font-weight:700;color:var(--ds-text-muted)}.env-admin__module select{padding:7px;border:1px solid var(--ds-border);border-radius:6px;background:var(--ds-input-bg);color:var(--ds-text-primary)}.env-admin__table-wrap{overflow:auto;max-height:48vh;border:1px solid var(--ds-table-border);border-radius:8px}.env-admin table{width:100%;border-collapse:collapse;font-size:11px}.env-admin th{position:sticky;top:0;text-align:left;padding:8px 10px;background:var(--ds-table-header-bg);color:var(--ds-table-header-color)}.env-admin td{padding:7px 10px;border-top:1px solid var(--ds-table-cell-border);color:var(--ds-table-text);word-break:break-word}.env-admin td:first-child{font-weight:600;white-space:nowrap}.env-admin details{border:1px solid var(--ds-border-subtle);border-radius:8px;padding:10px 12px}.env-admin summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--ds-text-secondary)}.env-admin details .env-admin__table-wrap{margin-top:10px;max-height:38vh}.env-admin__empty{text-align:center;padding:30px!important;color:var(--ds-text-muted)!important}
+[data-theme="snow"] .env-admin__head h1{color:#fff}[data-theme="snow"] .env-admin__head p,[data-theme="snow"] .env-admin__note{color:rgba(255,255,255,.68)}
+[data-theme="snow"] .env-admin__table-wrap{border-color:rgba(255,255,255,.42)}
+[data-theme="snow"] .env-admin table{background:#0b1220}
+[data-theme="snow"] .env-admin th{background:#f4f4f4;color:#111827}
+[data-theme="snow"] .env-admin td{color:rgba(255,255,255,.82);border-top-color:rgba(255,255,255,.5)}
+[data-theme="snow"] .env-admin td:first-child{color:#dbeafe}
+[data-theme="snow"] .env-admin details{border-color:rgba(255,255,255,.5)}
+[data-theme="snow"] .env-admin summary{color:rgba(255,255,255,.78)}
+[data-theme="snow"] .env-admin__empty{color:rgba(255,255,255,.68)!important}
+#pageScroll{overflow:hidden}.env-admin{grid-template-rows:auto auto auto auto minmax(0,1fr) auto;height:100%;min-height:0;box-sizing:border-box;overflow:hidden}.env-admin>.env-admin__table-wrap{min-height:0;max-height:none;scrollbar-gutter:stable}.env-admin td{overflow-wrap:anywhere}.env-admin td:first-child{white-space:normal}.env-admin details{min-width:0;overflow:hidden}.env-admin details .env-admin__table-wrap{max-height:min(38vh,320px);scrollbar-gutter:stable}@media(max-width:700px){.env-admin{padding:14px 12px;gap:10px}.env-admin__tabs{overflow-x:auto}.env-admin th,.env-admin td{min-width:130px}.env-admin th:first-child,.env-admin td:first-child{min-width:170px}}
+.env-admin:has(>details[open]){grid-template-rows:auto auto auto auto minmax(120px,1fr) minmax(120px,1fr)}.env-admin>details[open]{display:flex;flex-direction:column;min-height:0}.env-admin>details[open]>summary{flex:0 0 auto}.env-admin>details[open]>.env-admin__table-wrap{flex:1 1 auto;min-height:0;max-height:none}
+.env-admin{display:flex;flex-direction:column;gap:10px}.env-admin__workspace{display:grid;grid-template-columns:220px minmax(0,1fr);flex:1 1 auto;min-height:0;border:1px solid var(--ds-border);border-radius:8px;overflow:hidden;background:var(--ds-bg-surface)}.env-admin__rail{min-width:0;padding:10px;border-right:1px solid var(--ds-border-subtle);overflow:auto;scrollbar-gutter:stable;background:var(--ds-bg-inset)}.env-admin__rail-title{margin:0 0 8px;font-size:11px;font-weight:700;color:var(--ds-text-secondary)}.env-admin__scope-list{display:grid;gap:5px}.env-admin__scope{width:100%;min-width:0;padding:8px 12px;border:1px solid var(--ds-border-medium);border-radius:5px;background:var(--ds-bg-surface);color:var(--ds-text-primary);font:inherit;font-size:12px;text-align:left;overflow-wrap:anywhere;cursor:pointer}.env-admin__scope:hover{background:var(--ds-bg-inset)}.env-admin__scope.active{border-color:var(--ds-accent);background:var(--ds-accent);color:var(--ds-accent-on,#fff);font-weight:700}.env-admin__content{display:flex;flex-direction:column;min-width:0;min-height:0;padding:10px}.env-admin__content-head{flex:0 0 auto;margin-bottom:8px}.env-admin__content-head h2{margin:0 0 3px;font-size:14px;color:var(--ds-text-heading)}.env-admin__content .env-admin__note{overflow-wrap:anywhere}.env-admin__content>.env-admin__table-wrap{flex:1 1 auto;min-height:0;max-height:none;scrollbar-gutter:stable}@media(max-width:700px){.env-admin__workspace{grid-template-columns:minmax(130px,34%) minmax(0,1fr)}.env-admin__rail,.env-admin__content{padding:7px}.env-admin__scope{padding:7px 8px}}
 </style>
 {% endblock %}
 {% block toolbar_left %}
@@ -15,42 +27,61 @@
 {% block content %}
 <main class="env-admin">
     <header class="env-admin__head"><h1>Environment variables</h1><p>Review the environment-driven settings used across the platform. Secret values remain masked.</p></header>
-    <div class="env-admin__tabs" role="tablist"><button class="env-admin__tab active" data-scope="project" role="tab">Project</button><button class="env-admin__tab" data-scope="module" role="tab">Module</button></div>
-    <div class="env-admin__module" id="envModuleWrap"><label for="envModule">Module</label><select id="envModule"></select></div>
-    <p class="env-admin__note" id="envNote"></p>
-    <div class="env-admin__table-wrap"><table><thead><tr><th>Key</th><th>Value</th><th>Source</th></tr></thead><tbody id="envRows"><tr><td colspan="3" class="env-admin__empty">Loading…</td></tr></tbody></table></div>
-    <details><summary>Advanced: all OS environment variables</summary><div class="env-admin__table-wrap"><table><thead><tr><th>Key</th><th>Value</th></tr></thead><tbody id="envOsRows"></tbody></table></div></details>
+    <section class="env-admin__workspace" aria-label="Environment variable scopes">
+        <aside class="env-admin__rail"><p class="env-admin__rail-title">Variable scope</p><nav id="envScopeList" class="env-admin__scope-list"><button class="env-admin__scope active" type="button" data-scope="project">Project</button><button class="env-admin__scope" type="button" data-scope="os">OS environment</button></nav></aside>
+        <div class="env-admin__content"><header class="env-admin__content-head"><h2 id="envScopeTitle">Project</h2><p class="env-admin__note" id="envNote"></p></header><div class="env-admin__table-wrap"><table><thead id="envTableHead"><tr><th>Key</th><th>Value</th><th>Source</th></tr></thead><tbody id="envRows"><tr><td colspan="3" class="env-admin__empty">Loading…</td></tr></tbody></table></div></div>
+    </section>
 </main>
 {% endblock %}
 {% block page_js %}
 <script>
 (() => {
     let scope = 'project';
+    let moduleId = '';
+    let osRows = [];
     const escapeHtml = value => String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const renderRows = (target, rows, columns) => { target.innerHTML = rows.length ? rows.map(row => `<tr>${columns.map(key => `<td>${escapeHtml(row[key])}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${columns.length}" class="env-admin__empty">No module-specific environment variables — see Project.</td></tr>`; };
     async function load() {
-        const moduleSelect = document.getElementById('envModule');
         const params = new URLSearchParams({scope});
-        if (scope === 'module' && moduleSelect.value) params.set('module', moduleSelect.value);
+        if (scope === 'module' && moduleId) params.set('module', moduleId);
         const response = await fetch('/api/admin/environment-variables?' + params);
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Unable to load environment variables.');
-        if (!moduleSelect.options.length) {
-            (data.modules || []).forEach(module => moduleSelect.add(new Option(module.label, module.id)));
-            if (scope === 'module' && moduleSelect.value) return load();
+        const scopeList = document.getElementById('envScopeList');
+        if (!scopeList.querySelector('[data-scope="module"]')) {
+            (data.modules || []).forEach(module => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'env-admin__scope';
+                button.dataset.scope = 'module';
+                button.dataset.module = module.id;
+                button.textContent = module.label;
+                scopeList.appendChild(button);
+            });
         }
+        osRows = data.os_environment || osRows;
         document.getElementById('envNote').textContent = data.restart_required_note || '';
         renderRows(document.getElementById('envRows'), data.rows || [], ['key', 'value', 'source']);
-        renderRows(document.getElementById('envOsRows'), data.os_environment || [], ['key', 'value']);
+    }
+    function selectScope(button) {
+        scope = button.dataset.scope;
+        moduleId = button.dataset.module || '';
+        document.querySelectorAll('.env-admin__scope').forEach(item => item.classList.toggle('active', item === button));
+        document.getElementById('envScopeTitle').textContent = button.textContent.trim();
+        const isOs = scope === 'os';
+        document.getElementById('envTableHead').innerHTML = isOs ? '<tr><th>Key</th><th>Value</th></tr>' : '<tr><th>Key</th><th>Value</th><th>Source</th></tr>';
+        if (isOs) {
+            document.getElementById('envNote').textContent = 'All variables exposed by the operating-system environment.';
+            renderRows(document.getElementById('envRows'), osRows, ['key', 'value']);
+            return;
+        }
+        load().catch(showError);
     }
     function showError(error) { document.getElementById('envRows').innerHTML = `<tr><td colspan="3" class="env-admin__empty">${escapeHtml(error.message)}</td></tr>`; }
-    document.querySelectorAll('.env-admin__tab').forEach(button => button.addEventListener('click', () => {
-        scope = button.dataset.scope;
-        document.querySelectorAll('.env-admin__tab').forEach(item => item.classList.toggle('active', item === button));
-        document.getElementById('envModuleWrap').classList.toggle('visible', scope === 'module');
-        load().catch(showError);
-    }));
-    document.getElementById('envModule').addEventListener('change', () => load().catch(showError));
+    document.getElementById('envScopeList').addEventListener('click', event => {
+        const button = event.target.closest('.env-admin__scope');
+        if (button) selectScope(button);
+    });
     load().catch(showError);
 })();
 </script>

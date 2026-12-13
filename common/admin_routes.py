@@ -710,6 +710,9 @@ def api_update_site_status():
     maintenance_end_at = None
     maintenance_timezone = None
     if status == "maintenance":
+        stop_background_work = data.get("stop_background_work", False)
+        if type(stop_background_work) is not bool:
+            return jsonify({"error": "stop_background_work must be true/false."}), 400
         maintenance_timezone = data.get("maintenance_timezone") or "Asia/Kolkata"
         try:
             local_end = datetime.fromisoformat(str(data.get("maintenance_end_at") or ""))
@@ -731,7 +734,91 @@ def api_update_site_status():
         )
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
+
+    stopped = None
+    restored = None
+    if status == "maintenance" and stop_background_work:
+        # Persist the same master switches exposed by the Automations and
+        # Notification Controls pages. This is intentionally opt-in: some
+        # maintenance windows only concern the web UI and still need data
+        # collection to continue in the background.
+        from notification_controls.routes import (
+            load_alert_master, load_central_alert_schedule,
+            save_alert_master, save_central_alert_schedule,
+        )
+        from common.automation_health import load_email_settings, save_email_settings
+
+        # Snapshot the effective master controls once. Re-saving maintenance
+        # must not replace the original values with the temporary false state.
+        snapshot_store = load_preferences("site_background_state", {})
+        if not snapshot_store.get("pending_restore"):
+            save_preferences("site_background_state", {
+                "pending_restore": True,
+                "snapshot": {
+                    "automations": {
+                        module_key: load_preferences(
+                            module_key, _automation_defaults(module_key)
+                        ).get("automation", {}).get("master_enabled", True)
+                        for module_key in AUTOMATION_MODULES
+                    },
+                    "alert_master": load_alert_master(),
+                    "freshness_schedule": load_central_alert_schedule(),
+                    "health_email": load_email_settings(),
+                },
+            })
+
+        for module_key in AUTOMATION_MODULES:
+            save_preferences(module_key, {"automation": {"master_enabled": False}})
+
+        alert_master = load_alert_master()
+        alert_master["enabled"] = False
+        save_alert_master(alert_master)
+
+        freshness_schedule = load_central_alert_schedule()
+        freshness_schedule["enabled"] = False
+        save_central_alert_schedule(freshness_schedule)
+
+        health_email = load_email_settings()
+        health_email["enabled"] = False
+        save_email_settings(health_email)
+
+        stopped = {
+            "automations": list(AUTOMATION_MODULES),
+            "email_alerts": ["central_alerts", "automation_health"],
+        }
+        logger.info("Maintenance background work stopped by %s: %s", actor, stopped)
+    elif status == "online":
+        snapshot_store = load_preferences("site_background_state", {})
+        snapshot = snapshot_store.get("snapshot") or {}
+        if snapshot_store.get("pending_restore") and snapshot:
+            from notification_controls.routes import save_alert_master, save_central_alert_schedule
+            from common.automation_health import save_email_settings
+
+            restored_automations = []
+            for module_key, enabled in (snapshot.get("automations") or {}).items():
+                if module_key in AUTOMATION_MODULES and type(enabled) is bool:
+                    save_preferences(module_key, {"automation": {"master_enabled": enabled}})
+                    restored_automations.append(module_key)
+            if isinstance(snapshot.get("alert_master"), dict):
+                save_alert_master(snapshot["alert_master"])
+            if isinstance(snapshot.get("freshness_schedule"), dict):
+                save_central_alert_schedule(snapshot["freshness_schedule"])
+            if isinstance(snapshot.get("health_email"), dict):
+                save_email_settings(snapshot["health_email"])
+            save_preferences("site_background_state", {
+                "pending_restore": False,
+                "snapshot": {},
+            })
+            restored = {
+                "automations": restored_automations,
+                "email_alerts": ["central_alerts", "automation_health"],
+            }
+            logger.info("Pre-maintenance background settings restored by %s: %s", actor, restored)
     logger.info("Site status changed by %s -> %s", actor, status)
+    if stopped:
+        entry["stopped"] = stopped
+    if restored:
+        entry["restored"] = restored
     return jsonify(entry)
 
 

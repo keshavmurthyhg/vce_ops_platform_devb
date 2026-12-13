@@ -18,13 +18,16 @@
     }
     .admin-btn:hover { background: var(--ds-bg-inset); }
     .admin-status-msg { font-size: 12px; margin-left: 8px; }
-    .am-controls { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-    .am-module-tabs { display: flex; gap: 8px; }
-    .am-controls__refresh { margin-left: auto; }
+    .am-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex:0 0 auto; margin-bottom:12px; }
+    .am-heading { min-width:0; }
+    .am-heading h2 { margin:0 0 12px; }
+    .am-header-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex:0 0 auto; }
+    .am-workspace { display:grid; grid-template-columns:190px minmax(0,1fr); flex:1 1 auto; min-height:0; overflow:hidden; border:1px solid var(--ds-border); border-radius:8px; background:var(--ds-bg-surface); }
+    .am-module-tabs { display:grid; align-content:start; gap:5px; min-width:0; padding:10px; overflow-y:auto; border-right:1px solid var(--ds-border-subtle); background:var(--ds-bg-inset); scrollbar-gutter:stable; }
     .am-module-tab {
-        min-width: 72px; padding: 7px 16px; border: 1px solid var(--ds-border-medium);
+        width:100%; min-width:0; padding:8px 12px; border: 1px solid var(--ds-border-medium);
         border-radius: 5px; background: var(--ds-bg-surface); color: var(--ds-text-primary);
-        font-size: 12.5px; font-weight: 600; cursor: pointer;
+        font-size:12px; font-weight:600; text-align:left; overflow-wrap:anywhere; cursor:pointer;
     }
     .am-module-tab:hover { background: var(--ds-bg-inset); }
     .am-module-tab.active {
@@ -52,6 +55,8 @@
     .am-badge.paused { background: #fff4e0; color: #a3660c; }
     .am-empty { font-size: 12.5px; color: var(--ds-text-muted); padding: 8px 0; }
     .am-input { padding: 4px 6px; border: 1px solid var(--ds-border-medium); border-radius: 4px; background: var(--ds-bg-surface); color: var(--ds-text-primary); font-size: 11px; }
+    .am-interval-wrap { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
+    .am-interval-wrap .am-interval { width:72px; min-width:0; box-sizing:border-box; }
     .am-priority-actions { display: inline-flex; gap: 4px; }
     .am-order-btn { min-width: 28px; padding: 3px 7px; line-height: 1.2; }
     .cred-grid { display: grid; flex: 1 1 auto; align-content: start; gap: 10px; min-height: 0; overflow: auto; padding-right: 4px; }
@@ -74,24 +79,36 @@
     {% endif %}
     .admin-wrap--contained { display: flex; height: 100%; min-height: 0; box-sizing: border-box; overflow: hidden; }
     .admin-section--automations { display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column; margin-bottom: 0; }
-    #amBody { flex: 1 1 auto; min-height: 0; overflow: auto; padding-right: 4px; }
+    #amBody { min-width:0; min-height:0; overflow:hidden; }
+    .am-module-layout{display:grid;grid-template-columns:220px minmax(0,1fr);height:100%;min-height:0;overflow:hidden}.am-tracker-tabs{display:grid;align-content:start;gap:5px;padding:10px;overflow-y:auto;border-right:1px solid var(--ds-border-subtle);background:var(--ds-bg-inset);scrollbar-gutter:stable}.am-tracker-tab{width:100%;min-width:0;padding:8px 12px;border:1px solid var(--ds-border-medium);border-radius:5px;background:var(--ds-bg-surface);color:var(--ds-text-primary);font:inherit;font-size:12px;font-weight:600;text-align:left;overflow-wrap:anywhere;cursor:pointer}.am-tracker-tab.active{border-color:var(--ds-accent);background:var(--ds-accent);color:var(--ds-accent-on,#fff)}.am-tracker-file{display:block;margin-top:3px;color:var(--ds-text-muted);font-size:10px;font-weight:400}.am-tracker-tab.active .am-tracker-file{color:inherit;opacity:.82}.am-module-detail{min-width:0;min-height:0;overflow:auto;padding:10px;scrollbar-gutter:stable}.am-table tbody tr{display:none}.am-table tbody tr.active{display:table-row}
     .admin-section--timings { display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column; margin-bottom: 0; }
     .admin-section--credentials { display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column; margin-bottom: 0; }
     .timing-tabs {
-        display: flex; flex: 0 0 auto; gap: 8px; margin: 4px 0 12px;
-        padding-bottom: 12px; border-bottom: 1px solid var(--ds-border);
+        display: grid; align-content: start; gap: 5px; min-width: 0; padding: 10px;
+        overflow-y: auto; border-right: 1px solid var(--ds-border-subtle);
+        background: var(--ds-bg-inset); scrollbar-gutter: stable;
     }
     .timing-tab {
-        min-width: 120px; padding: 7px 16px; border: 1px solid var(--ds-border-medium);
+        width: 100%; min-width: 0; padding: 8px 12px; border: 1px solid var(--ds-border-medium);
         border-radius: 5px; background: var(--ds-bg-surface); color: var(--ds-text-primary);
-        font-size: 12.5px; font-weight: 600; cursor: pointer;
+        font-size: 12px; font-weight: 600; text-align: left; overflow-wrap: anywhere; cursor: pointer;
     }
     .timing-tab:hover { background: var(--ds-bg-inset); }
     .timing-tab.active { border-color: var(--ds-accent, #0f6cbd); background: var(--ds-accent, #0f6cbd); color: #fff; }
-    .timing-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding-right: 4px; }
-    .timing-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 14px; }
+    .timing-workspace { display: grid; grid-template-columns: 190px minmax(0,1fr); flex: 1 1 auto; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--ds-border); border-radius: 8px; background: var(--ds-bg-surface); }
+    .timing-body { min-width: 0; min-height: 0; overflow: hidden; }
+    .timing-panel { display: grid; grid-template-columns: 220px minmax(0, 1fr); height: 100%; min-height: 0; overflow: hidden; border: 1px solid var(--ds-border); border-radius: 8px; background: var(--ds-bg-surface); }
     .timing-panel[hidden] { display: none; }
-    .timing-card { border: 1px solid var(--ds-border-subtle); border-radius: 7px; padding: 14px; }
+    .timing-subtabs { display: grid; align-content: start; gap: 5px; min-width: 0; padding: 10px; overflow-y: auto; border-right: 1px solid var(--ds-border-subtle); background: var(--ds-bg-inset); scrollbar-gutter: stable; }
+    .timing-subtab { width: 100%; min-width: 0; padding: 8px 12px; border: 1px solid var(--ds-border-medium); border-radius: 5px; background: var(--ds-bg-surface); color: var(--ds-text-primary); font: inherit; font-size: 12px; font-weight: 600; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+    .timing-subtab:hover { background: var(--ds-bg-inset); }
+    .timing-subtab.active { border-color: var(--ds-accent); background: var(--ds-accent); color: var(--ds-accent-on,#fff); }
+    .timing-subtab-label,.timing-subtab-file { display: block; min-width: 0; overflow-wrap: anywhere; }
+    .timing-subtab-file { margin-top: 3px; color: var(--ds-text-muted); font-size: 10px; font-weight: 400; }
+    .timing-subtab.active .timing-subtab-file { color: inherit; opacity: .82; }
+    .timing-card-list { min-width: 0; min-height: 0; overflow-y: auto; padding: 10px; scrollbar-gutter: stable; background: var(--ds-bg-surface); }
+    .timing-card { display: none; min-width: 0; padding: 4px; color: var(--ds-text-primary); }
+    .timing-card.active { display: block; }
     .timing-card h3 { margin: 0 0 4px; color: var(--ds-text-heading); font-size: 13px; }
     .timing-card p { margin: 0 0 10px; color: var(--ds-text-muted); font-size: 10.5px; }
     .timing-row { display: grid; grid-template-columns: minmax(0, 1fr) 90px 54px; align-items: center; gap: 8px; margin: 7px 0; }
@@ -99,10 +116,15 @@
     .timing-row input { width: 100%; box-sizing: border-box; padding: 5px 6px; border: 1px solid var(--ds-border-medium); border-radius: 4px; background: var(--ds-bg-surface); color: var(--ds-text-primary); }
     .timing-unit { color: var(--ds-text-muted); font-size: 10.5px; }
     .timing-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; margin-top: 14px; }
+    .timing-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex: 0 0 auto; }
+    .timing-heading { min-width: 0; }
+    .timing-header .timing-actions { margin: 0; flex-wrap: wrap; justify-content: flex-end; }
+    .timing-card,.timing-row label,.admin-status-msg { overflow-wrap: anywhere; min-width: 0; }
     @media (max-width: 800px) {
-        .timing-tabs { overflow-x: auto; }
-        .timing-tab { min-width: max-content; }
-        .timing-panel { grid-template-columns: 1fr; }
+        .timing-workspace { grid-template-columns: minmax(120px,26%) minmax(0,1fr); }
+        .timing-panel { grid-template-columns: minmax(130px, 34%) minmax(0, 1fr); }
+        .timing-tabs,.timing-subtabs,.timing-card-list { padding: 7px; }
+        .timing-tab,.timing-subtab { padding: 7px 8px; }
     }
     @media (max-width: 850px) { .cred-row { grid-template-columns: 1fr; } }
 </style>
@@ -118,39 +140,37 @@
 <div class="admin-wrap{% if admin_view in ('automations', 'tracker_timings', 'credentials') %} admin-wrap--contained{% endif %}">
 
     <div class="admin-section admin-section--automations" {% if admin_view != 'automations' %}hidden{% endif %}>
-        <h2>Automations</h2>
-        <p style="font-size:11.5px;color:var(--ds-text-muted);margin:0 0 12px;">
+        <div class="am-header"><div class="am-heading"><h2>Automations</h2>
+        <p style="font-size:11.5px;color:var(--ds-text-muted);margin:0;">
             Every scheduled live-data automation across the platform, in the order it actually runs, each
             individually switchable. Reads and writes the same preferences each module's own Settings tab
             already uses — a change made here shows up there too, and vice versa. Turning off a tracker here
             stops that step of the server-side background schedule; it does not affect other trackers or the
             "Run Now" button's ability to force a one-off run.
-        </p>
-        <div class="am-controls">
-            <div class="am-module-tabs" id="amModuleTabs" role="tablist" aria-label="Automation module"></div>
+        </p></div>
+        <div class="am-header-actions">
             <span class="admin-status-msg" id="amStatus"></span>
-            <button class="admin-btn am-controls__refresh" onclick="loadAutomations()">Refresh</button>
-        </div>
-        <div id="amBody">Loading…</div>
+            <button class="admin-btn" onclick="loadAutomations()">Refresh</button>
+        </div></div>
+        <div class="am-workspace"><div class="am-module-tabs" id="amModuleTabs" role="tablist" aria-label="Automation module"></div><div id="amBody">Loading…</div></div>
     </div>
 
     <div class="admin-section admin-section--timings" id="trackerTimings" {% if admin_view != 'tracker_timings' %}hidden{% endif %}>
-        <h2>Per-tracker delay and waiting times</h2>
+        <div class="timing-header"><div class="timing-heading"><h2>Per-tracker delay and waiting times</h2>
         <p style="font-size:11.5px;color:var(--ds-text-muted);margin:0 0 12px;">
             Tune the timeouts, polling intervals, and deliberate waits used by each browser automation.
             Values take effect on the next run; no server restart is required.
-        </p>
-        <nav class="timing-tabs" id="timingTabs" role="tablist" aria-label="Tracker delay modules">
+        </p></div><div class="timing-actions">
+            <button class="admin-btn" type="button" onclick="resetTrackerTimings()">Restore defaults</button>
+            <span class="admin-status-msg" id="timingStatus"></span>
+            <button class="admin-btn" type="button" onclick="saveTrackerTimings()">Save all timings</button>
+        </div></div>
+        <div class="timing-workspace"><nav class="timing-tabs" id="timingTabs" role="tablist" aria-label="Tracker delay modules">
             <button class="timing-tab active" id="timingTab-windchill" type="button" role="tab" data-module="windchill" aria-controls="timingPanel-windchill" aria-selected="true">Windchill Monitoring</button>
             <button class="timing-tab" id="timingTab-operations" type="button" role="tab" data-module="operations" aria-controls="timingPanel-operations" aria-selected="false">Operations Center</button>
             <button class="timing-tab" id="timingTab-dcn" type="button" role="tab" data-module="dcn" aria-controls="timingPanel-dcn" aria-selected="false">DCN Analytics</button>
         </nav>
-        <div id="timingBody" class="timing-body">Loading...</div>
-        <div class="timing-actions">
-            <button class="admin-btn" type="button" onclick="saveTrackerTimings()">Save all timings</button>
-            <button class="admin-btn" type="button" onclick="resetTrackerTimings()">Restore defaults</button>
-            <span class="admin-status-msg" id="timingStatus"></span>
-        </div>
+        <div id="timingBody" class="timing-body">Loading...</div></div>
     </div>
 
     <div class="admin-section admin-section--credentials" id="credentials" {% if admin_view != 'credentials' %}hidden{% endif %}>
@@ -245,46 +265,52 @@ async function loadAutomations() {
             });
         });
 
-        body.innerHTML = modules.filter(mod => mod.key === activeAutomationModule).map(mod => `
-            <div style="margin-bottom:22px;">
+        const activeModule = modules.find(mod => mod.key === activeAutomationModule);
+        let activeTracker = sessionStorage.getItem(`adminAutomationTracker-${activeAutomationModule}`) || "";
+        if (!activeModule.trackers.some(tracker => tracker.key === activeTracker)) activeTracker = activeModule.trackers[0]?.key || "";
+        body.innerHTML = `
+            <div class="am-module-layout">
+                <nav class="am-tracker-tabs" role="tablist" aria-label="${escapeHtml(activeModule.title)} automations">
+                    ${activeModule.trackers.map(t => `<button type="button" class="am-tracker-tab${t.key === activeTracker ? " active" : ""}" role="tab" data-tracker="${t.key}" aria-selected="${t.key === activeTracker}"><span>${escapeHtml(t.label)}</span><span class="am-tracker-file">${escapeHtml(t.key)} automation</span></button>`).join("")}
+                </nav><div class="am-module-detail">
                 <div class="am-master-row">
                     <label>
-                        <input type="checkbox" class="am-master-toggle" data-module="${mod.key}"
-                               ${mod.master_enabled ? "checked" : ""}>
-                        ${mod.title} — Automation Enabled (all trackers)
+                        <input type="checkbox" class="am-master-toggle" data-module="${activeModule.key}"
+                               ${activeModule.master_enabled ? "checked" : ""}>
+                        ${activeModule.title} — Automation Enabled (all trackers)
                     </label>
-                    <span class="am-last-run">Last scheduled run: ${fmtTs(mod.last_run)}</span>
+                    <span class="am-last-run">Last scheduled run: ${fmtTs(activeModule.last_run)}</span>
                 </div>
-                <table class="am-table" data-module="${mod.key}">
+                <table class="am-table" data-module="${activeModule.key}">
                     <thead><tr><th>Step</th><th>Status</th><th>Interval</th><th>Start (IST)</th><th>Start (EU/Stockholm)</th><th>Priority</th><th>Scheduler</th></tr></thead>
                     <tbody>
-                        ${mod.trackers.map(t => {
+                        ${activeModule.trackers.map(t => {
                             const paused = amPausedActive(t.paused_until);
-                            const badge = !mod.master_enabled
+                            const badge = !activeModule.master_enabled
                                 ? `<span class="am-badge off">module off</span>`
                                 : paused
                                     ? `<span class="am-badge paused">paused until ${new Date(t.paused_until).toLocaleTimeString("en-GB", {hour:"2-digit",minute:"2-digit"})}</span>`
                                     : t.enabled
                                         ? `<span class="am-badge on">on</span>`
                                         : `<span class="am-badge off">off</span>`;
-                            const ist = mod.schedule_type === "fixed"
+                            const ist = activeModule.schedule_type === "fixed"
                                 ? `${String(t.trigger_hour).padStart(2,"0")}:${String(t.trigger_minute || 0).padStart(2,"0")}`
                                 : (t.fixed_daily ? istFromEu(t.start_time_eu) : t.start_time_ist);
                             const eu = t.fixed_daily ? t.start_time_eu : euFromIst(ist);
-                            return `<tr data-module="${mod.key}" data-tracker="${t.key}">
+                            return `<tr class="${t.key === activeTracker ? "active" : ""}" data-module="${activeModule.key}" data-tracker="${t.key}">
                                 <td>${t.label}${t.categories.length ? `<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:11px;font-weight:500;">${t.categories.map(category => `<label><input type="checkbox" class="am-category-toggle" data-category="${category.key}" ${category.enabled ? "checked" : ""}> ${escapeHtml(category.label)}</label>`).join("")}</div>` : ""}</td>
                                 <td>${badge}</td>
-                                <td>${t.fixed_daily ? "Daily" : (mod.schedule_type === "fixed" ? (t.trigger_day ? `Monthly, day ${t.trigger_day}` : "Every weekday") : `<input class="am-input am-interval" type="number" min="1" value="${t.interval_minutes}" aria-label="Interval minutes"> min`)}</td>
+                                <td>${t.fixed_daily ? "Daily" : (activeModule.schedule_type === "fixed" ? (t.trigger_day ? `Monthly, day ${t.trigger_day}` : "Every weekday") : `<span class="am-interval-wrap"><input class="am-input am-interval" type="number" min="1" value="${t.interval_minutes}" aria-label="Interval minutes"><span>min</span></span>`)}</td>
                                 <td><input class="am-input am-ist" type="time" value="${ist}" aria-label="Start time IST" ${t.fixed_daily ? "readonly" : ""}></td>
                                 <td><input class="am-input am-eu" type="time" value="${eu}" aria-label="Start time Europe Stockholm" data-fixed-daily="${t.fixed_daily ? "true" : "false"}"></td>
-                                <td>${["ops", "wm"].includes(mod.key) ? `<span class="am-priority-actions">
+                                <td>${["ops", "wm"].includes(activeModule.key) ? `<span class="am-priority-actions">
                                     <button class="admin-btn am-order-btn" type="button" data-direction="up" aria-label="Move ${escapeHtml(t.label)} earlier" title="Move earlier">&#8593;</button>
                                     <button class="admin-btn am-order-btn" type="button" data-direction="down" aria-label="Move ${escapeHtml(t.label)} later" title="Move later">&#8595;</button>
-                                </span>` : `<span>${mod.trackers.indexOf(t) + 1}</span>`}</td>
+                                </span>` : `<span>${activeModule.trackers.indexOf(t) + 1}</span>`}</td>
                                 <td>
                                     <label class="am-toggle">
                                         <input type="checkbox" class="am-tracker-toggle"
-                                               data-module="${mod.key}" data-tracker="${t.key}"
+                                               data-module="${activeModule.key}" data-tracker="${t.key}"
                                                ${t.enabled ? "checked" : ""}>
                                         ${t.enabled ? "On" : "Off"}
                                     </label>
@@ -292,9 +318,15 @@ async function loadAutomations() {
                             </tr>`;
                         }).join("")}
                     </tbody>
-                </table>
-            </div>
-        `).join("");
+                </table></div>
+            </div>`;
+
+        body.querySelectorAll(".am-tracker-tab").forEach(button => button.addEventListener("click", () => {
+            sessionStorage.setItem(`adminAutomationTracker-${activeAutomationModule}`, button.dataset.tracker);
+            body.querySelectorAll(".am-tracker-tab").forEach(item => { const selected = item === button; item.classList.toggle("active", selected); item.setAttribute("aria-selected", String(selected)); });
+            body.querySelectorAll(".am-table tbody tr").forEach(row => row.classList.toggle("active", row.dataset.tracker === button.dataset.tracker));
+            body.querySelector(".am-module-detail").scrollTop = 0;
+        }));
 
         body.querySelectorAll(".am-master-toggle").forEach(cb => {
             cb.addEventListener("change", () => setMaster(cb.dataset.module, cb.checked));
@@ -494,6 +526,11 @@ const timingTrackerLabels = {
 };
 let trackerTimingDefaults = {};
 let activeTimingModule = sessionStorage.getItem("adminTrackerTimingModule") || "windchill";
+const activeTimingTrackers = {
+    windchill: sessionStorage.getItem("adminTrackerTimingTracker-windchill") || "",
+    operations: sessionStorage.getItem("adminTrackerTimingTracker-operations") || "",
+    dcn: sessionStorage.getItem("adminTrackerTimingTracker-dcn") || ""
+};
 
 const timingTrackerModules = {
     transactions: "windchill", wvs: "windchill", wvs_ready_jobs: "windchill",
@@ -510,16 +547,26 @@ function timingLabel(key) {
     return key.split("_").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
 }
 
+function timingTrackerLabel(tracker) {
+    const label = timingTrackerLabels[tracker] || timingLabel(tracker);
+    return label.replace(/^(Operations Center|Windchill Monitoring|DCN Analytics)\s*-\s*/i, "");
+}
+
 function renderTrackerTimings(timings) {
     const body = document.getElementById("timingBody");
     const modules = ["windchill", "operations", "dcn"];
     if (!modules.includes(activeTimingModule)) activeTimingModule = "windchill";
-    body.innerHTML = modules.map(module => `
+    body.innerHTML = modules.map(module => {
+        const trackers = Object.entries(timings).filter(([tracker]) => timingTrackerModules[tracker] === module);
+        if (!trackers.some(([tracker]) => tracker === activeTimingTrackers[module])) activeTimingTrackers[module] = trackers[0]?.[0] || "";
+        return `
         <div class="timing-panel" id="timingPanel-${module}" data-panel="${module}" role="tabpanel" aria-labelledby="timingTab-${module}" ${module === activeTimingModule ? "" : "hidden"}>
-        ${Object.entries(timings).filter(([tracker]) => timingTrackerModules[tracker] === module).map(([tracker, settings]) => `
-            <section class="timing-card" data-tracker="${tracker}">
-            <h3>${escapeHtml(timingTrackerLabels[tracker] || timingLabel(tracker))}</h3>
-            <p>${escapeHtml(tracker)} automation</p>
+            <nav class="timing-subtabs" role="tablist" aria-label="${escapeHtml(timingLabel(module))} automations">
+                ${trackers.map(([tracker]) => `<button class="timing-subtab${tracker === activeTimingTrackers[module] ? " active" : ""}" type="button" role="tab" data-module="${module}" data-tracker="${tracker}" aria-selected="${tracker === activeTimingTrackers[module]}"><span class="timing-subtab-label">${escapeHtml(timingTrackerLabel(tracker))}</span><span class="timing-subtab-file">${escapeHtml(tracker)} automation</span></button>`).join("")}
+            </nav>
+            <div class="timing-card-list">
+        ${trackers.map(([tracker, settings]) => `
+            <section class="timing-card${tracker === activeTimingTrackers[module] ? " active" : ""}" data-tracker="${tracker}">
             ${Object.entries(settings).map(([setting, value]) => `
                 <div class="timing-row">
                     <label for="timing-${tracker}-${setting}">${escapeHtml(timingLabel(setting))}</label>
@@ -528,8 +575,25 @@ function renderTrackerTimings(timings) {
                     <span class="timing-unit">seconds</span>
                 </div>`).join("")}
             </section>`).join("")}
-        </div>`).join("");
+            </div>
+        </div>`;
+    }).join("");
     updateTimingTabs();
+}
+
+function selectTimingTracker(module, tracker) {
+    activeTimingTrackers[module] = tracker;
+    sessionStorage.setItem(`adminTrackerTimingTracker-${module}`, tracker);
+    const panel = document.querySelector(`.timing-panel[data-panel="${module}"]`);
+    if (!panel) return;
+    panel.querySelectorAll(".timing-subtab").forEach(tab => {
+        const selected = tab.dataset.tracker === tracker;
+        tab.classList.toggle("active", selected);
+        tab.setAttribute("aria-selected", String(selected));
+    });
+    panel.querySelectorAll(".timing-card").forEach(card => card.classList.toggle("active", card.dataset.tracker === tracker));
+    const list = panel.querySelector(".timing-card-list");
+    if (list) list.scrollTop = 0;
 }
 
 function updateTimingTabs() {
@@ -551,6 +615,11 @@ document.querySelectorAll(".timing-tab").forEach(tab => {
         sessionStorage.setItem("adminTrackerTimingModule", activeTimingModule);
         updateTimingTabs();
     });
+});
+
+document.getElementById("timingBody")?.addEventListener("click", event => {
+    const tab = event.target.closest(".timing-subtab");
+    if (tab) selectTimingTracker(tab.dataset.module, tab.dataset.tracker);
 });
 
 async function loadTrackerTimings() {

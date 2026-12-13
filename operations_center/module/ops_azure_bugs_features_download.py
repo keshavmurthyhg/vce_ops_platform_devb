@@ -13,7 +13,6 @@ menu.
 from __future__ import annotations
 
 import sys
-import tempfile
 import time
 import traceback
 from datetime import date, datetime
@@ -124,24 +123,16 @@ def download_and_merge_azure_bugs_features() -> dict:
             raise RuntimeError("Dedicated Edge automation session could not be started")
         with AUTOMATION_LOCK:
             driver = _build_nonblocking_driver()
-            from common.utils.browser_downloads import module_download_directory
-            download_root = module_download_directory("azure")
-            download_root.mkdir(parents=True, exist_ok=True)
-            with tempfile.TemporaryDirectory(prefix=".azure-bugs-features-", dir=download_root) as name:
-                folder = Path(name)
+            from common.utils.browser_downloads import temporary_download_directory
+            with temporary_download_directory(driver, "azure", prefix=".azure-bugs-features-") as folder:
+                downloaded = _run_browser_flow(driver, folder, log)
+                _, exported_rows = _validate_export(downloaded)
+                merge = _merge_csv(AZURE_CSV_DEST, downloaded)
                 try:
-                    _configure_download(driver, folder)
-                    downloaded = _run_browser_flow(driver, folder, log)
-                    _, exported_rows = _validate_export(downloaded)
-                    merge = _merge_csv(AZURE_CSV_DEST, downloaded)
-                    try:
-                        archived = archive_completed_export(downloaded, "azure")
-                        log(f"Raw Azure export archived: {archived}")
-                    except Exception as exc:
-                        log(f"Raw Azure export archive failed; source retained: {exc}")
-                finally:
-                    from common.utils.browser_downloads import restore_durable_download_directory
-                    restore_durable_download_directory(driver, "azure")
+                    archived = archive_completed_export(downloaded, "azure")
+                    log(f"Raw Azure export archived: {archived}")
+                except Exception as exc:
+                    log(f"Raw Azure export archive failed; source retained: {exc}")
         log(
             f"Azure merge completed from {len(exported_rows)} exported rows: "
             f"{merge['updated_rows']} updated, {merge['new_rows']} new, "

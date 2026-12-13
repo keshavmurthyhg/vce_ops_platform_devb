@@ -160,7 +160,7 @@
     cards.replaceChildren();
     (criticalRuleTabs[activeTab] || []).forEach(key => {
       const rule = criticalRules[key]; if (!rule) return;
-      const article = document.createElement('article'); article.className = 'alert-card central-alert-card';
+      const article = document.createElement('article'); article.className = 'alert-card central-alert-card'; article.dataset.alertKey = key;
       const top = document.createElement('div'); top.className = 'alert-card-top';
       const title = document.createElement('div'); title.innerHTML = '<span class="alert-module">Central alert engine</span><h3></h3><p>Runs after hourly automation · freshness gap 60 minutes</p>';
       title.querySelector('h3').textContent = criticalLabels[key] || key;
@@ -188,7 +188,7 @@
     });
     const visibleKeys = (tabMeta[activeTab] || tabMeta.command).keys;
     Object.entries(alerts).filter(([key]) => visibleKeys.includes(key)).forEach(([key, alert]) => {
-      const article = document.createElement('article'); article.className = 'alert-card';
+      const article = document.createElement('article'); article.className = 'alert-card'; article.dataset.alertKey = key;
       if (key === 'command_daily_digest') article.classList.add('daily-digest-card');
       if (key === 'command_daily_digest' || key === 'command_summary') article.classList.add('report-card');
       const top = document.createElement('div'); top.className = 'alert-card-top';
@@ -334,8 +334,7 @@
         run.type = 'button'; run.className = 'btn-primary alert-run-now';
         run.textContent = alert.manual_action_label;
         run.onclick = () => trigger(key, alert.title);
-        if (key === 'command_daily_digest' || key === 'command_summary') headerActions.insertBefore(run, toggle);
-        else controls.append(run);
+        headerActions.insertBefore(run, toggle);
       }
       if (alert.preview_action_label) {
         const preview = document.createElement('button'); preview.type = 'button'; preview.className = 'btn-secondary alert-preview';
@@ -359,12 +358,35 @@
             win.document.close(); note(error.message, true);
           }
         };
-        if (key === 'command_daily_digest' || key === 'command_summary') headerActions.insertBefore(preview, toggle);
-        else controls.append(preview);
+        headerActions.insertBefore(preview, toggle);
       }
       const mode = document.createElement('span'); mode.className = `alert-mode ${alert.mode}`; mode.textContent = alert.mode;
       article.append(controls, mode); cards.append(article);
     });
+    renderAlertCardSelector();
+  }
+  function renderAlertCardSelector() {
+    const articles = [...cards.querySelectorAll(':scope > .alert-card')];
+    if (!articles.length) { cards.innerHTML = '<div class="alert-card-tabs"><span>No alert settings are registered.</span></div>'; return; }
+    const storageKey = `notificationControlsAlert-${activeTab}`;
+    let selectedKey = sessionStorage.getItem(storageKey) || articles[0].dataset.alertKey;
+    if (!articles.some(article => article.dataset.alertKey === selectedKey)) selectedKey = articles[0].dataset.alertKey;
+    const rail = document.createElement('nav'); rail.className = 'alert-card-tabs'; rail.setAttribute('aria-label', `${tabMeta[activeTab]?.title || 'Alert'} settings`);
+    articles.forEach(article => {
+      const key = article.dataset.alertKey;
+      const button = document.createElement('button'); button.type = 'button'; button.className = `alert-card-tab${key === selectedKey ? ' active' : ''}`;
+      button.textContent = article.querySelector('h3')?.textContent || key.replaceAll('_', ' ');
+      button.setAttribute('aria-selected', String(key === selectedKey));
+      article.classList.toggle('active', key === selectedKey);
+      button.onclick = () => {
+        sessionStorage.setItem(storageKey, key);
+        rail.querySelectorAll('.alert-card-tab').forEach(item => { const active = item === button; item.classList.toggle('active', active); item.setAttribute('aria-selected', String(active)); });
+        articles.forEach(item => item.classList.toggle('active', item === article));
+        article.scrollTop = 0;
+      };
+      rail.append(button);
+    });
+    cards.prepend(rail);
   }
   function selectTab(tab) {
     activeTab = (tabMeta[tab] || ['recipients', 'delivery', 'health'].includes(tab)) ? tab : 'command';

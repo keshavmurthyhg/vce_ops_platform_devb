@@ -1,4 +1,26 @@
-.rm-wrap { padding: 20px; max-width: 1300px; }
+#pageScroll { overflow: hidden; }
+.rm-wrap { padding: 20px; max-width: 1300px; height: 100%; min-height: 0; box-sizing: border-box; display:flex; flex-direction:column; overflow:hidden; }
+.rm-wrap h1, .rm-wrap h2, .rm-wrap h3, .rm-wrap p, .rm-wrap label, .rm-wrap td, .rm-wrap .rm-message { min-width: 0; overflow-wrap: anywhere; }
+.rm-head,.rm-tabs,.rm-admin-gate { flex:0 0 auto; }
+.rm-panel:not(.hidden) { flex:1 1 auto; min-height:0; overflow:auto; padding-right:4px; scrollbar-gutter:stable; }
+.rm-head { margin-bottom: 16px; }
+.rm-head h1 { margin: 0 0 5px; font-size: 20px; color: var(--ds-text-heading); }
+.rm-head p { margin: 0; color: var(--ds-text-muted); font-size: 12px; }
+[data-theme="snow"] .rm-head h1 { color: #fff; }
+[data-theme="snow"] .rm-head p { color: rgba(255,255,255,.68); }
+[data-theme="snow"] .rm-tab { color: rgba(255,255,255,.65); }
+[data-theme="snow"] .rm-tab.active { color: #38a9ff; }
+[data-theme="snow"] .rm-tabs { border-bottom-color: rgba(255,255,255,.72); }
+[data-theme="snow"] .rm-panel > .rm-toolbar .rm-env-picker label,
+[data-theme="snow"] #rmPanelSettings h4,
+[data-theme="snow"] #rmPanelSettings .rm-form-row label { color: rgba(255,255,255,.86); }
+[data-theme="snow"] .rm-panel > .rm-hint,
+[data-theme="snow"] .rm-panel > .rm-review-tools .rm-hint,
+[data-theme="snow"] .rm-panel > .rm-actionbar .rm-selected-count,
+[data-theme="snow"] .rm-panel > .rm-git-status { color: rgba(255,255,255,.72); }
+[data-theme="snow"] #rmPanelSettings > .rm-hint,
+[data-theme="snow"] #rmPanelSettings .rm-git-status,
+[data-theme="snow"] #rmPanelSettings .rm-empty { color: rgba(255,255,255,.68); }
 
 .rm-admin-gate {
     padding: 24px; background: var(--ds-warning-bg); border: 1px solid var(--ds-warning-border);
@@ -185,6 +207,9 @@
     border-radius: 6px; background: var(--ds-warning-bg); color: var(--ds-warning); font-size: 13px;
 }
 .rm-restart-prompt.hidden { display: none; }
+.rm-restart-prompt.rm-message-info { background: var(--ds-accent-light); color: var(--ds-accent-text); border-color: var(--ds-accent); }
+.rm-restart-prompt.rm-message-success { background: var(--ds-success-bg); color: var(--ds-success); border-color: var(--ds-success-border); }
+.rm-restart-prompt.rm-message-error { background: var(--ds-danger-bg); color: var(--ds-danger); border-color: var(--ds-danger-border); }
 
 .rm-modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 1000; }
 .rm-modal-backdrop.hidden { display: none; }

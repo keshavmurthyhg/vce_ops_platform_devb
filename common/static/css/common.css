@@ -4294,3 +4294,30 @@ html.embedded-frame .fly-panel-scrim,
 html.embedded-frame .sub-toolbar {
     display: none !important;
 }
+
+/* Admin Preferences pages use the viewport as a workspace.  Keep one small,
+   consistent outer gutter; individual cards retain their own comfortable
+   padding and own any required scrolling. */
+body.admin-preferences-page #pageScroll > :is(
+    .admin-hub,
+    .admin-wrap,
+    .directory-wrap,
+    .env-admin,
+    .entities,
+    .sa,
+    .cl,
+    .bs-page,
+    .plv,
+    .rm-wrap,
+    .eds-wrap
+) {
+    width: 100%;
+    max-width: none !important;
+    margin: 0;
+    padding: 8px !important;
+    box-sizing: border-box;
+}
+
+body.admin-preferences-page #pageScroll {
+    overflow: hidden;
+}

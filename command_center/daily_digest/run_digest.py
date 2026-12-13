@@ -223,7 +223,16 @@ def main(argv=None):
                 "message": "Not sent: required live collectors failed: " + ", ".join(failures),
             }
         else:
-            attachments = [report_attachment, *outlook_asset_attachments()]
+            job_log_attachments = []
+            if args.period == "morning":
+                from command_center.daily_digest.job_log_attachments import (
+                    collect_morning_digest_job_logs,
+                )
+                job_log_attachments = collect_morning_digest_job_logs(data)
+            attachments = [
+                report_attachment, *job_log_attachments,
+                *outlook_asset_attachments(),
+            ]
             result["send"] = send_outlook(digest["subject"], digest["html"], args.recipient, attachments)
             result["success"] = result["send"]["success"]
             if result["send"]["success"]:

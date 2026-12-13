@@ -146,12 +146,12 @@ function renderAttachmentStatus(job) {
     fill.style.width = `${percent}%`;
     if (state === "completed") {
         status.textContent = `Completed — ${job.message || totals}`;
-        progressText.textContent = logName ? `${totals} • Log: ${logName}` : totals;
+        progressText.textContent = logName;
         fill.classList.add("ops-bar-completed");
         if (dot) dot.style.background = "#22c55e";
     } else if (state === "failed") {
         status.textContent = `Attachment download failed — ${job.message || "Unknown error"}`;
-        progressText.textContent = logName ? `Log: ${logName}` : "";
+        progressText.textContent = logName;
         fill.classList.add("ops-bar-failed");
         if (dot) dot.style.background = "#ef4444";
     } else {

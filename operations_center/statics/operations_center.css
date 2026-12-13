@@ -1987,7 +1987,7 @@ body:has(#ptcSection) {
     text-align: center;
     gap: 2px;
     transition: box-shadow 0.15s, transform 0.1s;
-    min-height: 90px;
+    min-height: 72px;
     position: relative;
 }
 
@@ -2011,7 +2011,8 @@ body:has(#ptcSection) {
     box-shadow: 0 4px 16px rgba(0,0,0,.1);
     transform: translateY(-2px);
 }
-.ops-tile-icon { font-size: 20px; }
+.ops-tile-metric { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.ops-tile-icon { font-size: 20px; line-height: 1; }
 .ops-tile-val  { font-size: 28px; font-weight: 800; line-height: 1; }
 .ops-tile-label { font-size: 12px; font-weight: 600; color: #374151; }
 .ops-tile-sub   { font-size: 10.5px; color: #9ca3af; }

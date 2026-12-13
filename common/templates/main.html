@@ -26,7 +26,7 @@
     <link rel="stylesheet"
           href="{{ url_for('common_static.static', filename='css/dashboard_components.css', v='20261001-layout4') }}">
 </head>
-<body>
+<body{% if request.path.startswith('/admin') or request.path.startswith('/env-data-sync') or request.path.startswith('/release-manager') or request.path.startswith('/notification-controls') %} class="admin-preferences-page"{% endif %}>
 
 <!-- ================================================================
      APP SHELL

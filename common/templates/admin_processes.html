@@ -5,12 +5,15 @@
 
 {% block page_css %}
 <style>
-    .admin-wrap { padding: 20px 24px; max-width: 1200px; box-sizing: border-box; }
+    #pageScroll { overflow: hidden; }
+    .admin-wrap { display:flex; flex-direction:column; padding: 20px 24px; max-width: 1200px; height: 100%; min-height: 0; overflow:hidden; box-sizing: border-box; }
     .admin-section {
         background: var(--ds-bg-surface); border: 1px solid var(--ds-border);
         border-radius: 8px; padding: 18px 20px; margin-bottom: 20px;
     }
     .admin-section h2 { font-size: 15px; margin: 0 0 12px; color: var(--ds-text-heading); }
+    .admin-section,.admin-section p,.admin-section td,.admin-section code { min-width: 0; overflow-wrap: anywhere; }
+    .admin-wrap > .admin-section:not([hidden]) { flex:1 1 auto; min-height:0; margin-bottom:0; overflow:auto; scrollbar-gutter:stable; }
     .admin-btn {
         padding: 6px 12px; border-radius: 5px; border: 1px solid var(--ds-border-medium);
         background: var(--ds-bg-surface); color: var(--ds-text-primary); font-size: 12px; cursor: pointer;
@@ -151,7 +154,7 @@
                     <option value="UTC">UTC</option>
                 </select>
             </label>
-            <span class="ss-window-note">The site returns online and scheduled automations resume automatically.</span>
+            <span class="ss-window-note">When you save, you can choose whether to stop automations and email alerts.</span>
         </div>
         <textarea class="ss-message" id="ssMessage" placeholder="Optional message shown to users (defaults to a generic message for the selected status)"></textarea>
         <div class="admin-row">
@@ -371,17 +374,30 @@ async function saveSiteStatus() {
         alert("Select when the maintenance window ends.");
         return;
     }
+    let stopBackgroundWork = false;
+    if (status === "maintenance") {
+        stopBackgroundWork = confirm(
+            "Stop all automations and email alerts during maintenance?\n\n" +
+            "OK: disable their master switches.\n" +
+            "Cancel: leave them running."
+        );
+    }
     if (status !== "online" && !confirm(
         `Switch the site to "${status}"? Every non-admin user will immediately see a ${status} page instead of the app.`
     )) return;
 
     const statusEl = document.getElementById("ssStatusMsg");
     try {
-        await api("/api/admin/site-status", {method: "POST", body: JSON.stringify({
+        const saved = await api("/api/admin/site-status", {method: "POST", body: JSON.stringify({
             status, message, maintenance_end_at: maintenanceEnd,
-            maintenance_timezone: maintenanceTimezone
+            maintenance_timezone: maintenanceTimezone,
+            stop_background_work: stopBackgroundWork
         })});
-        statusEl.textContent = "Saved.";
+        statusEl.textContent = saved.restored
+            ? "Saved. Pre-maintenance automation and alert settings restored."
+            : (stopBackgroundWork
+                ? "Saved. Automations and email alerts stopped; custom settings will restore when the site returns online."
+                : "Saved.");
         setTimeout(() => statusEl.textContent = "", 4000);
         loadSiteStatus();
     } catch (e) {

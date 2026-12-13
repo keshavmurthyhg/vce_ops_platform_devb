@@ -1,7 +1,7 @@
 {% extends "main.html" %}
 {% block page_title %}Notification Controls — OPS Platform{% endblock %}
 {% block module_name %}Alert Emails &amp; Digests{% endblock %}
-{% block page_css %}<link rel="stylesheet" href="{{ url_for('notification_controls.static', filename='notifications.css', v='20261208-alert-recovery-moved') }}">{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('notification_controls.static', filename='notifications.css', v='20261213-sticky-action-header') }}">{% endblock %}
 {% block toolbar_left %}
 {% set admin_group = 'automation-communication' %}
 {% set admin_group_label = 'Automation and communication' %}
@@ -11,7 +11,7 @@
 {% block content %}
 <section class="nc-page">
   <header class="nc-heading"><div><h1>Alert emails &amp; digests</h1><p>Manage alert criteria, schedules, and recipients across every configured module and tracker.</p></div><p class="msg" id="notification-msg" role="status" aria-live="polite"></p></header>
-  <nav class="nc-tabs" role="tablist" aria-label="Alert email settings">
+  <div class="nc-workspace"><nav class="nc-tabs" role="tablist" aria-label="Alert email settings">
     <button class="nc-tab active" type="button" role="tab" data-tab="command" aria-selected="true">Command Center</button>
     <button class="nc-tab" type="button" role="tab" data-tab="windchill" aria-selected="false">Windchill Monitoring</button>
     <button class="nc-tab" type="button" role="tab" data-tab="operations" aria-selected="false">Operations &amp; Digests</button>
@@ -46,7 +46,7 @@
     <div class="delivery-kpis" id="delivery-kpis"></div>
     <div class="notification-table-wrap"><table class="automation-grid delivery-grid"><thead><tr><th>Status</th><th>Type / subject</th><th>Recipient</th><th>Updated</th><th>Failure reason and fix</th></tr></thead><tbody id="delivery-body"></tbody></table></div>
   </section>
-  <button id="notifications-close" type="button" hidden></button><button id="notifications-cancel" type="button" hidden></button>
+  </div><button id="notifications-close" type="button" hidden></button><button id="notifications-cancel" type="button" hidden></button>
   <dialog id="member-alert-modal" class="member-alert-modal"><form method="dialog"><header><div><span>Member alert preferences</span><h2 id="member-alert-modal-title"></h2></div><button value="cancel" class="member-modal-close" aria-label="Close">×</button></header><div id="member-alert-options" class="member-alert-options"></div><footer><button value="cancel" class="btn-secondary">Cancel</button><button value="save" class="btn-primary" id="member-alert-save">Apply changes</button></footer></form></dialog>
 </section>{% endblock %}
-{% block page_js %}<script src="{{ url_for('notification_controls.static', filename='notifications.js', v='20261208-alert-recovery-moved') }}"></script>{% endblock %}
+{% block page_js %}<script src="{{ url_for('notification_controls.static', filename='notifications.js', v='20261213-sticky-action-header') }}"></script>{% endblock %}

@@ -382,23 +382,15 @@ def download_and_merge_aom_user_stories() -> dict:
             raise RuntimeError("Dedicated Edge automation session could not be started")
         with AUTOMATION_LOCK:
             driver = _build_nonblocking_driver()
-            from common.utils.browser_downloads import module_download_directory
-            download_root = module_download_directory("azure")
-            download_root.mkdir(parents=True, exist_ok=True)
-            with tempfile.TemporaryDirectory(prefix=".aom-user-stories-", dir=download_root) as name:
-                folder = Path(name)
+            from common.utils.browser_downloads import temporary_download_directory
+            with temporary_download_directory(driver, "azure", prefix=".aom-user-stories-") as folder:
+                downloaded = _run_browser_flow(driver, folder, log)
+                merge = _merge_csv(AOM_CSV_DEST, downloaded)
                 try:
-                    _configure_download(driver, folder)
-                    downloaded = _run_browser_flow(driver, folder, log)
-                    merge = _merge_csv(AOM_CSV_DEST, downloaded)
-                    try:
-                        archived = archive_tracker_export(downloaded, "azure")
-                        log(f"Raw Azure export archived: {archived}")
-                    except Exception as exc:
-                        log(f"Raw Azure export archive failed; source retained: {exc}")
-                finally:
-                    from common.utils.browser_downloads import restore_durable_download_directory
-                    restore_durable_download_directory(driver, "azure")
+                    archived = archive_tracker_export(downloaded, "azure")
+                    log(f"Raw Azure export archived: {archived}")
+                except Exception as exc:
+                    log(f"Raw Azure export archive failed; source retained: {exc}")
         log(
             "AOM user-story merge completed: "
             f"{merge['updated_rows']} updated, {merge['new_rows']} new, "

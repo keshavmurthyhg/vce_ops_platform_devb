@@ -310,29 +310,25 @@
         <div class="wm-kpi-row">
             <div class="wm-kpi-tile wm-kpi-fail" data-widget="kpi_failure" onclick="wmKpiClick('failure', runFailuresAutomation);">
                 <span class="ops-widget-close" title="Close this tile" onclick="event.stopPropagation(); wmCloseWidget('kpi_failure');">✕</span>
-                <div class="wm-kpi-icon">⚠️</div>
-                <div class="wm-kpi-val" id="kpiTotalFailures">—</div>
+                <div class="wm-kpi-metric"><span class="wm-kpi-icon">⚠️</span><span class="wm-kpi-val" id="kpiTotalFailures">—</span></div>
                 <div class="wm-kpi-label">Integration Failures</div>
                 <div class="wm-kpi-sub" id="kpiTotalFailuresSub">Last 7 days · Failed status</div>
             </div>
             <div class="wm-kpi-tile wm-kpi-wvs" data-widget="kpi_wvs" onclick="wmKpiClick('wvs', runWvsAutomation);">
                 <span class="ops-widget-close" title="Close this tile" onclick="event.stopPropagation(); wmCloseWidget('kpi_wvs');">✕</span>
-                <div class="wm-kpi-icon">⚡</div>
-                <div class="wm-kpi-val" id="kpiTotalWvsJobs">—</div>
+                <div class="wm-kpi-metric"><span class="wm-kpi-icon">⚡</span><span class="wm-kpi-val" id="kpiTotalWvsJobs">—</span></div>
                 <div class="wm-kpi-label">Active WVS Jobs</div>
                 <div class="wm-kpi-sub" id="kpiWvsSub">Ready + Executing + Failed</div>
             </div>
             <div class="wm-kpi-tile wm-kpi-worker" data-widget="kpi_worker" onclick="wmKpiClick('worker', collectWorkerAuto);">
                 <span class="ops-widget-close" title="Close this tile" onclick="event.stopPropagation(); wmCloseWidget('kpi_worker');">✕</span>
-                <div class="wm-kpi-icon">🖥️</div>
-                <div class="wm-kpi-val" id="kpiTotalWorkers">—</div>
+                <div class="wm-kpi-metric"><span class="wm-kpi-icon">🖥️</span><span class="wm-kpi-val" id="kpiTotalWorkers">—</span></div>
                 <div class="wm-kpi-label">Worker Nodes</div>
                 <div class="wm-kpi-sub" id="kpiUnstableWorkers">loading…</div>
             </div>
             <div class="wm-kpi-tile wm-kpi-checkout" data-widget="kpi_cadadmin" onclick="wmKpiClick('cadadmin', runCadadminAutomation);">
                 <span class="ops-widget-close" title="Close this tile" onclick="event.stopPropagation(); wmCloseWidget('kpi_cadadmin');">✕</span>
-                <div class="wm-kpi-icon">🔒</div>
-                <div class="wm-kpi-val" id="kpiCadadminCheckout">—</div>
+                <div class="wm-kpi-metric"><span class="wm-kpi-icon">🔒</span><span class="wm-kpi-val" id="kpiCadadminCheckout">—</span></div>
                 <div class="wm-kpi-label">Cadadmin Checked Out</div>
                 <div class="wm-kpi-sub" id="kpiCadadminSub">Objects checked out by cadadmin</div>
             </div>

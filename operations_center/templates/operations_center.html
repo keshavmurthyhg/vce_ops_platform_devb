@@ -247,36 +247,31 @@
     <div class="ops-kpi-row">
         <div class="ops-kpi-tile ops-tile-support" data-widget="kpi_support" onclick="opsKpiClick('support', function(){ opsCollect('support-emails','collectSupportBtn','Support Emails'); });" title="Click to collect from Outlook &amp; open">
             <span class="ops-widget-close" title="Close this tile" onclick="event.stopPropagation(); _opsCloseWidget('kpi_support');">✕</span>
-            <span class="ops-tile-icon">✉️</span>
-            <span class="ops-tile-val" id="dash-support-count">&mdash;</span>
+            <span class="ops-tile-metric"><span class="ops-tile-icon">✉️</span><span class="ops-tile-val" id="dash-support-count">&mdash;</span></span>
             <span class="ops-tile-label">Support Emails</span>
             <span class="ops-tile-sub" id="dash-pending-actions">Loading&hellip;</span>
         </div>
         <div class="ops-kpi-tile ops-tile-failure" data-widget="kpi_failure" onclick="opsKpiClick('failure', function(){ opsCollect('integration-failures','collectFailureBtn','Integration Failures'); });" title="Click to collect from Outlook &amp; open">
             <span class="ops-widget-close" title="Close this tile" onclick="event.stopPropagation(); _opsCloseWidget('kpi_failure');">✕</span>
-            <span class="ops-tile-icon">⚠️</span>
-            <span class="ops-tile-val" id="dash-failure-count">&mdash;</span>
+            <span class="ops-tile-metric"><span class="ops-tile-icon">⚠️</span><span class="ops-tile-val" id="dash-failure-count">&mdash;</span></span>
             <span class="ops-tile-label">PROD Failures</span>
             <span class="ops-tile-sub" id="dash-critical-servers">Loading&hellip;</span>
         </div>
         <div class="ops-kpi-tile ops-tile-snow" data-widget="kpi_incident" onclick="opsKpiClick('incident', function(){ opsRefreshTrackerData('incident', 'SNOW Incidents'); });" title="Click to download, retain, and merge the latest ServiceNow incident report">
             <span class="ops-widget-close" title="Close this tile" onclick="event.stopPropagation(); _opsCloseWidget('kpi_incident');">✕</span>
-            <span class="ops-tile-icon">📋</span>
-            <span class="ops-tile-val" id="dash-incident-count">&mdash;</span>
+            <span class="ops-tile-metric"><span class="ops-tile-icon">📋</span><span class="ops-tile-val" id="dash-incident-count">&mdash;</span></span>
             <span class="ops-tile-label">SNOW Incidents</span>
             <span class="ops-tile-sub">Open / In Progress / On Hold</span>
         </div>
         <div class="ops-kpi-tile ops-tile-azure" data-widget="kpi_azure" onclick="opsKpiClick('azure', function(){ opsRefreshTrackerData('azure', 'Azure Bugs &amp; Stories'); });" title="Click to pull the latest Azure DevOps data &amp; open">
             <span class="ops-widget-close" title="Close this tile" onclick="event.stopPropagation(); _opsCloseWidget('kpi_azure');">✕</span>
-            <span class="ops-tile-icon">☁️</span>
-            <span class="ops-tile-val" id="dash-azure-count">&mdash;</span>
+            <span class="ops-tile-metric"><span class="ops-tile-icon">☁️</span><span class="ops-tile-val" id="dash-azure-count">&mdash;</span></span>
             <span class="ops-tile-label">Azure Bugs &amp; Stories</span>
             <span class="ops-tile-sub">Active engineering tracking</span>
         </div>
         <div class="ops-kpi-tile ops-tile-ptc" data-widget="kpi_ptc" onclick="opsKpiClick('ptc', function(){ opsRefreshTrackerData('ptc', 'PTC Cases'); });" title="Click to read the latest data/Ptc.csv &amp; open">
             <span class="ops-widget-close" title="Close this tile" onclick="event.stopPropagation(); _opsCloseWidget('kpi_ptc');">✕</span>
-            <span class="ops-tile-icon">🔧</span>
-            <span class="ops-tile-val" id="dash-ptc-count">&mdash;</span>
+            <span class="ops-tile-metric"><span class="ops-tile-icon">🔧</span><span class="ops-tile-val" id="dash-ptc-count">&mdash;</span></span>
             <span class="ops-tile-label">PTC Cases</span>
             <span class="ops-tile-sub">Open lifecycle reviews</span>
         </div>
