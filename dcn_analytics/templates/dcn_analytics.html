@@ -9,22 +9,15 @@
 {% block rail_icons %}
 <button class="rail-btn" id="railKpi" title="KPI Summary"
         onclick="openFlyPanel('panel-kpi', this, 'KPI Summary')">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
-        <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
-    </svg>
+    {{ common_icon('analytics', '', 18) }}
 </button>
 <button class="rail-btn" id="railFilter" title="Filters"
         onclick="openFlyPanel('panel-filter', this, 'Filters')">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
-        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
-    </svg>
+    {{ common_icon('filter', '', 18) }}
 </button>
 <button class="rail-btn" id="railDownload" title="Download Reports"
         onclick="openFlyPanel('panel-download', this, 'Download Reports')">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-        <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-    </svg>
+    {{ common_icon('download', '', 18) }}
 </button>
 {% endblock %}
 

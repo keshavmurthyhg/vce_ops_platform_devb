@@ -1248,7 +1248,7 @@ function renderQueuePage() {
                     archive.rel = "noopener noreferrer";
                     archive.title = "Active record not found? Try archived incident";
                     archive.setAttribute("aria-label", "Try archived incident");
-                    archive.innerHTML = "&#8635;";
+                    archive.innerHTML = '<span class="common-archive-icon" aria-hidden="true"></span>';
                     td.appendChild(archive);
                 }
             } else if ((key === "id" || key === "title") && windchillNumberView) {
@@ -1692,7 +1692,7 @@ function linkedRecordsMarkup(records, excludedReference = "") {
             <span>Linked records</span>
             <div class="cc-preview-linked-list">${visibleRecords.map(record => { const isAzureUserStory = /user story/i.test(record.type || ""); return `<div class="cc-preview-linked-row cc-preview-linked-record" data-linked-record-url="${escapeQueueDetail(record.url || "")}" role="link" tabindex="0" aria-label="Open ${escapeQueueDetail(record.number || "linked record")}">
                     <span class="cc-preview-linked-type">${escapeQueueDetail(isAzureUserStory ? "AZ US" : record.type)}</span>
-                    <span class="cc-preview-linked-identity${isAzureUserStory ? " cc-preview-linked-identity-azure" : ""}"><span class="cc-preview-linked-number"><strong>${escapeQueueDetail(record.number)}</strong>${/^INC\d+$/i.test(record.number || "") ? `<a class="cc-preview-archive-retry" href="${escapeQueueDetail(record.archive_url || `https://volvoitsm.service-now.com/now/nav/ui/classic/params/target/ar_incident.do%3Fsysparm_query%3Dnumber%3D${encodeURIComponent(record.number)}`)}" target="_blank" rel="noopener noreferrer" title="Open archived incident" aria-label="Open archived incident ${escapeQueueDetail(record.number)}">&#8635;</a>` : ""}</span>${isAzureUserStory ? previewEnvironmentBadgeMarkup(record.environment, { hideWhenEmpty: true }) : ""}</span>
+                    <span class="cc-preview-linked-identity${isAzureUserStory ? " cc-preview-linked-identity-azure" : ""}"><span class="cc-preview-linked-number"><strong>${escapeQueueDetail(record.number)}</strong>${/^INC\d+$/i.test(record.number || "") ? `<a class="cc-preview-archive-retry" href="${escapeQueueDetail(record.archive_url || `https://volvoitsm.service-now.com/now/nav/ui/classic/params/target/ar_incident.do%3Fsysparm_query%3Dnumber%3D${encodeURIComponent(record.number)}`)}" target="_blank" rel="noopener noreferrer" title="Open archived incident" aria-label="Open archived incident ${escapeQueueDetail(record.number)}"><span class="common-archive-icon" aria-hidden="true"></span></a>` : ""}</span>${isAzureUserStory ? previewEnvironmentBadgeMarkup(record.environment, { hideWhenEmpty: true }) : ""}</span>
                     <span class="cc-preview-linked-status" data-status="${escapeQueueDetail(String(record.status || "").toLowerCase())}">${escapeQueueDetail(record.status || "Not available")}</span>
                     <span class="cc-preview-linked-subject" title="${escapeQueueDetail(record.subject || "")}">${escapeQueueDetail(record.subject || "")}</span>
                 </div>`; }).join("")}</div>
@@ -1810,7 +1810,8 @@ function incidentRcaMarkup(reports) {
         if (!/(?:resolved|closed)/.test(status)) return "";
         const rows = [["Problem Statement", report?.problem], ["Root Cause", report?.analysis], ["Resolution", report?.resolution]].filter(([, value]) => value);
         if (!rows.length) return "";
-        return `<section data-support-incident-rca><h3>RCA — ${escapeQueueDetail(report?.number || "Incident")}</h3><div class="cc-preview-text">${rows.map(([label, value]) => `<div class="cc-preview-rca-row"><strong>${label}</strong><div>${escapeQueueDetail(value).replace(/\n/g, "<br>")}</div></div>`).join("")}</div></section>`;
+        const heading = `RCA — ${report?.number || "Incident"} — Created Date: ${formatQueueDate(report?.created_date) || "-"} — Resolved Date: ${formatQueueDate(report?.resolved_date) || "-"}`;
+        return `<section data-support-incident-rca><h3>${escapeQueueDetail(heading)}</h3><div class="cc-preview-text">${rows.map(([label, value]) => `<div class="cc-preview-rca-row"><strong>${label}</strong><div>${escapeQueueDetail(value).replace(/\n/g, "<br>")}</div></div>`).join("")}</div></section>`;
     }).join("");
 }
 
@@ -1854,7 +1855,8 @@ function previewExportPayload(modal) {
         const heading = section.querySelector(":scope > h3")?.childNodes[0]?.textContent.trim() || "Details";
         const cards = [...section.querySelectorAll(":scope > .cc-support-history-list > article, article.cc-preview-note")];
         if (cards.length) {
-            blocks.push({ kind: "cards", heading, items: cards.map(card => ({
+            const isCommunicationHistory = cards.some(card => card.classList.contains("cc-support-communication"));
+            blocks.push({ kind: "cards", section_key: isCommunicationHistory ? "communication_history" : "incident_activity", heading, items: cards.map(card => ({
                 author: card.querySelector("strong")?.innerText.trim() || "Unknown",
                 timestamp: card.querySelector("time")?.innerText.trim() || "",
                 tags: [...card.querySelectorAll(".cc-support-communication-tags span, .cc-preview-note-kind")].map(tag => tag.innerText.trim()).filter(Boolean),
@@ -1888,9 +1890,11 @@ async function exportPreviewModal(button) {
     if (!modal || !["docx", "pdf", "html", "xlsx"].includes(format)) return;
     button.disabled = true;
     try {
+        const payload = previewExportPayload(modal);
+        payload.export_sections = window.getCrossLinkExportSections?.() || {};
         const response = await fetch(`/api/command-center/preview-export/${format}`, {
             method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(previewExportPayload(modal))
+            body: JSON.stringify(payload)
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const blob = await response.blob();
@@ -1952,10 +1956,14 @@ function renderQueueDetail(data, fallbackRow, body, modalKey = caseModalKey(fall
     const report = data.incident_report || null;
     body.closest(".cc-preview-overlay")._ccIncidentReport = report;
     body.closest(".cc-preview-overlay")._ccIncidentReports = data.incident_reports || (report ? [report] : []);
+    const linkedRecords = Array.isArray(data.linked_records) ? data.linked_records : [];
+    const primaryLinkedIncident = linkedRecords.filter(record => /incident|snow/i.test(String(record.type || "")) || /^INC\d+$/i.test(String(record.number || ""))).sort((left, right) => Number(String(right.number || "").replace(/\D/g, "")) - Number(String(left.number || "").replace(/\D/g, "")))[0];
+    const activeIncidentStatus = String(primaryLinkedIncident?.status || report?.status || "").trim().toLowerCase();
+    const resolvedDate = ["on hold", "onhold", "new", "in progress", "in-progress"].includes(activeIncidentStatus) ? "" : (report?.resolved_date || data.resolved_date);
     const fields = [
         ["Priority", report?.priority || data.priority || fallbackRow.priority], ["Status", data.status || fallbackRow.status],
-        ["Created By", report?.created_by || data.created_by || fallbackRow.created_by], ["Created Date", report?.created_date || data.created_date || formatQueueDate(fallbackRow.created)],
-        ["Assigned To", report?.assigned_to || data.assigned_to || fallbackRow.owner], ["Resolved Date", report?.resolved_date || data.resolved_date]
+        ["Created By", report?.created_by || data.created_by || fallbackRow.created_by], ["Created Date", formatQueueDate(report?.created_date || data.created_date || fallbackRow.created)],
+        ["Assigned To", report?.assigned_to || data.assigned_to || fallbackRow.owner], ["Resolved Date", formatQueueDate(resolvedDate)]
     ];
     const notes = data.resolution_notes || "";
     const workNotes = Array.isArray(data.work_notes) ? data.work_notes : [];
@@ -1966,7 +1974,6 @@ function renderQueueDetail(data, fallbackRow, body, modalKey = caseModalKey(fall
     const showResolution = isIncident || isPtc || Boolean(notes);
     const showComments = isIncident || comments.length > 0;
     const showWorkNotes = isIncident || workNotes.length > 0;
-    const linkedRecords = Array.isArray(data.linked_records) ? data.linked_records : [];
     const communicationHistory = Array.isArray(data.communication_history) ? data.communication_history : [];
     const linkedRecordsHtml = linkedRecordsMarkup(linkedRecords);
     const windchillReferencesHtml = windchillReferencesMarkup(report?.windchill_references || []);
@@ -1991,7 +1998,7 @@ function renderQueueDetail(data, fallbackRow, body, modalKey = caseModalKey(fall
     body.innerHTML = `
         <div class="cc-preview-title">${escapeQueueDetail(report?.short_description || data.description || fallbackRow.title)}</div>
         ${incidentWarning}
-        <div class="cc-preview-fields">${fields.map(([label, value]) => `<div><span>${label}</span><strong>${escapeQueueDetail(value) || "\u2014"}</strong></div>`).join("")}${linkedRecordsHtml}${windchillReferencesHtml}</div>
+        <div class="cc-preview-fields">${fields.map(([label, value]) => `<div><span>${label}</span><strong>${label === "Resolved Date" && !value ? "" : escapeQueueDetail(value) || "\u2014"}</strong></div>`).join("")}${linkedRecordsHtml}${windchillReferencesHtml}</div>
         ${(report?.description || showDescription) ? `<section><h3>Description</h3><div class="cc-preview-text">${escapeQueueDetail(report?.description || data.full_description).replace(/\n/g, "<br>")}</div></section>` : ""}
         ${incidentRcaMarkup(data.incident_reports || (report ? [report] : []))}
         ${supportCommunicationMarkup(communicationHistory)}
@@ -2604,7 +2611,7 @@ function buildBoardCard(item, colName) {
                 archive.rel = "noopener noreferrer";
                 archive.title = "Active record not found? Try archived incident";
                 archive.setAttribute("aria-label", "Try archived incident");
-                archive.innerHTML = "&#8635;";
+                archive.innerHTML = '<span class="common-archive-icon" aria-hidden="true"></span>';
                 archive.addEventListener("click", event => event.stopPropagation());
                 badge.appendChild(archive);
             }

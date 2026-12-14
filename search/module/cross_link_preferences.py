@@ -195,13 +195,20 @@ def sanitize_export_payload(payload, preferences=None, module="search"):
     preferences = preferences or get_cross_link_preferences()
     sections = effective_sections(module, preferences, "export_sections_by_module")
     result = deepcopy(payload or {})
+    requested_sections = result.pop("export_sections", {})
+    selectable_keys = SECTION_KEYS + (("communication_history",) if module == "command_center" else ())
+    if isinstance(requested_sections, dict):
+        sections = {
+            key: bool(sections.get(key, True)) and requested_sections.get(key, True) is not False
+            for key in selectable_keys
+        }
     allowed_blocks = {
         "links": "linked_records", "windchill_references": "windchill_references",
         "text": "description", "cards": "incident_activity",
     }
     result["blocks"] = [
         block for block in result.get("blocks") or []
-        if sections.get(allowed_blocks.get(block.get("kind"), block.get("kind")), True)
+        if sections.get(block.get("section_key") or allowed_blocks.get(block.get("kind"), block.get("kind")), True)
     ]
     if not sections.get("information", True):
         result["fields"] = []

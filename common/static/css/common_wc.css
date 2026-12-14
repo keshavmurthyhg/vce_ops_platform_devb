@@ -77,7 +77,7 @@
 [data-theme="wc"] .rail-btn.rail-active { background: #e5f1dc; color: #4a7c2c; }
 [data-theme="wc"] .rail-btn.rail-active::before { background: #5c9a3c; }
 [data-theme="wc"] .rail-sep { background: #d4d9e0; }
-[data-theme="wc"] .rail-btn[title]:hover::after { background: #29344a; }
+[data-theme="wc"] .rail-btn[data-rail-tooltip]:hover::after { background: #29344a; }
 
 /* Rotated "Navigator" label at the foot of the rail — purely identifies
    what the rail is, like Windchill's own collapsed-nav tab. Sits below

@@ -535,6 +535,33 @@ button { cursor: pointer; font-family: inherit; }
     flex: 0 0 18px;
 }
 
+.common-asset-icon,
+.common-archive-icon {
+    display: inline-block;
+    width: var(--common-icon-size, 18px);
+    height: var(--common-icon-size, 18px);
+    flex: 0 0 var(--common-icon-size, 18px);
+    background-color: currentColor;
+    -webkit-mask: var(--common-icon-url) center / contain no-repeat;
+    mask: var(--common-icon-url) center / contain no-repeat;
+}
+.common-asset-icon-settings { --common-icon-url: url("../icons/settings.svg"); }
+.common-asset-icon-help-center { --common-icon-url: url("../icons/help-center.svg"); }
+.common-asset-icon-clear-workspace { --common-icon-url: url("../icons/clear-workspace.svg"); }
+.common-asset-icon-download { --common-icon-url: url("../icons/download.svg"); }
+.common-asset-icon-filter { --common-icon-url: url("../icons/filter.svg"); }
+.common-asset-icon-automation { --common-icon-url: url("../icons/automation.svg"); }
+.common-asset-icon-sync-preview { --common-icon-url: url("../icons/sync-preview.svg"); }
+.common-asset-icon-rca-editor { --common-icon-url: url("../icons/rca-editor.svg"); }
+.common-asset-icon-analytics { --common-icon-url: url("../icons/analytics.svg"); }
+.common-asset-icon-help { --common-icon-url: url("../icons/help.svg"); }
+.common-asset-icon-refresh { --common-icon-url: url("../icons/refresh.svg"); }
+.common-asset-icon-search { --common-icon-url: url("../icons/search.svg"); }
+.common-asset-icon-close { --common-icon-url: url("../icons/close.svg"); }
+.common-asset-icon-event { --common-icon-url: url("../icons/event.svg"); }
+.common-asset-icon-image-options { --common-icon-url: url("../icons/image-options.svg"); }
+.common-archive-icon { --common-icon-url: url("../icons/archive.svg"); --common-icon-size: 14px; vertical-align: -2px; }
+
 /* Clear workspace is a destructive rail action; keep it distinct and legible. */
 .rail-btn-clear {
     color: #b42318;
@@ -562,8 +589,8 @@ button { cursor: pointer; font-family: inherit; }
 }
 
 /* Tooltip label shown on hover */
-.rail-btn[title]:hover::after {
-    content: attr(title);
+.rail-btn[data-rail-tooltip]:hover::after {
+    content: attr(data-rail-tooltip);
     position: absolute;
     left: calc(100% + 10px);
     top: 50%;
@@ -625,6 +652,28 @@ button { cursor: pointer; font-family: inherit; }
 .fly-panel.open {
     width: 240px;
     min-width: 240px;
+}
+
+body.module-panel-wide .fly-panel.open {
+    width: 320px;
+    min-width: 320px;
+}
+
+body.module-animations-off *,
+body.module-animations-off *::before,
+body.module-animations-off *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.001ms !important;
+}
+
+body.module-density-compact .main-area table th,
+body.module-density-compact .main-area table td,
+body.module-density-compact .main-area .data-row,
+body.module-density-compact .main-area .list-row {
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
 }
 
 .fly-panel-header {
@@ -745,6 +794,14 @@ button { cursor: pointer; font-family: inherit; }
     transition: background 0.15s, border-color 0.15s;
 }
 .panel-btn:hover { background: #f3f2f1; border-color: #8a8886; }
+
+.module-settings-entry {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    text-align: left;
+}
 
 .panel-btn.accent {
     background: #0f6cbd;

@@ -54,18 +54,30 @@
 {% endblock %}
 
 {% block module_settings_toc_items %}
+<button class="panel-btn" onclick="openSettingsModal('cc-download-sections','module'); closeFlyPanel();">📄 Download Sections</button>
 {% if can_edit_board or (current_user and current_user.role == 'admin') %}
 <button class="panel-btn" onclick="openSettingsModal('cc-data-limits','module'); closeFlyPanel();">🎚️ Data Limits</button>
 {% endif %}
 {% endblock %}
 
 {% block extra_settings_nav %}
+<button class="settings-nav-item" data-scope="module" onclick="showSettingsSection('cc-download-sections',this)">📄 Download Sections</button>
 {% if can_edit_board or (current_user and current_user.role == 'admin') %}
 <button class="settings-nav-item" data-scope="module" onclick="showSettingsSection('cc-data-limits',this)">🎚️ Data Limits</button>
 {% endif %}
 {% endblock %}
 
 {% block extra_settings_sections %}
+<div class="settings-section" id="settings-cc-download-sections">
+    <h3>Downloaded Document (Command Center)</h3>
+    <span class="settings-hint">Choose the sections included when you download a Command Center preview.</span>
+    <div class="settings-group" style="display:grid;gap:8px;">
+        {% for key, label in [('information','Information'),('linked_records','Linked Records'),('windchill_references','Windchill References'),('description','Description'),('rca','RCA'),('incident_activity','Incident Activity')] %}
+        <label class="settings-sublabel"><input type="checkbox" data-export-section-setting="{{ key }}" checked> {{ label }}</label>
+        {% endfor %}
+        <label class="settings-sublabel"><input type="checkbox" data-export-section-setting="communication_history" checked> Communication History</label>
+    </div>
+</div>
 {% if can_edit_board or (current_user and current_user.role == 'admin') %}
 <div class="settings-section" id="settings-cc-data-limits">
     <h3>Data Limits (Command Center)</h3>

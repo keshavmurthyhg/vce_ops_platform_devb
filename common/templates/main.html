@@ -183,12 +183,7 @@
             {% if current_user and current_user.role == 'admin' %}
             <!-- Package download — admin only -->
             <button class="top-icon-btn" onclick="openDownloadPanel()" title="Download Module Package">
-                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor"
-                     stroke-width="1.8" width="17" height="17">
-                    <path d="M10 2v10"/>
-                    <polyline points="6 8 10 12 14 8"/>
-                    <path d="M4 14v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2"/>
-                </svg>
+                {{ common_icon('download', '', 18) }}
             </button>
             {% endif %}
 
@@ -237,25 +232,25 @@
             <div class="rail-spacer"></div>
 
             {% set _module_settings_items %}{% block module_settings_toc_items %}{% endblock %}{% endset %}
-            {# Viewers get a reduced TOC (Dashboard tile visibility only — each
-               module's module_settings_toc_items block hides its own
-               Automation/Filtering/Reports entries for non-admins), so this
-               only needs to check the block actually rendered something. #}
-            {% if _module_settings_items.strip() and current_user %}
-            <button class="rail-btn" title="Module Settings" aria-label="Module Settings"
+            {# The common gear is present in every authenticated module.
+               Modules may append role-appropriate entries to its TOC. #}
+            {% if current_user %}
+            <button class="rail-btn rail-btn-bottom rail-btn-settings" title="Module Settings" aria-label="Module Settings"
                     onclick="openFlyPanel('panel-settings-toc', this, 'Module Settings')">
                 {{ common_icon('settings', 'settings-gear-icon', 18) }}
             </button>
             {% endif %}
 
-            <a class="rail-btn" title="Help Center — full documentation, opens in a new tab"
+            {% block rail_bottom_icons %}{% endblock %}
+
+            <a class="rail-btn rail-btn-bottom rail-btn-help" title="Help Center — full documentation, opens in a new tab"
                href="/help-center/" target="_blank" rel="noopener">
                 {{ common_icon('book', '', 18) }}
             </a>
 
-            <button class="rail-btn rail-btn-clear" title="Clear workspace"
+            <button class="rail-btn rail-btn-bottom rail-btn-clear" title="Clear workspace"
                     aria-label="Clear workspace" onclick="clearWorkspace()">
-                {{ common_icon('reset', '', 21) }}
+                {{ common_icon('clear-workspace', '', 18) }}
             </button>
 
             <!-- Windchill-style rotated "Navigator" label — wc theme only
@@ -297,10 +292,7 @@
                 </div>
                 {% if current_user and current_user.role == 'admin' %}
                 <button class="fly-toolbar-icon-btn" onclick="openDownloadPanel()" title="Download">
-                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15">
-                        <path d="M10 2v10"/><polyline points="6 8 10 12 14 8"/>
-                        <path d="M4 14v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2"/>
-                    </svg>
+                    {{ common_icon('download', '', 15) }}
                 </button>
                 {% endif %}
             </div>
@@ -309,16 +301,17 @@
             <div class="fly-panel-body" id="flyPanelBody">
                 {% block fly_panel %}{% endblock %}
 
-                {% if _module_settings_items.strip() and current_user %}
-                <!-- Module Settings TOC — lists only this module's own
-                     settings sections (general app-level settings live
-                     behind the top-bar gear instead — see openSettingsModal
-                     scope param). Clicking an entry jumps the shared
-                     #settingsModal to that section, scoped to 'module'.
-                     Viewers see a reduced list — see module_settings_toc_items
-                     in each module's template. -->
+                {% if current_user %}
+                <!-- Common module preferences plus role-appropriate settings
+                     supplied by the active module. General application
+                     preferences remain behind the top-bar gear. -->
                 <div id="panel-settings-toc" class="panel-section">
                     <div class="panel-heading">Module Settings</div>
+                    <button class="panel-btn module-settings-entry"
+                            onclick="openSettingsModal('module-experience','module')">
+                        {{ common_icon('settings', '', 15) }}
+                        <span>Module Experience</span>
+                    </button>
                     {{ _module_settings_items | safe }}
                 </div>
                 {% endif %}
@@ -493,6 +486,10 @@
             <nav class="settings-nav">
                 <button class="settings-nav-item active" data-scope="general"
                         onclick="showSettingsSection('appearance',this)">Appearance</button>
+                {% if current_user %}
+                <button class="settings-nav-item" data-scope="module"
+                        onclick="showSettingsSection('module-experience',this)">Module Experience</button>
+                {% endif %}
                 {% if current_user and current_user.role == 'admin' %}
                 <button class="settings-nav-item" data-scope="general"
                         onclick="showSettingsSection('files',this)">Files &amp; Paths</button>
@@ -778,6 +775,33 @@
 
                 {# Not nested in the admin check above — see the matching
                    extra_settings_nav comment further up. #}
+                {% if current_user %}
+                <div class="settings-section" id="settings-module-experience">
+                    <h3>Module Experience</h3>
+                    <span class="settings-hint">These browser preferences apply consistently across every module.</span>
+                    <div class="settings-group">
+                        <label class="settings-label" for="prefModuleDensity">Table and list density</label>
+                        <select class="settings-select" id="prefModuleDensity" onchange="applyModuleDensity(this.value)">
+                            <option value="comfortable">Comfortable</option>
+                            <option value="compact">Compact</option>
+                        </select>
+                    </div>
+                    <div class="settings-group">
+                        <label class="settings-label" for="prefModulePanelWidth">Fly rail drawer width</label>
+                        <select class="settings-select" id="prefModulePanelWidth" onchange="applyModulePanelWidth(this.value)">
+                            <option value="standard">Standard</option>
+                            <option value="wide">Wide</option>
+                        </select>
+                    </div>
+                    <div class="settings-group">
+                        <label class="settings-radio-option">
+                            <input type="checkbox" id="prefModuleAnimations" onchange="applyModuleAnimations(this.checked)">
+                            Enable drawer and interface animations
+                        </label>
+                    </div>
+                </div>
+                {% endif %}
+
                 {% block extra_settings_sections %}{% endblock %}
 
             </div><!-- /settings-content -->

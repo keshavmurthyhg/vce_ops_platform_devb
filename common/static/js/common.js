@@ -92,6 +92,19 @@ document.addEventListener('keydown', (e) => {
 let _activePanelId = null;
 let _activeRailBtn = null;
 
+/* Rail buttons previously displayed both the browser's native title bubble
+   and our styled CSS tooltip. Move the label to one dedicated attribute and
+   retain it as the accessible name, so every module gets one tooltip only. */
+function _normalizeRailTooltips(root = document) {
+    root.querySelectorAll('.rail-btn[title]').forEach(btn => {
+        const label = btn.getAttribute('title');
+        if (!label) return;
+        btn.dataset.railTooltip = label;
+        if (!btn.hasAttribute('aria-label')) btn.setAttribute('aria-label', label);
+        btn.removeAttribute('title');
+    });
+}
+
 /**
  * openFlyPanel(sectionId, btnEl, title)
  * Called by each rail-btn click.
@@ -738,6 +751,32 @@ function savePref(key, value) {
     localStorage.setItem(_PREFS_KEY, JSON.stringify(p));
 }
 
+/* Common module-level preferences. These deliberately use body classes so
+   every module receives the same behaviour without module-specific wiring. */
+function applyModuleDensity(value, save = true) {
+    const density = value === 'compact' ? 'compact' : 'comfortable';
+    if (save) savePref('moduleDensity', density);
+    document.body.classList.toggle('module-density-compact', density === 'compact');
+    const select = document.getElementById('prefModuleDensity');
+    if (select) select.value = density;
+}
+
+function applyModulePanelWidth(value, save = true) {
+    const width = value === 'wide' ? 'wide' : 'standard';
+    if (save) savePref('modulePanelWidth', width);
+    document.body.classList.toggle('module-panel-wide', width === 'wide');
+    const select = document.getElementById('prefModulePanelWidth');
+    if (select) select.value = width;
+}
+
+function applyModuleAnimations(enabled, save = true) {
+    const on = enabled !== false;
+    if (save) savePref('moduleAnimations', on);
+    document.body.classList.toggle('module-animations-off', !on);
+    const checkbox = document.getElementById('prefModuleAnimations');
+    if (checkbox) checkbox.checked = on;
+}
+
 /* ── Theme ── */
 function applyTheme(theme, save = true) {
     if (save) savePref('theme', theme);
@@ -1102,6 +1141,10 @@ function toggleCustomNaming(show) {
 function _populateSettingsUI() {
     const p = _getPrefs();
 
+    applyModuleDensity(p.moduleDensity || 'comfortable', false);
+    applyModulePanelWidth(p.modulePanelWidth || 'standard', false);
+    applyModuleAnimations(p.moduleAnimations !== false, false);
+
     /* Theme */
     const themeRadio = document.querySelector(
         `input[name="prefTheme"][value="${p.theme || 'light'}"]`);
@@ -1283,6 +1326,9 @@ function resetPreferences() {
     applyFontSize('medium', false);
     applyFontFamily('default', false);
     applyFontColor('', false);
+    applyModuleDensity('comfortable', false);
+    applyModulePanelWidth('standard', false);
+    applyModuleAnimations(true, false);
     _populateSettingsUI();
 }
 
@@ -1294,6 +1340,9 @@ function _loadPreferences() {
     if (p.accentColor) applyAccentColor(p.accentColor, false);
     if (p.fontFamily)  applyFontFamily(p.fontFamily, false);
     if (p.fontColor)   applyFontColor(p.fontColor, false);
+    applyModuleDensity(p.moduleDensity || 'comfortable', false);
+    applyModulePanelWidth(p.modulePanelWidth || 'standard', false);
+    applyModuleAnimations(p.moduleAnimations !== false, false);
 
     /* Watch system colour-scheme changes when theme = 'system' */
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
@@ -1426,6 +1475,7 @@ function downloadModulePackage() {
 
 /* ── Wire everything on DOM ready ────────────────────── */
 document.addEventListener('DOMContentLoaded', () => {
+    _normalizeRailTooltips();
     _loadPreferences();
     _observeDarkContent(); /* watch for dynamically loaded module content */
     _initFlyPanelResize();

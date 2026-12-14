@@ -101,16 +101,16 @@
 [data-theme="snow"] .icon-rail .rail-btn:nth-of-type(4n+2) { color: #74c0fc; }
 [data-theme="snow"] .icon-rail .rail-btn:nth-of-type(4n+3) { color: #b197fc; }
 [data-theme="snow"] .icon-rail .rail-btn:nth-of-type(4n)   { color: #63e6be; }
+[data-theme="snow"] .icon-rail .rail-btn-bottom { color: rgba(255,255,255,0.72); }
 [data-theme="snow"] .rail-btn:hover { background: rgba(255,255,255,0.12); color: #ffffff; }
-[data-theme="snow"] .icon-rail .rail-btn-clear { color: #ff8787; }
-[data-theme="snow"] .icon-rail .rail-btn-clear:hover { background: rgba(255,107,107,0.18); color: #ffc9c9; }
+[data-theme="snow"] .icon-rail .rail-btn-bottom:hover { background: rgba(255,255,255,0.12); color: #ffffff; }
 /* Not !important — if the user has picked a custom Accent Color,
    applyAccentColor()'s injected <style> (common.js) uses !important on
    this same selector and should win over Snow's default tint. */
 [data-theme="snow"] .rail-btn.rail-active { background: rgba(91,141,255,0.22); color: #ffffff; }
 [data-theme="snow"] .rail-btn.rail-active::before { background: #5b8dff; }
 [data-theme="snow"] .rail-sep { background: rgba(255,255,255,0.14); }
-[data-theme="snow"] .rail-btn[title]:hover::after { background: #0f1f38; }
+[data-theme="snow"] .rail-btn[data-rail-tooltip]:hover::after { background: #0f1f38; }
 
 /* ══════════════════════════════════════════════════════════════════════
    FLY PANEL — shell chrome

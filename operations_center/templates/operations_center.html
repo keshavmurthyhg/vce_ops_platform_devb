@@ -41,9 +41,7 @@
 </button>
 <button class="rail-btn" id="railFilter" title="Filters"
         onclick="openFlyPanel('panel-filter', this, 'Filters')">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
-        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
-    </svg>
+    {{ common_icon('filter', '', 18) }}
 </button>
 {% endblock %}
 
@@ -318,7 +316,7 @@
                 {% for row in incident_dashboard %}
                 <div class="ops-notif-item ops-notif-snow">
                     <div class="ops-notif-top">
-                        <span class="ops-notif-id"><a href="{{ row.number_url or '#' }}" target="_blank" class="notif-link ops-notif-num">{{ row.Number }}</a>{% if row.archive_url %}<a href="{{ row.archive_url }}" target="_blank" rel="noopener noreferrer" class="snow-archive-retry" title="Active record not found? Try archived incident" aria-label="Try archived incident">&#8635;</a>{% endif %}</span>
+                        <span class="ops-notif-id"><a href="{{ row.number_url or '#' }}" target="_blank" class="notif-link ops-notif-num">{{ row.Number }}</a>{% if row.archive_url %}<a href="{{ row.archive_url }}" target="_blank" rel="noopener noreferrer" class="snow-archive-retry" title="Active record not found? Try archived incident" aria-label="Try archived incident"><span class="common-archive-icon" aria-hidden="true"></span></a>{% endif %}</span>
                         {% if row.get('Assigned To') %}<span class="notif-person" title="{{ row['Assigned To'] }}">{{ row['Assigned To'] }}</span>{% endif %}
                         <span class="ops-status-pill ops-status-{{ (row.Status or '')|lower|replace(' ','-') }}" title="{{ row.Status }}">{{ ops_status_abbrev.get(row.Status, row.Status) }}</span>
                     </div>

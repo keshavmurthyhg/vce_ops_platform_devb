@@ -1167,6 +1167,38 @@ def _run_requirements_install(source_root, target_root, steps):
         steps.append("Requirements installed.")
 
 
+_DEVA_V2_SENTINELS = (
+    "v2/app.py",
+    "v2/command_center/routes.py",
+    "v2/investigation_center/investigation_center_routes.py",
+    "v2/windchill_automation/windchill_automation_routes.py",
+    "v2/operations_workspace/workspace_routes.py",
+)
+_DEVA_V2_SHARED_HOOKS = {
+    "app.py",
+    "common/access_control.py",
+    "common/home_tiles.py",
+    "common/logger.py",
+    "common/module_capabilities.py",
+    "common/utils/dependency_analyzer.py",
+    "command_center/command_center_routes.py",
+    "command_center/templates/command_center.html",
+    "command_center/statics/command_center_experience_switch.css",
+    "command_center/statics/command_center_experience_switch.js",
+}
+
+
+def _deva_v2_overlay_conflicts(source_env, target_env, source_root, target_root, selected):
+    """Protect DEVA's forward-only V2 integration during a DEVB overlay."""
+    if source_env.upper() != "DEVB" or target_env.upper() != "DEVA":
+        return []
+    target_has_v2 = all((Path(target_root) / path).is_file() for path in _DEVA_V2_SENTINELS)
+    source_has_v2 = all((Path(source_root) / path).is_file() for path in _DEVA_V2_SENTINELS)
+    if not target_has_v2 or source_has_v2:
+        return []
+    return sorted(path for path in selected if path in _DEVA_V2_SHARED_HOOKS)
+
+
 def deploy(source_env, target_env, selected_paths, actor, steps=None, excluded_paths=None,
            release_version=None):
     """Backs up the target's current copies of the selected files (staging,
@@ -1204,6 +1236,16 @@ def deploy(source_env, target_env, selected_paths, actor, steps=None, excluded_p
     if unaccounted:
         raise ValueError("Every detected change must be selected or explicitly excluded. "
                          f"Unaccounted paths: {', '.join(unaccounted)}")
+    protected_conflicts = _deva_v2_overlay_conflicts(
+        source_env, target_env, source_root, target_root, selected
+    )
+    if protected_conflicts:
+        raise ValueError(
+            "DEVB is the PROD maintenance replica and does not contain DEVA's complete "
+            "Ops Platform V2 boundary. Exclude these shared V2 integration hooks, then "
+            "manually port any applicable maintenance change into their DEVA versions: "
+            + ", ".join(protected_conflicts)
+        )
     to_copy = sorted(p for p in selected if current_by_path[p]["status"] in ("added", "modified"))
     to_remove = sorted(p for p in selected if current_by_path[p]["status"] == "removed")
 

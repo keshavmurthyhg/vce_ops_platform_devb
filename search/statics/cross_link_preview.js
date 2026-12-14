@@ -10,7 +10,7 @@
 
     function archiveLink(number, url) {
         const href = url || archiveUrl(number);
-        return href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" class="snow-archive-retry cc-preview-archive-retry" title="Active record not found? Try archived incident" aria-label="Try archived incident">&#8635;</a>` : "";
+        return href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" class="snow-archive-retry cc-preview-archive-retry" title="Active record not found? Try archived incident" aria-label="Try archived incident"><span class="common-archive-icon" aria-hidden="true"></span></a>` : "";
     }
 
     function ticketCell(source, number, url, archive) {

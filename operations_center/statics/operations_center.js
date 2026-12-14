@@ -402,7 +402,7 @@ function _opsRenderTable(section, data) {
     const esc = s => (s || "").toString().replace(/"/g, "&quot;");
     const pill = s => `<span class="ops-status-pill ops-status-${(s||"").toLowerCase().replace(/ /g,"-")}">${s||""}</span>`;
     const link = (url, txt) => url ? `<a href="${url}" target="_blank" class="number-link">${txt||""}</a>` : (txt||"");
-    const archiveRetry = url => url ? `<a href="${url}" target="_blank" rel="noopener noreferrer" class="snow-archive-retry" title="Active record not found? Try archived incident" aria-label="Try archived incident">&#8635;</a>` : "";
+    const archiveRetry = url => url ? `<a href="${url}" target="_blank" rel="noopener noreferrer" class="snow-archive-retry" title="Active record not found? Try archived incident" aria-label="Try archived incident"><span class="common-archive-icon" aria-hidden="true"></span></a>` : "";
     const desc = s => `<div class="desc-cell" title="${esc(s)}">${s||""}</div>`;
     // mailto: composes a NEW email to the sender rather than reopening the
     // actual received item — a real but accepted limitation for admin (see

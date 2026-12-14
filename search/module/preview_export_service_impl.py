@@ -253,6 +253,22 @@ def _incident_closed(payload):
     return "resolved" in status or "closed" in status
 
 
+def _resolved_date(payload, primary_incident=None):
+    """Hide a stale resolution date while the primary incident is still active."""
+    report = payload.get("incident_report") or {}
+    status = _safe((primary_incident or {}).get("status"), report.get("status") or _field(payload, "Status")).casefold()
+    if status in {"on hold", "onhold", "new", "in progress", "in-progress"}:
+        return ""
+    return _ops_date(_report_value(payload, "resolved_date", "Resolved Date"))
+
+
+def _rca_heading(report):
+    number = _safe(report.get("number"), "INCIDENT")
+    created = _ops_date(report.get("created_date"))
+    resolved = _ops_date(report.get("resolved_date"))
+    return f"RCA — {number} — Created Date: {created} — Resolved Date: {resolved}"
+
+
 def _incident_reports(payload):
     reports = payload.get("incident_reports") or []
     if not reports and payload.get("incident_report"):
@@ -327,13 +343,16 @@ def build_preview_docx(payload):
         ("INCIDENT", incident, "CREATED BY", _report_value(payload, "created_by", "Created By")),
         ("AZURE BUG", azure, "CREATED DATE", _report_value(payload, "created_date", "Created Date")),
         ("PTC CASE", ptc, "ASSIGNED TO", _report_value(payload, "assigned_to", "Assigned To")),
-        ("PRIORITY", {"number": _report_value(payload, "priority", "Priority")}, "RESOLVED DATE", _report_value(payload, "resolved_date", "Resolved Date")),
+        ("PRIORITY", {"number": _report_value(payload, "priority", "Priority")}, "RESOLVED DATE", _resolved_date(payload, incident)),
     ]
     for index, (label, record, right_label, right_value) in enumerate(rows):
         for cell_index, heading in ((0, label), (2, right_label)):
             _shade(header.rows[index].cells[cell_index], "D9D9D9"); _word_value(header.rows[index].cells[cell_index], heading, bold=True)
         _word_record_value(header.rows[index].cells[1], record, include_status=label in {"INCIDENT", "AZURE BUG", "PTC CASE"})
-        _word_value(header.rows[index].cells[3], _ops_date(right_value) if right_label in {"CREATED DATE", "RESOLVED DATE"} else right_value)
+        if right_label == "RESOLVED DATE" and not right_value:
+            header.rows[index].cells[3].paragraphs[0].clear()
+        else:
+            _word_value(header.rows[index].cells[3], _ops_date(right_value) if right_label in {"CREATED DATE", "RESOLVED DATE"} else right_value)
     document.add_paragraph("")
     description = document.add_table(rows=2, cols=2); description.style = "Table Grid"
     for index, label in enumerate(("SHORT DESCRIPTION", "DESCRIPTION")):
@@ -341,7 +360,7 @@ def build_preview_docx(payload):
     _word_value(description.rows[1].cells[0], _report_value(payload, "short_description") or payload.get("title")); _word_value(description.rows[1].cells[1], _description(payload))
     for report in _closed_rca_reports(payload):
         document.add_paragraph("")
-        document.add_heading(f"RCA — {_safe(report.get('number'), 'INCIDENT')}", level=2)
+        document.add_heading(_rca_heading(report), level=2)
         rca = document.add_table(rows=0, cols=2); rca.style = "Table Grid"
         for label, value in (("PROBLEM STATEMENT", report.get("problem")), ("ROOT CAUSE", report.get("analysis")), ("RESOLUTION", report.get("resolution"))):
             cells = rca.add_row().cells; _shade(cells[0], "F1F5F9")
@@ -395,9 +414,9 @@ def build_preview_xlsx(payload):
             cell.alignment = alignment or left
 
     def add_section_title(row, title):
-        sheet.merge_cells(start_row=row, start_column=1, end_row=row, end_column=5)
+        sheet.merge_cells(start_row=row, start_column=1, end_row=row, end_column=6)
         cell = sheet.cell(row=row, column=1, value=title)
-        style_range(row, 1, 5, fill=header_fill, font=white_font, alignment=left)
+        style_range(row, 1, 6, fill=header_fill, font=white_font, alignment=left)
         sheet.row_dimensions[row].height = 22
         return row + 1
 
@@ -414,17 +433,17 @@ def build_preview_xlsx(payload):
     secondary = _secondary_records(records, (incident, azure, ptc))
     report = payload.get("incident_report") or {}
 
-    sheet.merge_cells("A1:E1")
+    sheet.merge_cells("A1:F1")
     title = sheet["A1"]
     title.value = f"Command Center — Incident Report — {_safe(payload.get('number') or payload.get('title'), 'Preview')}"
-    style_range(1, 1, 5, fill=dark_fill, font=Font(name="Segoe UI", size=13, bold=True, color="FFFFFF"), alignment=left)
+    style_range(1, 1, 6, fill=dark_fill, font=Font(name="Segoe UI", size=13, bold=True, color="FFFFFF"), alignment=left)
     sheet.row_dimensions[1].height = 28
 
     summary = [
         ("Incident", incident, "Created By", _report_value(payload, "created_by", "Created By")),
         ("Azure Bug", azure, "Created Date", _ops_date(_report_value(payload, "created_date", "Created Date"))),
         ("PTC Case", ptc, "Assigned To", _report_value(payload, "assigned_to", "Assigned To")),
-        ("Priority", {"number": _report_value(payload, "priority", "Priority")}, "Resolved Date", _ops_date(_report_value(payload, "resolved_date", "Resolved Date"))),
+        ("Priority", {"number": _report_value(payload, "priority", "Priority")}, "Resolved Date", _resolved_date(payload, incident)),
     ]
     row = 3
     for left_label, record, right_label, right_value in summary:
@@ -433,12 +452,13 @@ def build_preview_xlsx(payload):
         set_link(left_value, (record or {}).get("number"), (record or {}).get("url"))
         status = _safe((record or {}).get("status")) if left_label in {"Incident", "Azure Bug", "PTC Case"} else ""
         if status:
-            left_value.value = f"{left_value.value} — {status}"
+            left_value.value = f"{left_value.value} — {status.upper()}"
         style_range(row, 2, 2, font=value_font, alignment=left)
         if (record or {}).get("url"):
             left_value.font = link_font
         sheet.cell(row, 3, right_label); style_range(row, 3, 3, fill=label_fill, font=label_font, alignment=left)
-        sheet.cell(row, 4, _safe(right_value, "-")); style_range(row, 4, 5, font=value_font, alignment=left)
+        displayed_right_value = "" if right_label == "Resolved Date" and not right_value else _safe(right_value, "-")
+        sheet.cell(row, 4, displayed_right_value); style_range(row, 4, 5, font=value_font, alignment=left)
         if left_label == "Incident" and (record or {}).get("archive_url"):
             set_link(sheet.cell(row, 5), "[archive]", record.get("archive_url"))
         else:
@@ -462,7 +482,7 @@ def build_preview_xlsx(payload):
     row += 2
 
     for rca_report in _closed_rca_reports(payload):
-        row = add_section_title(row, f"RCA — {_safe(rca_report.get('number'), 'INCIDENT')}")
+        row = add_section_title(row, _rca_heading(rca_report))
         for label, value in (("Problem Statement", rca_report.get("problem")), ("Root Cause", rca_report.get("analysis")), ("Resolution", rca_report.get("resolution"))):
             sheet.cell(row, 1, label); sheet.merge_cells(start_row=row, start_column=1, end_row=row, end_column=2)
             sheet.cell(row, 3, _safe(value, "-")); sheet.merge_cells(start_row=row, start_column=3, end_row=row, end_column=6)
@@ -523,7 +543,7 @@ def build_preview_html(payload):
         primary = f'<a href="{h(url)}" target="_blank" rel="noopener noreferrer">{label}</a>' if url else label
         retry = (f' <a class="archive-retry" href="{h(archive_url)}" target="_blank" '
                  f'rel="noopener noreferrer" title="Active record not found? Try archived incident" '
-                 f'aria-label="Try archived incident">&#8635;</a>') if archive_url else ""
+                 f'aria-label="Try archived incident"><img src="/common/static/icons/archive.svg" width="14" height="14" alt=""></a>') if archive_url else ""
         return primary + retry
 
     def windchill_link(value, url):
@@ -547,12 +567,12 @@ def build_preview_html(payload):
         ("Incident", incident, "Created by", _report_value(payload, "created_by", "Created By")),
         ("Azure bug", azure, "Created date", _ops_date(_report_value(payload, "created_date", "Created Date"))),
         ("PTC case", ptc, "Assigned to", _report_value(payload, "assigned_to", "Assigned To")),
-        ("Priority", {"number": _report_value(payload, "priority", "Priority")}, "Resolved date", _ops_date(_report_value(payload, "resolved_date", "Resolved Date"))),
+        ("Priority", {"number": _report_value(payload, "priority", "Priority")}, "Resolved date", _resolved_date(payload, incident)),
     ]
     meta_html = "".join(
         f'<div class="label">{h(left_label)}</div><div>{link((left or {}).get("number"), (left or {}).get("url"), (left or {}).get("archive_url"))}'
-        f'{f" <span class=status>{h((left or {}).get(chr(115)+chr(116)+chr(97)+chr(116)+chr(117)+chr(115)))}</span>" if (left or {}).get("status") and left_label in {"Incident", "Azure bug", "PTC case"} else ""}</div>'
-        f'<div class="label">{h(right_label)}</div><div>{h(right_value, "-")}</div>'
+        f'{f" <span class=status>{h(_safe((left or {}).get(chr(115)+chr(116)+chr(97)+chr(116)+chr(117)+chr(115))).upper())}</span>" if (left or {}).get("status") and left_label in {"Incident", "Azure bug", "PTC case"} else ""}</div>'
+        f'<div class="label">{h(right_label)}</div><div>{"" if right_label == "Resolved date" and not right_value else h(right_value, "-")}</div>'
         for left_label, left, right_label, right_value in metadata
     )
     sections = []
@@ -562,7 +582,7 @@ def build_preview_html(payload):
 
     for rca_report in _closed_rca_reports(payload):
         rca = [("Problem statement", rca_report.get("problem")), ("Root cause", rca_report.get("analysis")), ("Resolution", rca_report.get("resolution"))]
-        sections.append(section(f"RCA — {_safe(rca_report.get('number'), 'Incident')}", "".join(
+        sections.append(section(_rca_heading(rca_report), "".join(
             f'<div class="analysis"><b>{h(label)}</b><p>{h(value, "-")}</p></div>' for label, value in rca
         ), " ".join(_safe(value) for _, value in rca)))
 
@@ -669,6 +689,10 @@ def _pdf_text(value):
     return escape(_safe(value, "-")).replace("\n", "<br/>")
 
 
+def _pdf_optional_text(value):
+    return escape(_safe(value)).replace("\n", "<br/>")
+
+
 def build_preview_pdf(payload):
     output = BytesIO(); regular, bold = _pdf_fonts()
     document = SimpleDocTemplate(output, pagesize=letter, leftMargin=40, rightMargin=40, topMargin=40, bottomMargin=45)
@@ -699,13 +723,13 @@ def build_preview_pdf(payload):
         [Paragraph("<b>INCIDENT</b>", body), link(incident, True), Paragraph("<b>CREATED BY</b>", body), Paragraph(_pdf_text(_report_value(payload,"created_by","Created By")), body)],
         [Paragraph("<b>AZURE BUG</b>", body), link(azure, True), Paragraph("<b>CREATED DATE</b>", body), Paragraph(_pdf_text(_ops_date(_report_value(payload,"created_date","Created Date"))), body)],
         [Paragraph("<b>PTC CASE</b>", body), link(ptc, True), Paragraph("<b>ASSIGNED TO</b>", body), Paragraph(_pdf_text(_report_value(payload,"assigned_to","Assigned To")), body)],
-        [Paragraph("<b>PRIORITY</b>", body), Paragraph(_pdf_text(_report_value(payload,"priority","Priority")), body), Paragraph("<b>RESOLVED DATE</b>", body), Paragraph(_pdf_text(_ops_date(_report_value(payload,"resolved_date","Resolved Date"))), body)],
+        [Paragraph("<b>PRIORITY</b>", body), Paragraph(_pdf_text(_report_value(payload,"priority","Priority")), body), Paragraph("<b>RESOLVED DATE</b>", body), Paragraph(_pdf_optional_text(_resolved_date(payload, incident)), body)],
     ]
     table = Table(metadata, colWidths=[82,145,100,145]); table.setStyle(TableStyle([("GRID",(0,0),(-1,-1),.6,colors.HexColor("#D9D9D9")),("BACKGROUND",(0,0),(0,-1),colors.HexColor("#D9D9D9")),("BACKGROUND",(2,0),(2,-1),colors.HexColor("#D9D9D9")),("VALIGN",(0,0),(-1,-1),"MIDDLE"),("PADDING",(0,0),(-1,-1),6)])); story += [table, Spacer(1,12)]
     description = Table([[Paragraph("<b>SHORT DESCRIPTION</b>",center),Paragraph("<b>DESCRIPTION</b>",center)],[Paragraph(_pdf_text(_report_value(payload,"short_description") or payload.get("title")),body),Paragraph(_pdf_text(_description(payload)),body)]], colWidths=[236,236])
     description.setStyle(TableStyle([("GRID",(0,0),(-1,-1),.6,colors.HexColor("#D9D9D9")),("BACKGROUND",(0,0),(-1,0),colors.HexColor("#D9D9D9")),("VALIGN",(0,0),(-1,-1),"TOP"),("PADDING",(0,0),(-1,-1),6)])); story.append(description)
     for rca_report in _closed_rca_reports(payload):
-        story += [Spacer(1,12), Paragraph(f"RCA — {_pdf_text(rca_report.get('number') or 'INCIDENT')}", heading)]
+        story += [Spacer(1,12), Paragraph(_pdf_text(_rca_heading(rca_report)), heading)]
         rca_rows = [("PROBLEM STATEMENT", rca_report.get("problem")), ("ROOT CAUSE", rca_report.get("analysis")), ("RESOLUTION", rca_report.get("resolution"))]
         rca = Table([[Paragraph(f"<b>{label}</b>", center), Paragraph(_pdf_text(value), body)] for label, value in rca_rows], colWidths=[118,354])
         rca.setStyle(TableStyle([("GRID",(0,0),(-1,-1),.5,colors.HexColor("#D9D9D9")),("BACKGROUND",(0,0),(0,-1),colors.HexColor("#F1F5F9")),("ALIGN",(0,0),(0,-1),"CENTER"),("VALIGN",(0,0),(0,-1),"MIDDLE"),("VALIGN",(1,0),(1,-1),"TOP"),("PADDING",(0,0),(-1,-1),6)]))
