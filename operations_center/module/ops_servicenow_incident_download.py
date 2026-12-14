@@ -16,6 +16,7 @@ from windchill_monitoring.module.edge_manager import (
     DEBUG_PORT,
     ensure_edge_debug_ready,
     fresh_edge_for_tracker,
+    prepare_tracker_driver,
 )
 
 SERVICENOW_HOME = SNOW_AUTOMATION_URL
@@ -356,6 +357,7 @@ def download_incident_report(downloads_dir: Path | None = None) -> dict:
         driver = webdriver.Edge(
             service=Service(popen_kw={"close_fds": True}), options=options
         )
+        prepare_tracker_driver(driver)
         from common.utils.browser_downloads import configure_download_directory
         downloads = configure_download_directory(driver, downloads)
         active_handle = _activate_live_window(driver)

@@ -3,6 +3,7 @@ const RM = (() => {
     const selfEnvironment = (window.RELEASE_MANAGER_CURRENT_ENV || 'DEVA').toUpperCase();
     let currentRows = [];
     let selection = new Set();
+    let deployInProgress = false;
     let filter = 'all';
     let lastDiff = null;
     let lastDeploy = null;      // {target, copied, module_ids_touched, validation}
@@ -133,6 +134,12 @@ const RM = (() => {
         const el = document.getElementById('rmMessage');
         if (el) el.classList.add('hidden');
     }
+    function setButtonBusy(id, busy, workingText, idleText) {
+        const button = document.getElementById(id);
+        if (!button) return;
+        button.disabled = busy;
+        button.textContent = busy ? workingText : idleText;
+    }
     function showWizardMessage(section, text, kind = 'error') {
         const id = section === 'signoff' ? 'rmSignoffMessage' : 'rmFinalizeMessage';
         const el = document.getElementById(id);
@@ -215,11 +222,14 @@ const RM = (() => {
 
     // ── Promote / Diff ────────────────────────────────────
     async function loadDiff() {
+        if (deployInProgress) return;
         const source = document.getElementById('rmSource').value;
         const target = document.getElementById('rmTarget').value;
         const releaseVersion = document.getElementById('rmSourceRelease').value;
         if (!releaseVersion) { showMessage('Select a finalized source release.', 'error'); return; }
+        setButtonBusy('rmCompareBtn', true, 'Comparing...', 'Compare');
         hideMessage();
+        deployInProgress = false;
         selection = new Set();
         excludedArtifacts = new Set();
         lastRangePath = null;
@@ -254,6 +264,8 @@ const RM = (() => {
             render();
         } catch (e) {
             showMessage('Comparison failed — see console.', 'error');
+        } finally {
+            setButtonBusy('rmCompareBtn', false, 'Comparing...', 'Compare');
         }
     }
 
@@ -353,6 +365,7 @@ const RM = (() => {
     }
 
     async function loadSelfDiff() {
+        setButtonBusy('rmLoadSelfDiffBtn', true, `Loading ${selfEnvironment} changes...`, `Load ${selfEnvironment} changes`);
         hideMessage();
         const baseline = document.getElementById('rmSelfSourceRelease')?.value || '__full__';
         const savedSelection = readSavedSelfSelection();
@@ -400,6 +413,9 @@ const RM = (() => {
                 setSelfStatus('rmSelfReviewStatus', `Loaded ${d.rows.length} change(s) for review.${restored}`, 'success');
             }
         } catch (e) { setSelfStatus('rmSelfReviewStatus', 'Self-promotion comparison failed - see console.', 'error'); }
+        finally {
+            setButtonBusy('rmLoadSelfDiffBtn', false, `Loading ${selfEnvironment} changes...`, `Load ${selfEnvironment} changes`);
+        }
     }
 
     function renderSelfRows() {
@@ -660,6 +676,7 @@ const RM = (() => {
     }
 
     async function loadGitStatus() {
+        setButtonBusy('rmGitRefreshBtn', true, 'Refreshing...', 'Refresh Git status');
         try {
             const r = await fetch('/api/release-manager/git/status');
             const d = await r.json();
@@ -671,6 +688,7 @@ const RM = (() => {
             document.getElementById('rmGitPushBtn').disabled = !d.remote;
             updateGitBranchPreview();
         } catch (e) { setSelfStatus('rmGitStatus', 'Git status failed - see console.', 'error'); }
+        finally { setButtonBusy('rmGitRefreshBtn', false, 'Refreshing...', 'Refresh Git status'); }
     }
 
     function releaseBranchName(prefix, version) {
@@ -723,7 +741,7 @@ const RM = (() => {
         const el = document.getElementById('rmSelectedCount');
         if (el) el.textContent = `${selection.size} selected`;
         const btn = document.getElementById('rmDeployBtn');
-        if (btn) btn.disabled = selection.size === 0;
+        if (btn) btn.disabled = deployInProgress || selection.size === 0;
     }
 
     // Rows eligible to be marked "ignore" are the ones actually flagged as a
@@ -853,6 +871,7 @@ const RM = (() => {
 
     async function ignoreSelectedLines() {
         if (!ignoreSelection.size || !currentDiffPath) return;
+        setButtonBusy('rmIgnoreSelectedBtn', true, 'Saving...', 'Mark selected lines as environment-specific');
         const lines = Array.from(ignoreSelection).map(i => ignoreCandidates[i].text).filter(t => t);
         try {
             for (const line_text of lines) {
@@ -866,6 +885,9 @@ const RM = (() => {
             viewFileDiff(currentDiffPath);
         } catch (e) {
             showMessage('Failed to save ignore rule(s) — see console.', 'error');
+        } finally {
+            setButtonBusy('rmIgnoreSelectedBtn', false, 'Saving...', 'Mark selected lines as environment-specific');
+            updateIgnoreSelectedUi();
         }
     }
 
@@ -903,6 +925,8 @@ const RM = (() => {
                 if (job.status === 'done' || job.status === 'error') {
                     clearInterval(timer);
                     if (job.status === 'error') {
+                        deployInProgress = false;
+                        updateSelectedCount();
                         showMessage(job.error || 'Deploy failed.', 'error');
                     } else {
                         _onDeployResult(job.result);
@@ -923,6 +947,8 @@ const RM = (() => {
             lastDiff.target_env,
             async () => {
                 closeConfirm();
+                deployInProgress = true;
+                updateSelectedCount();
                 showMessage('Deploying…', 'info');
                 try {
                     const r = await fetch('/api/release-manager/deploy', {
@@ -939,10 +965,17 @@ const RM = (() => {
                         }),
                     });
                     const d = await r.json();
-                    if (!r.ok) { showMessage(d.error || 'Deploy failed.', 'error'); return; }
+                    if (!r.ok) {
+                        deployInProgress = false;
+                        updateSelectedCount();
+                        showMessage(d.error || 'Deploy failed.', 'error');
+                        return;
+                    }
                     if (d.job_id) { await pollDeployJob(d.job_id); return; }
                     _onDeployResult(d);
                 } catch (e) {
+                    deployInProgress = false;
+                    updateSelectedCount();
                     showMessage('Deploy failed — see console.', 'error');
                 }
             }
@@ -1122,6 +1155,9 @@ const RM = (() => {
         openConfirm(title, prompt,
             lastDeploy.target, async () => {
                 closeConfirm();
+                const cancelBtn = document.getElementById('rmCancelDeployBtn');
+                cancelBtn.disabled = true;
+                cancelBtn.textContent = stale ? 'Discarding...' : 'Cancelling...';
                 try {
                     const endpoint = stale
                         ? '/api/release-manager/lock/discard-stale'
@@ -1132,12 +1168,19 @@ const RM = (() => {
                     });
                     const d = await r.json();
                     if (!r.ok) { showWizardMessage('finalize', d.error || `${title} failed.`); return; }
+                    deployInProgress = false;
                     lastDeploy = null;
                     showMessage(stale
                         ? 'Stale deployment lock discarded; target files were not changed.'
                         : 'Deploy cancelled — target restored.', 'success');
                     refreshWizard();
                 } catch (e) { showWizardMessage('finalize', `${title} failed — see console.`); }
+                finally {
+                    if (lastDeploy) {
+                        cancelBtn.disabled = false;
+                        cancelBtn.textContent = title;
+                    }
+                }
             });
     }
 
@@ -1222,6 +1265,7 @@ const RM = (() => {
                     updatePromotedGitStatus();
                     showMessage(`Released v${d.release.version} on ${finalizedTarget}. Continue to Push.`, 'success');
                     showRestartPrompt(finalizedTarget);
+                    deployInProgress = false;
                     lastDeploy = null;
                     document.getElementById('rmReleaseNotes').value = '';
                     document.getElementById('rmManualSignoff').checked = false;
@@ -1582,6 +1626,7 @@ const RM = (() => {
     }
 
     async function saveEnvPaths() {
+        setButtonBusy('rmSaveEnvPathsBtn', true, 'Saving...', 'Save Environment Paths');
         const inputs = document.querySelectorAll('#rmEnvPathsForm input:not([disabled])');
         const updates = {};
         inputs.forEach(i => { updates[i.id.replace('rmEnvPath_', '')] = i.value.trim(); });
@@ -1593,6 +1638,7 @@ const RM = (() => {
             showMessage('Environment paths saved.', 'success');
             loadEnvironments();
         } catch (e) { showMessage('Failed to save environment paths.', 'error'); }
+        finally { setButtonBusy('rmSaveEnvPathsBtn', false, 'Saving...', 'Save Environment Paths'); }
     }
 
     // ── Settings: Ignore Patterns ──────────────────────────
@@ -1622,7 +1668,7 @@ const RM = (() => {
                 <td>${escapeHtml(rule.label)}</td>
                 <td>${escapeHtml(rule.created_by || '')}</td>
                 <td style="font-size:11px;color:var(--ds-text-muted);">${escapeHtml(rule.created_at || '')}</td>
-                <td><button class="rm-link-btn" onclick="RM.deleteIgnorePattern('${escapeJs(rule.id)}')">Delete</button></td>
+                <td><button class="rm-link-btn" onclick="RM.deleteIgnorePattern('${escapeJs(rule.id)}', this)">Delete</button></td>
             </tr>
         `).join('');
     }
@@ -1631,6 +1677,7 @@ const RM = (() => {
         const path = document.getElementById('rmIgnorePatternPath').value.trim();
         const lineText = document.getElementById('rmIgnorePatternLine').value;
         if (!path || !lineText.trim()) { showMessage('Path and line text are both required.', 'error'); return; }
+        setButtonBusy('rmAddIgnoreRuleBtn', true, 'Adding...', 'Add Ignore Rule');
         try {
             const r = await fetch('/api/release-manager/settings/ignore-patterns', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -1644,9 +1691,11 @@ const RM = (() => {
             document.getElementById('rmIgnorePatternLine').value = '';
             showMessage('Ignore rule added.', 'success');
         } catch (e) { showMessage('Failed to add rule — see console.', 'error'); }
+        finally { setButtonBusy('rmAddIgnoreRuleBtn', false, 'Adding...', 'Add Ignore Rule'); }
     }
 
-    async function deleteIgnorePattern(ruleId) {
+    async function deleteIgnorePattern(ruleId, button) {
+        if (button) button.disabled = true;
         try {
             const r = await fetch(`/api/release-manager/settings/ignore-patterns/${encodeURIComponent(ruleId)}`, { method: 'DELETE' });
             const d = await r.json();
@@ -1654,6 +1703,7 @@ const RM = (() => {
             ignorePatterns = d.rules;
             renderIgnorePatterns();
         } catch (e) { showMessage('Failed to delete rule — see console.', 'error'); }
+        finally { if (button?.isConnected) button.disabled = false; }
     }
 
     // ── Confirm modal (generic) ────────────────────────────

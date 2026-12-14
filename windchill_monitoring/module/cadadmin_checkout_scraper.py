@@ -90,8 +90,14 @@ _COL_MAP = {
 # ── Driver ─────────────────────────────────────────────────────────────────────
 
 def _build_driver():
-    from windchill_monitoring.module.edge_manager import build_driver, ensure_edge_debug_ready
-    ensure_edge_debug_ready()
+    """Attach to the browser already started by ``fresh_edge_for_tracker``.
+
+    Calling ``ensure_edge_debug_ready()`` here re-runs Windchill's HTTP-auth
+    synchronization and navigates the same page again.  The public collector
+    is lifecycle-decorated, so readiness and authentication have already
+    completed before this helper runs.
+    """
+    from windchill_monitoring.module.edge_manager import build_driver
     return build_driver()
 
 
@@ -112,23 +118,58 @@ def _ensure_valid_window(driver):
 
 
 def _open_fresh_automation_tab(driver):
-    """Create and select the clean tab that this scrape requires.
+    """Retain one authenticated tab and remove duplicate launch targets.
 
-    Attaching to an existing debug browser does not guarantee which existing
-    tab Selenium controls.  More importantly, Chromium can keep that attached
-    target backgrounded even after ``switch_to.window``/``Page.bringToFront``.
-    Opening a tab through WebDriver makes it the active browser target, which
-    is the programmatic equivalent of the manual Edge ``+`` workaround.
+    Windchill authentication can hand navigation from the initial CDP target
+    to a second target.  Both targets may become non-blank Windchill pages, so
+    the shared blank-tab cleanup cannot identify either one as disposable.
+    This tracker owns a freshly launched, dedicated Edge instance; retain the
+    target Selenium is currently attached to and close every sibling before
+    navigating.  That prevents one stale page from showing the old docked
+    Navigator while the controlled page shows the correct rail layout.
 
-    Return False only when Edge has no usable window at all.  Older driver
-    builds occasionally reject the native new-window command, so retain the
-    current valid tab as a compatibility fallback.
+    Return False only when Edge has no usable window at all.
     """
     if not _ensure_valid_window(driver):
         return False
-    driver.switch_to.window(driver.window_handles[0])
-    print("[CadadminCheckout] Reusing the single Windchill automation tab.")
+
+    handles = list(driver.window_handles)
+    try:
+        retained_handle = driver.current_window_handle
+    except Exception:
+        retained_handle = handles[-1]
+    if retained_handle not in handles:
+        retained_handle = handles[-1]
+
+    closed = 0
+    for handle in handles:
+        if handle == retained_handle:
+            continue
+        try:
+            driver.switch_to.window(handle)
+            driver.close()
+            closed += 1
+        except Exception as exc:
+            print(f"[CadadminCheckout] Could not close duplicate launch tab {handle}: {exc}")
+
+    driver.switch_to.window(retained_handle)
+    print(
+        "[CadadminCheckout] Reusing the authenticated Windchill automation tab"
+        f"; closed {closed} duplicate launch tab(s)."
+    )
     return _ensure_valid_window(driver)
+
+
+def _navigate_to_windchill_home_if_needed(driver):
+    """Avoid reloading the home URL established by tracker authentication."""
+    current = (driver.current_url or "").rstrip("/")
+    expected = WINDCHILL_HOME_URL.rstrip("/")
+    if current == expected:
+        print("[CadadminCheckout] Authenticated Windchill home is already loaded.")
+        return False
+    print(f"[CadadminCheckout] Navigating to Windchill homepage from {current[:100]}…")
+    driver.get(WINDCHILL_HOME_URL)
+    return True
 
 
 def _bring_to_front(driver):
@@ -402,7 +443,14 @@ def _open_saved_search_navigator(driver):
                 ? Ext.getCmp('historySavedNavigation') : null;
             if (navigatorPanel && navigatorTabs && searchTab && savedTab &&
                     searchPanel && savedPanel) {
-                if (navigatorPanel.collapsed) navigatorPanel.expand(false);
+                // A normal Search-rail click opens Navigator as a fly-out and
+                // leaves its vertical rail in the page layout.  expand(false)
+                // docks the full panel instead, which removes that rail and
+                // makes the automation window look different from normal
+                // Edge.  Undo a stale docked state, then use the canonical
+                // rail control to reproduce the user's interaction.
+                if (!navigatorPanel.collapsed) navigatorPanel.collapse(false);
+                searchTab.click();
                 navigatorTabs.setActiveTab(searchPanel);
                 // Search has separate History/Saved and Advanced (keyword)
                 // sub-tabs. Always select the former explicitly; merely
@@ -418,8 +466,8 @@ def _open_saved_search_navigator(driver):
             // ExtJS panel components are not registered. Activating the two
             // canonical links loads Saved Searches without risking a broad
             // match against the unrelated global/advanced Search controls.
-            if (navigatorPanel && navigatorPanel.collapsed) {
-                navigatorPanel.expand(false);
+            if (navigatorPanel && !navigatorPanel.collapsed) {
+                navigatorPanel.collapse(false);
             }
             if (searchTab) {
                 searchTab.click();
@@ -464,11 +512,6 @@ def _expand_navigator_search(driver):
     Saved Searches tab activation above and never opens or uses keyword search.
     """
     return _open_saved_search_navigator(driver)
-
-
-def _apply_navigator_window_layout(driver):
-    """Size only the cadadmin browser to Windchill's Navigator tray layout."""
-    driver.set_window_size(1280, 720)
 
 
 def _wait_for_saved_search(driver, timeout=60):
@@ -952,14 +995,9 @@ def _scrape_cadadmin_checkouts_locked(save_history=True):
             return {"success": False, "checkouts": [], "count": 0,
                     "message": "No valid Edge window available."}
 
-        # Presentation only: at the maximized automation resolution Windchill
-        # switches to its wide object-details layout. This viewport preserves
-        # the Navigator tray appearance used by the normal desktop view.
-        _apply_navigator_window_layout(driver)
-
-        print("[CadadminCheckout] Navigating to Windchill homepage…")
-        driver.get(WINDCHILL_HOME_URL)
-        time.sleep(tracker_timing("cadadmin", "page_load_wait"))
+        navigated = _navigate_to_windchill_home_if_needed(driver)
+        if navigated:
+            time.sleep(tracker_timing("cadadmin", "page_load_wait"))
 
         # ── Step 2: Expand Navigator sidebar (Search | Browse panel) ─────────
         print("[CadadminCheckout] Expanding Navigator search panel…")

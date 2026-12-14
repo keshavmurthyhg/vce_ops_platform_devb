@@ -13,6 +13,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from common.config import ENV
+from common.utils.alert_subjects import format_alert_subject
+from common.utils.timezones import IST, WINDCHILL_TZ
 from common.utils.windchill_env import BUILTIN_ENVIRONMENTS
 from notification_controls.critical_alerts import (
     AlertEvent,
@@ -97,6 +99,47 @@ def _queue_snapshot(rows: list[dict], tracker: str = "command_center") -> dict:
     return {"cases": cases, "incidents": incidents}
 
 
+def _captured_at(value, naive_zone=IST) -> datetime | None:
+    """Parse a capture timestamp using its collector's documented timezone."""
+    if isinstance(value, datetime):
+        parsed = value
+    else:
+        text = str(value or "").strip().replace("Z", "+00:00")
+        if not text:
+            return None
+        try:
+            parsed = datetime.fromisoformat(text)
+        except ValueError:
+            return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=naive_zone)
+    return parsed.astimezone(timezone.utc)
+
+
+def _fresh_capture_rows(rows: list[dict], now: datetime | None = None,
+                        naive_zone=IST) -> list[dict]:
+    """Keep only rows from a recent capture; undated rows remain compatible."""
+    rows = list(rows or [])
+    timestamps = [
+        parsed for row in rows
+        if (parsed := _captured_at(
+            row.get("captured_at") or row.get("capture_timestamp"), naive_zone
+        ))
+    ]
+    if not timestamps:
+        return rows
+    newest = max(timestamps)
+    current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    if current - newest > timedelta(minutes=ALERT_FRESHNESS_MINUTES):
+        return []
+    return [
+        row for row in rows
+        if _captured_at(
+            row.get("captured_at") or row.get("capture_timestamp"), naive_zone
+        ) == newest
+    ]
+
+
 def _wm_snapshot(kpis: dict) -> dict:
     esi = []
     for row in (kpis.get("failed_esi_rows") or []) + (kpis.get("pending_esi_rows") or []):
@@ -109,8 +152,10 @@ def _wm_snapshot(kpis: dict) -> dict:
     onr_days = float(age[:-1]) if age.endswith("d") and age[:-1].replace(".", "", 1).isdigit() else 0
     snapshot = {
         "wvs_jobs": kpis.get("wvs_jobs") or kpis.get("wvs_queue") or [],
-        "workers": kpis.get("worker_stats") or [],
-        "authoring_apps": kpis.get("authoring_app_stats") or [],
+        "workers": _fresh_capture_rows(kpis.get("worker_stats") or [], naive_zone=IST),
+        "authoring_apps": _fresh_capture_rows(
+            kpis.get("authoring_app_stats") or [], naive_zone=WINDCHILL_TZ,
+        ),
         "cadadmin_count": kpis.get("cadadmin_checked_out", 0),
         "cadadmin_checkouts": kpis.get("cadadmin_rows") or [],
         "esi_transactions": esi,
@@ -192,7 +237,61 @@ def _email_safe_detail_row(row: dict) -> dict:
     return cleaned
 
 
+def _status_change_type(row: dict) -> str:
+    """Combine lifecycle source and item kind into one email-facing Type."""
+    source = str(row.get("source") or "").strip()
+    kind = str(row.get("type") or row.get("item_type") or "").strip()
+    normalized_source = source.casefold()
+    normalized_kind = kind.casefold().replace("_", " ").replace("-", " ")
+    if normalized_source in {"snow", "servicenow"}:
+        return "SNOW Incident"
+    if normalized_source == "ptc":
+        return "PTC Case"
+    if normalized_source in {"azure", "ado", "azure devops"}:
+        if "user story" in normalized_kind or normalized_kind in {"story", "userstory"}:
+            return "Azure User Story"
+        if "bug" in normalized_kind:
+            return "Azure Bug"
+        return f"Azure {kind}".strip()
+    return " ".join(value for value in (source, kind) if value).strip()
+
+
 def _details_table(event: AlertEvent) -> str:
+    """Render alert detail, separating WM application and worker trackers."""
+    if event.rule != "worker_failures":
+        return _details_table_single(event)
+
+    groups = (
+        ("Authoring Applications", "authoring application"),
+        ("Worker Nodes", "worker node"),
+    )
+    sections = []
+    for label, statistics_type in groups:
+        rows = [
+            row for row in event.details
+            if isinstance(row, dict)
+            and str(row.get("statistics_type") or "").casefold() == statistics_type
+        ]
+        if not rows:
+            continue
+        grouped_event = AlertEvent(
+            rule=event.rule,
+            title=label,
+            details=rows,
+            actual=len(rows),
+            threshold=event.threshold,
+        )
+        sections.append(
+            "<div style='margin-top:14px'>"
+            f"<h4 style='margin:0 0 6px;color:#315b7d'>{html.escape(label)}</h4>"
+            f"{_details_table_single(grouped_event)}"
+            "</div>"
+        )
+    # Compatibility for manually-created/legacy events without tracker type.
+    return "".join(sections) if sections else _details_table_single(event)
+
+
+def _details_table_single(event: AlertEvent) -> str:
     if event.rule == "cadadmin_checkouts":
         try:
             if int(event.actual or 0) > 10:
@@ -205,6 +304,17 @@ def _details_table(event: AlertEvent) -> str:
     # every alert type, including manually constructed events and future rules
     # that do not pass through the lifecycle-change evaluator.
     rows = [_email_safe_detail_row(row) for row in rows]
+    if event.rule == "case_status_changes":
+        normalized_rows = []
+        for row in rows:
+            row = dict(row)
+            combined_type = _status_change_type(row)
+            row.pop("source", None)
+            row.pop("item_type", None)
+            if combined_type:
+                row["type"] = combined_type
+            normalized_rows.append(row)
+        rows = normalized_rows
     if not rows:
         return ""
     columns = []
@@ -218,7 +328,7 @@ def _details_table(event: AlertEvent) -> str:
         excluded = {"url", "status", "state", "incident state"}
         available = [key for key in columns if str(key).casefold() not in excluded]
         preferred = (
-            "source", "type", "item_type", "id", "number", "title",
+            "type", "id", "number", "title",
             "description", "owner", "created_by", "created by", "priority",
             "created", "created_at", "created date", "previous_status",
             "new_status",
@@ -255,7 +365,22 @@ def _details_table(event: AlertEvent) -> str:
         centered_cell = "padding:6px 8px;border:1px solid #d6dee8;text-align:center;vertical-align:middle"
         cells = [f"<td style='{centered_cell}'>{index}</td>"]
         for key in columns:
-            value = html.escape(str(row.get(key, "")))
+            raw_value = row.get(key, "")
+            normalized_key = str(key).casefold().replace(" ", "_")
+            if normalized_key in {"captured_at", "capture_timestamp"} and raw_value:
+                if event.rule == "worker_failures" and str(
+                    row.get("statistics_type") or ""
+                ).casefold() == "authoring application":
+                    source_zone = WINDCHILL_TZ
+                else:
+                    source_zone = IST
+                parsed = _captured_at(raw_value, source_zone)
+                if parsed:
+                    display_zone = source_zone if getattr(raw_value, "tzinfo", None) is None else raw_value.tzinfo
+                    if isinstance(raw_value, str) and ("+00:00" in raw_value or raw_value.endswith("Z")):
+                        display_zone = timezone.utc
+                    raw_value = parsed.astimezone(display_zone).strftime("%Y-%m-%d %H:%M:%S %Z")
+            value = html.escape(str(raw_value))
             if event.rule == "case_status_changes" and str(key).casefold() in {"id", "number"}:
                 url = str(row.get("url") or "").strip()
                 if url.casefold().startswith(("https://", "http://")):
@@ -300,33 +425,81 @@ def _windchill_source(environment: str | None = None) -> tuple[str, str]:
     return selected, BUILTIN_ENVIRONMENTS[selected]["base_url"]
 
 
+def _alert_subject(events: list[AlertEvent], tracker: str | None) -> str:
+    """Build a subject that identifies the source and operational problem."""
+    source = "WM" if tracker == "windchill" else "OPS"
+    summaries = []
+    for event in events:
+        if event.rule == "worker_failures":
+            applications = sum(
+                1 for row in event.details
+                if str(row.get("statistics_type") or "").casefold()
+                == "authoring application"
+            )
+            workers = sum(
+                1 for row in event.details
+                if str(row.get("statistics_type") or "").casefold()
+                == "worker node"
+            )
+            threshold = f"{float(event.threshold):g}" if event.threshold is not None else "configured"
+            summaries.append(
+                f"Worker failures: {applications} app, {workers} nodes >={threshold}%"
+            )
+        else:
+            summaries.append(str(event.title or event.rule.replace("_", " ").title()))
+    if len(events) > 1:
+        labels = {
+            "ready_jobs": "Ready jobs",
+            "executing_jobs": "Executing jobs",
+            "worker_failures": "Worker failures",
+            "cadadmin_checkouts": "Cadadmin checkouts",
+            "esi_transactions": "ESI transactions",
+            "onr_gap": "ONR gap",
+        }
+        issue_names = [labels.get(event.rule, event.rule.replace("_", " ").title()) for event in events]
+        detail = " + ".join(issue_names)
+    else:
+        detail = summaries[0] if summaries else "Alert"
+    # Shared convention: description first, then [ENV/SOURCE], ensuring the
+    # condition remains visible in Outlook's truncated preview.
+    return format_alert_subject(
+        detail, environment=OPS_ENV_TAG, source=source,
+    )
+
+
 def _render(events, tracker: str | None = None, windchill_env: str | None = None) -> tuple[str, str]:
-    title = f"[{OPS_ENV_TAG}] [OPS Alerts] {len(events)} tracker alert(s)"
+    title = _alert_subject(events, tracker)
     sections = []
     for event in events:
         threshold = event.threshold if event.threshold is not None else "Event"
-        summary_header = (
-            "<th style='padding:6px 10px;border:1px solid #b8c7d9;background:#315b7d;"
-            "color:#fff;text-align:center;vertical-align:middle'>Actual</th>"
-        )
-        summary_cells = (
-            f"<td style='padding:6px 10px;border:1px solid #d6dee8;text-align:center;"
-            f"vertical-align:middle'>{html.escape(str(event.actual))}</td>"
-        )
-        if event.rule != "executing_jobs":
-            summary_header += (
+        if event.rule in {"worker_failures", "ready_jobs", "executing_jobs"}:
+            # ``actual`` is a breached-row count while ``threshold`` is a
+            # percentage. Putting them side by side implies comparable units.
+            # The title and the two tracker tables communicate both clearly.
+            summary = ""
+        else:
+            summary_header = (
                 "<th style='padding:6px 10px;border:1px solid #b8c7d9;background:#315b7d;"
-                "color:#fff;text-align:center;vertical-align:middle'>Threshold</th>"
+                "color:#fff;text-align:center;vertical-align:middle'>Actual</th>"
             )
-            summary_cells += (
+            summary_cells = (
                 f"<td style='padding:6px 10px;border:1px solid #d6dee8;text-align:center;"
-                f"vertical-align:middle'>{html.escape(str(threshold))}</td>"
+                f"vertical-align:middle'>{html.escape(str(event.actual))}</td>"
             )
-        summary = (
-            "<table role='presentation' style='border-collapse:collapse;margin:8px 0 0;font-size:12px'>"
-            f"<thead><tr>{summary_header}</tr></thead>"
-            f"<tbody><tr>{summary_cells}</tr></tbody></table>"
-        )
+            if event.rule != "executing_jobs":
+                summary_header += (
+                    "<th style='padding:6px 10px;border:1px solid #b8c7d9;background:#315b7d;"
+                    "color:#fff;text-align:center;vertical-align:middle'>Threshold</th>"
+                )
+                summary_cells += (
+                    f"<td style='padding:6px 10px;border:1px solid #d6dee8;text-align:center;"
+                    f"vertical-align:middle'>{html.escape(str(threshold))}</td>"
+                )
+            summary = (
+                "<table role='presentation' style='border-collapse:collapse;margin:8px 0 0;font-size:12px'>"
+                f"<thead><tr>{summary_header}</tr></thead>"
+                f"<tbody><tr>{summary_cells}</tr></tbody></table>"
+            )
         sections.append(
             "<section style='margin:0 0 22px'>"
             f"<h3 style='margin:0 0 6px'>{html.escape(event.title)}</h3>"
@@ -349,7 +522,7 @@ def _render(events, tracker: str | None = None, windchill_env: str | None = None
     return title, "<div style='font-family:Segoe UI,Arial'>" + "".join(sections) + disclaimer + "</div>"
 
 
-def _add_wvs_job_application_counts(events: list[AlertEvent]) -> None:
+def _add_wvs_job_application_counts(events: list[AlertEvent], rules: dict) -> None:
     """Add live Ready/Executing totals and a combined application table."""
     from command_center.module.executing_jobs_scraper import (
         scrape_executing_jobs_summary,
@@ -391,10 +564,15 @@ def _add_wvs_job_application_counts(events: list[AlertEvent]) -> None:
             continue
         event.actual = int(primary["actual"])
         if event.rule == "ready_jobs":
+            levels = [
+                int(level) for level in rules.get("ready_jobs", {}).get("levels", [])
+                if event.actual >= int(level)
+            ]
+            event.threshold = max(levels) if levels else None
             event.title = (
-                f"Ready jobs increased to {event.actual}"
-                if "increased" in event.title.casefold()
-                else f"Ready jobs threshold breached at {event.actual}"
+                f"Ready jobs: {event.actual} (threshold {event.threshold})"
+                if event.threshold is not None
+                else f"Ready jobs: {event.actual} (below configured threshold)"
             )
         else:
             event.title = f"Executing jobs count is {event.actual}"
@@ -409,11 +587,25 @@ def _add_wvs_job_application_counts(events: list[AlertEvent]) -> None:
             row.get("application"): row.get("executing_jobs", 0)
             for row in (executing or {}).get("details", [])
         }
+        captured_at = (
+            (ready or {}).get("captured_at")
+            or (executing or {}).get("captured_at")
+            or datetime.now(timezone.utc).isoformat()
+        )
         event.details = [{
             "application": application,
             "ready_jobs": ready_counts.get(application, 0),
             "executing_jobs": executing_counts.get(application, 0),
+            "captured_at": captured_at,
         } for application in APPLICATIONS]
+
+    # The final live count is authoritative. A count can drop between the KPI
+    # snapshot that opened this alert and the detail scrape used by the email.
+    # Never send a Ready alert whose live count no longer breaches any tier.
+    events[:] = [
+        event for event in events
+        if event.rule != "ready_jobs" or event.threshold is not None
+    ]
 
     # These are live collector results, not merely formatting derived from
     # the persisted KPI payload. Record them through the same helper used by
@@ -425,6 +617,8 @@ def _add_wvs_job_application_counts(events: list[AlertEvent]) -> None:
         )
         build_and_save_wvs_job_summary(
             summaries["ready_jobs"], summaries["executing_jobs"],
+            captured_at=(summaries["ready_jobs"].get("captured_at")
+                         or summaries["executing_jobs"].get("captured_at")),
         )
 
 
@@ -513,7 +707,7 @@ def run_tracker(tracker: str, payload, send: bool = True, only_rule: str | None 
                     "cadadmin_checkouts", f"Cadadmin checked-out count is {count}",
                     rows, count, max(reached), "cadadmin_checkouts.xlsx",
                 ))
-        _add_wvs_job_application_counts(events)
+        _add_wvs_job_application_counts(events, rules)
         _publish_feed(tracker, events, only_rule=only_rule)
     if not events:
         return {"success": True, "sent": False, "events": []}

@@ -190,6 +190,7 @@
     Object.entries(alerts).filter(([key]) => visibleKeys.includes(key)).forEach(([key, alert]) => {
       const article = document.createElement('article'); article.className = 'alert-card'; article.dataset.alertKey = key;
       if (key === 'command_daily_digest') article.classList.add('daily-digest-card');
+      if (key === 'command_summary') article.classList.add('monthly-report-card');
       if (key === 'command_daily_digest' || key === 'command_summary') article.classList.add('report-card');
       const top = document.createElement('div'); top.className = 'alert-card-top';
       const title = document.createElement('div');
@@ -204,6 +205,8 @@
       enabled.onchange = () => { alert.enabled = enabled.checked; toggleText.textContent = enabled.checked ? 'Enabled' : 'Disabled'; alertsDirty = true; note('Unsaved alert changes.'); };
       toggle.append(enabled, toggleText); headerActions.append(toggle); top.append(title, headerActions); article.append(top);
       const controls = document.createElement('div'); controls.className = 'alert-controls';
+      let digestScheduleColumn = null;
+      let monthlyScheduleColumn = null;
       Object.entries(alert.criteria || {}).forEach(([criterion, rule]) => {
         const label = document.createElement('label'); label.textContent = `${rule.label} ${rule.operator}`;
         const input = document.createElement('input'); input.value = rule.value; input.dataset.criterion = criterion;
@@ -218,34 +221,53 @@
         const unit = document.createElement('small'); unit.textContent = 'minutes'; label.append(input, unit); controls.append(label);
       } else if (alert.mode === 'scheduled') {
         if (alert.schedule.frequency === 'twice_daily') {
-          const freshnessLabel = document.createElement('label'); freshnessLabel.textContent = 'Freshness gap';
+          digestScheduleColumn = document.createElement('div'); digestScheduleColumn.className = 'digest-schedule-column';
+          controls.append(digestScheduleColumn);
+          const freshnessLabel = document.createElement('label'); freshnessLabel.className = 'compact-number-control';
+          const freshnessCaption = document.createElement('span'); freshnessCaption.textContent = 'Freshness gap';
           const freshness = document.createElement('input'); freshness.type = 'number'; freshness.min = '1'; freshness.max = '1440'; freshness.value = alert.schedule.freshness_minutes;
           freshness.oninput = () => { alert.schedule.freshness_minutes = Number(freshness.value); alertsDirty = true; note('Unsaved alert changes.'); };
-          const freshnessUnit = document.createElement('small'); freshnessUnit.textContent = 'minutes'; freshnessLabel.append(freshness, freshnessUnit); controls.append(freshnessLabel);
+          const freshnessUnit = document.createElement('small'); freshnessUnit.textContent = 'minutes'; freshnessLabel.append(freshnessCaption, freshness, freshnessUnit); digestScheduleColumn.append(freshnessLabel);
           ['morning', 'evening'].forEach(slot => {
             const row = document.createElement('label'); row.className = 'digest-schedule-row';
             const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = alert.schedule[slot].enabled;
             const caption = document.createElement('span'); caption.textContent = `${slot[0].toUpperCase()}${slot.slice(1)} send`;
             const time = document.createElement('input'); time.type = 'time'; time.value = alert.schedule[slot].time; time.disabled = !checkbox.checked;
+            const timezone = document.createElement('small'); timezone.className = 'timer-timezone'; timezone.textContent = 'IST';
+            const timeLine = document.createElement('span'); timeLine.className = 'digest-time-line'; timeLine.append(time, timezone);
             checkbox.onchange = () => { alert.schedule[slot].enabled = checkbox.checked; time.disabled = !checkbox.checked; alertsDirty = true; note('Unsaved alert changes.'); };
             time.oninput = () => { alert.schedule[slot].time = time.value; alertsDirty = true; note('Unsaved alert changes.'); };
-            row.append(checkbox, caption, time); controls.append(row);
+            row.append(checkbox, caption, timeLine); digestScheduleColumn.append(row);
           });
+          if (key === 'command_daily_digest') {
+            const row = document.createElement('label'); row.className = 'alert-toggle outlook-switch-toggle';
+            const checkbox = document.createElement('input'); checkbox.type = 'checkbox';
+            checkbox.checked = alert.show_outlook_switch_animation !== false;
+            const caption = document.createElement('span'); caption.textContent = 'Show new Outlook switch animation';
+            checkbox.onchange = () => { alert.show_outlook_switch_animation = checkbox.checked; alertsDirty = true; note('Unsaved alert changes.'); };
+            row.append(checkbox, caption); headerActions.insertBefore(row, toggle);
+          }
         } else {
-          const label = document.createElement('label'); label.className = 'schedule-time-control'; label.textContent = 'Send at';
+          if (alert.schedule.frequency === 'monthly') {
+            monthlyScheduleColumn = document.createElement('div'); monthlyScheduleColumn.className = 'monthly-schedule-column';
+            controls.append(monthlyScheduleColumn);
+          }
+          const label = document.createElement('label'); label.className = 'schedule-time-control';
+          const caption = document.createElement('span'); caption.textContent = 'Send at';
           const input = document.createElement('input'); input.type = 'time'; input.value = alert.schedule.time;
           input.oninput = () => { alert.schedule.time = input.value; alertsDirty = true; note('Unsaved alert changes.'); };
-          const unit = document.createElement('small'); unit.textContent = 'server local time'; label.append(input, unit); controls.append(label);
+          const unit = document.createElement('small'); unit.textContent = 'IST'; label.append(caption, input, unit); (monthlyScheduleColumn || controls).append(label);
         }
         if (alert.schedule.frequency === 'monthly') {
-          const dayLabel = document.createElement('label'); dayLabel.textContent = 'Day of month';
+          const dayLabel = document.createElement('label'); dayLabel.className = 'compact-number-control';
+          const dayCaption = document.createElement('span'); dayCaption.textContent = 'Day of month';
           const day = document.createElement('input'); day.type = 'number'; day.min = '1'; day.max = '28'; day.value = alert.schedule.day;
           day.oninput = () => { alert.schedule.day = Number(day.value); alertsDirty = true; note('Unsaved alert changes.'); };
-          const dayUnit = document.createElement('small'); dayUnit.textContent = '1–28'; dayLabel.append(day, dayUnit); controls.append(dayLabel);
+          const dayUnit = document.createElement('small'); dayUnit.textContent = '1–28'; dayLabel.append(dayCaption, day, dayUnit); (monthlyScheduleColumn || controls).append(dayLabel);
         }
       }
       if (key === 'command_summary' && alert.date_range) {
-        const rangeGroup = document.createElement('fieldset'); rangeGroup.className = 'report-date-range';
+        const rangeGroup = document.createElement('fieldset'); rangeGroup.className = 'report-date-range monthly-date-range';
         const legend = document.createElement('legend'); legend.textContent = 'Report date range'; rangeGroup.append(legend);
         const presets = [
           ['last_7_days', 'Last 7 days'], ['last_30_days', 'Last 30 days'],
@@ -279,11 +301,12 @@
       }
       if ((key === 'command_daily_digest' || key === 'command_summary') && alert.sections) {
         const sectionGroup = document.createElement('fieldset'); sectionGroup.className = 'digest-sections';
+        if (key === 'command_summary') sectionGroup.classList.add('monthly-charts-grid');
         const legend = document.createElement('legend'); legend.textContent = key === 'command_summary' ? 'Monthly charts (uncheck to skip)' : 'Report sections · left morning · right evening · full both'; sectionGroup.append(legend);
         Object.entries(alert.section_labels || {}).forEach(([sectionKey, sectionLabel]) => {
           const row = document.createElement('label');
           if (key === 'command_summary') row.className = 'monthly-chart-row';
-          const caption = document.createElement('span'); caption.textContent = sectionLabel;
+          const caption = document.createElement('span'); caption.textContent = sectionLabel; caption.title = sectionLabel;
           if (key === 'command_summary') {
             const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = alert.sections[sectionKey] !== false;
             checkbox.onchange = () => { alert.sections[sectionKey] = checkbox.checked; alertsDirty = true; note('Unsaved alert changes.'); };
@@ -327,6 +350,7 @@
           }
           sectionGroup.append(row);
         });
+        if (key === 'command_daily_digest' && digestScheduleColumn) sectionGroup.classList.add('digest-period-sections');
         controls.append(sectionGroup);
       }
       if (alert.manual_action_label) {

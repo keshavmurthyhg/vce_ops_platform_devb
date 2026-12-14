@@ -16,6 +16,8 @@ _central_alert_hour_state = {"alerts": None, "freshness": None}
 _schedule_state_path = ROOT / "data" / "preferences" / "notification_schedule_state.json"
 _central_alert_schedule_path = ROOT / "data" / "preferences" / "central_alert_schedule.json"
 _alert_master_path = ROOT / "data" / "preferences" / "alert_master.json"
+_prod_access_state_path = ROOT / "data" / "preferences" / "prod_access_ip_state.json"
+_prod_access_check_lock = threading.Lock()
 _CENTRAL_ALERT_SCHEDULE_DEFAULTS = {
     "enabled": True,
     "minute_after_hour": 15,
@@ -42,6 +44,69 @@ _JOB_LABELS = {
     "support_alert": "Support Email Alerts",
     "failure_alert": "PROD Failure Alerts",
 }
+
+
+def _current_lan_ip():
+    """Return the interface address used for normal outbound LAN traffic."""
+    connection = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        # UDP connect selects a route without sending a packet.  This avoids
+        # gethostbyname(hostname), which can return loopback or a stale adapter.
+        connection.connect(("8.8.8.8", 80))
+        return connection.getsockname()[0]
+    finally:
+        connection.close()
+
+
+def check_prod_access_ip():
+    """Notify subscribed members once per PROD IP, retrying failed recipients."""
+    if str(ENV).upper() != "PROD":
+        return {"checked": False, "reason": "not_prod", "sent": 0}
+    if not _prod_access_check_lock.acquire(blocking=False):
+        return {"checked": False, "reason": "already_running", "sent": 0}
+    try:
+        recipients = recipients_for("prod_access")
+        if not recipients:
+            return {"checked": True, "reason": "no_recipients", "sent": 0}
+        address = _current_lan_ip()
+        if not address or address.startswith("127.") or address == "0.0.0.0":
+            raise RuntimeError("No usable PROD LAN IP was detected.")
+        try:
+            state = json.loads(_prod_access_state_path.read_text(encoding="utf-8"))
+        except (FileNotFoundError, OSError, ValueError, TypeError):
+            state = {}
+        notified = state.get("notified") if isinstance(state.get("notified"), dict) else {}
+        notified = {email: value for email, value in notified.items() if email in recipients}
+        pending = [email for email in recipients if notified.get(email, {}).get("ip") != address]
+        if not pending:
+            return {"checked": True, "reason": "unchanged", "ip": address, "sent": 0}
+
+        from common.utils.teams_notifier import send_teams_message
+        url = f"http://{address}:5000"
+        checked = datetime.now().astimezone().isoformat(timespec="seconds")
+        body = (
+            "<html><body><h2>PROD OPS Platform access</h2>"
+            f"<p>Current network IP: <b>{html.escape(address)}</b><br>Checked: {html.escape(checked)}</p>"
+            f'<p><a href="{html.escape(url)}">Open PROD OPS Platform</a></p>'
+            "<p>Connect to the company network or the appropriate VPN to use this link.</p>"
+            "</body></html>"
+        )
+        failures = []
+        for email in pending:
+            result = send_teams_message("PROD OPS Platform access", body, to=email)
+            if not result.get("success"):
+                failures.append(email)
+                continue
+            notified[email] = {"ip": address, "submitted_at": checked}
+            _prod_access_state_path.parent.mkdir(parents=True, exist_ok=True)
+            temporary = _prod_access_state_path.with_suffix(f".{time.time_ns():x}.tmp")
+            temporary.write_text(json.dumps({"notified": notified}, indent=2), encoding="utf-8")
+            temporary.replace(_prod_access_state_path)
+        if failures:
+            raise RuntimeError("PROD access email failed for: " + ", ".join(failures))
+        return {"checked": True, "reason": "changed", "ip": address, "sent": len(pending)}
+    finally:
+        _prod_access_check_lock.release()
 
 
 def _digest_sections_for_period(settings, period):
@@ -235,9 +300,9 @@ def _worker(job_id, kind, scheduled_digest_slot=None):
             data = collect_digest_data(report_period, now=now)
             included_sections = _digest_sections_for_period(digest_settings, digest_slot)
             data["_included_sections"] = included_sections
-            digest = build_digest(data)
+            show_switch = digest_settings.get("show_outlook_switch_animation", True)
+            digest = build_digest(data, show_outlook_switch=show_switch)
             if failures:
-                digest["subject"] = "[PARTIAL DATA] " + digest["subject"]
                 digest["html"] = _digest_partial_data_warning(
                     digest["html"], failures, refresh_results.get("attempts", 1),
                 )
@@ -262,7 +327,7 @@ def _worker(job_id, kind, scheduled_digest_slot=None):
                 email for email in recipients
                 if not _send_outlook_for_job(
                     send_outlook, digest["subject"], digest["html"], email,
-                    [report_attachment, *job_log_attachments, *outlook_asset_attachments()], kind, job_id,
+                    [report_attachment, *job_log_attachments, *outlook_asset_attachments(include_switch=show_switch)], kind, job_id,
                 ).get("success")
             ]
             if failed:
@@ -272,7 +337,7 @@ def _worker(job_id, kind, scheduled_digest_slot=None):
                 message += " Partial data used after refresh retries failed: " + ", ".join(failures) + "."
         elif kind == "prod_access":
             from common.utils.teams_notifier import send_teams_message
-            address = socket.gethostbyname(socket.gethostname())
+            address = _current_lan_ip()
             url = f"http://{address}:5000"
             html = f'<html><body><h2>PROD OPS Platform access</h2><p><a href="{url}">Open PROD OPS Platform</a></p></body></html>'
             _set_job(job_id, {"status": "running", "phase": "email", "message": f"Triggering {label} email..."})
@@ -489,6 +554,9 @@ def start_notification_scheduler():
                 run_due_central_alerts()
                 from common.automation_health import send_due_summary
                 send_due_summary()
+                # Keep this last: a temporary Outlook/network failure must not
+                # prevent normal digest and central-alert scheduling.
+                check_prod_access_ip()
             except Exception:
                 pass
             time.sleep(30)
@@ -712,7 +780,10 @@ def preview_command_daily_digest():
         included = _digest_sections_for_period(settings, period)
         data = collect_digest_data(period, now=now)
         data["_included_sections"] = included
-        digest = build_digest(data)
+        digest = build_digest(
+            data,
+            show_outlook_switch=settings.get("show_outlook_switch_animation", True),
+        )
         return inline_digest_assets(digest["html"]), 200, {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store"}
     except Exception as exc:
         return jsonify(ok=False, error=f"Preview generation failed: {exc}"), 500

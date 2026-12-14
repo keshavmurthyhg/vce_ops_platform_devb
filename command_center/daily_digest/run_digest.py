@@ -51,9 +51,12 @@ OUTLOOK_ASSET_PATHS = tuple(ASSET_DIR / name for name in ANIMATED_ASSET_NAMES)
 log = setup_logger("command_center")
 
 
-def outlook_asset_attachments():
+def outlook_asset_attachments(include_switch=True):
     """Return every digest image with the CID used by the generated HTML."""
-    return [(asset_path, asset_path.stem) for asset_path in OUTLOOK_ASSET_PATHS]
+    return [
+        (asset_path, asset_path.stem) for asset_path in OUTLOOK_ASSET_PATHS
+        if include_switch or asset_path.name != "digest-switch-new-outlook.gif"
+    ]
 
 
 def inline_digest_assets(html_body):
@@ -195,7 +198,10 @@ def main(argv=None):
     data = collect_digest_data(args.period, now=now)
     apply_digest_changes(data, _load_change_snapshot())
     current_change_snapshot = build_digest_change_snapshot(data)
-    digest = build_digest(data)
+    from notification_controls.settings import load_settings
+    digest_settings = load_settings()["alerts"]["command_daily_digest"]
+    show_switch = digest_settings.get("show_outlook_switch_animation", True)
+    digest = build_digest(data, show_outlook_switch=show_switch)
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     html_path = OUTPUT_DIR / f"daily_digest_{args.period}.html"
     preview_html = digest["html"]
@@ -231,7 +237,7 @@ def main(argv=None):
                 job_log_attachments = collect_morning_digest_job_logs(data)
             attachments = [
                 report_attachment, *job_log_attachments,
-                *outlook_asset_attachments(),
+                *outlook_asset_attachments(include_switch=show_switch),
             ]
             result["send"] = send_outlook(digest["subject"], digest["html"], args.recipient, attachments)
             result["success"] = result["send"]["success"]

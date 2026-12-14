@@ -838,7 +838,11 @@ def ensure_edge_debug_ready(start_url: str | None = None, wait_secs: float = 25)
     """
     if is_debug_port_alive():
         print(f"[EdgeManager] Edge debug already running on port {DEBUG_PORT}.")
-        if not _synchronize_windchill_http_auth(start_url):
+        # ``fresh_edge_for_tracker`` authenticated and navigated before it
+        # entered the collector.  Nested/local readiness helpers must not
+        # repeat that navigation; they only need the live DevTools endpoint.
+        lifecycle_active = getattr(_TRACKER_LIFECYCLE, "depth", 0) > 0
+        if not lifecycle_active and not _synchronize_windchill_http_auth(start_url):
             return False
         ensure_idle_shutdown_watchdog()
         return True
@@ -913,6 +917,8 @@ def fresh_edge_for_tracker(start_url: str):
                     )
                 tracker_error = None
                 _TRACKER_LIFECYCLE.depth = 1
+                _TRACKER_LIFECYCLE.start_url = start_url
+                _TRACKER_LIFECYCLE.tab_normalized = False
                 try:
                     return func(*args, **kwargs)
                 except BaseException as exc:
@@ -936,6 +942,8 @@ def fresh_edge_for_tracker(start_url: str):
                         )
                     finally:
                         _TRACKER_LIFECYCLE.depth = 0
+                        _TRACKER_LIFECYCLE.start_url = None
+                        _TRACKER_LIFECYCLE.tab_normalized = False
         return wrapper
     return decorate
 
@@ -958,6 +966,7 @@ def build_driver(apply_saved_credentials: bool = True):
     # so Selenium Manager must resolve a driver matching the installed browser.
     service = Service(popen_kw={"close_fds": True})
     driver = webdriver.Edge(options=opts, service=service)
+    prepare_tracker_driver(driver)
     # Apply the timeout after Selenium has constructed its RemoteConnection.
     # Selenium versions deployed in PROD do not all expose _client_config as a
     # class attribute, so touching RemoteConnection._client_config before this
@@ -987,6 +996,62 @@ def build_driver(apply_saved_credentials: bool = True):
         # Attaching to the browser must still succeed when no credential is
         # configured or the current page uses SSO/MFA instead of an HTML form.
         print(f"[EdgeManager] Saved HTML credential submission was unavailable: {exc}")
+    return driver
+
+
+def _normalized_navigation_url(value: str | None) -> str:
+    """Normalize only harmless trailing-slash differences for reload checks."""
+    return str(value or "").strip().rstrip("/")
+
+
+def prepare_tracker_driver(driver):
+    """Apply the active tracker lifecycle's single-tab/navigation contract.
+
+    Authentication may hand a fresh launch from one Chromium target to a
+    second non-blank target.  Keep the target WebDriver currently controls and
+    close its siblings once per outer lifecycle.  Also make exact repeated
+    ``driver.get()`` calls idempotent so legacy collectors cannot reload the
+    URL that the lifecycle has already authenticated and opened.
+    """
+    if getattr(_TRACKER_LIFECYCLE, "depth", 0) <= 0:
+        return driver
+
+    if not getattr(_TRACKER_LIFECYCLE, "tab_normalized", False):
+        handles = list(driver.window_handles)
+        retained = getattr(driver, "current_window_handle", None)
+        if retained not in handles and handles:
+            retained = handles[-1]
+        closed = 0
+        for handle in handles:
+            if handle == retained:
+                continue
+            try:
+                driver.switch_to.window(handle)
+                driver.close()
+                closed += 1
+            except Exception as exc:
+                print(f"[EdgeManager] Could not close duplicate tracker tab {handle}: {exc}")
+        if retained is not None:
+            driver.switch_to.window(retained)
+        _TRACKER_LIFECYCLE.tab_normalized = True
+        print(f"[EdgeManager] Tracker retained one authenticated tab; closed {closed} duplicate(s).")
+
+    if not getattr(driver, "_tracker_navigation_guard", False):
+        original_get = driver.get
+
+        def get_once(url):
+            try:
+                current = _normalized_navigation_url(driver.current_url)
+            except Exception:
+                current = ""
+            requested = _normalized_navigation_url(url)
+            if current and current == requested:
+                print(f"[EdgeManager] Reusing already loaded tracker URL: {url}")
+                return None
+            return original_get(url)
+
+        driver.get = get_once
+        driver._tracker_navigation_guard = True
     return driver
 
 

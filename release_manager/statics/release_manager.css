@@ -84,6 +84,7 @@
 }
 
 .rm-link-btn { background: none; border: none; color: var(--ds-accent-text); cursor: pointer; font-size: 12px; text-decoration: underline; padding: 0; }
+.rm-link-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .rm-filters { display: flex; gap: 6px; margin-left: auto; }
 .rm-chip {

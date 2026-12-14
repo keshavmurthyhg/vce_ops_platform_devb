@@ -7,6 +7,7 @@ lifecycles and can also service either standalone automation trigger.
 from __future__ import annotations
 
 import time
+from datetime import datetime, timezone
 
 from common.tracker_timing_preferences import tracker_timing
 from common.utils.wait_timer_banner import clear_wait_timer, show_wait_timer
@@ -157,6 +158,7 @@ def scrape_wvs_summaries(
     _wait_for_grid_shell(driver, tracker)
 
     result: dict[str, object] = {}
+    captured_at = datetime.now(timezone.utc).isoformat()
     ready_total = None
     if include_ready:
         _ensure_filter(driver, "Ready Jobs", "wvs_ready_jobs")
@@ -173,7 +175,10 @@ def scrape_wvs_summaries(
                 driver, allow_early_zero=False
             )
             ready_actual = sum(int(row["ready_jobs"] or 0) for row in ready_counts)
-        result["ready"] = {"actual": ready_actual, "details": ready_counts}
+        result["ready"] = {
+            "actual": ready_actual, "details": ready_counts,
+            "captured_at": captured_at,
+        }
 
     if include_executing:
         # In Executing-only mode this happens immediately after the grid shell
@@ -191,6 +196,7 @@ def scrape_wvs_summaries(
                 result["executing"] = {
                     "actual": executing_actual,
                     "details": executing_counts,
+                    "captured_at": captured_at,
                 }
             else:
                 result["executing"] = _collect_executing_individually(
@@ -200,6 +206,7 @@ def scrape_wvs_summaries(
             result["executing"] = _collect_executing_individually(
                 driver, "wvs_executing_jobs"
             )
+        result["executing"].setdefault("captured_at", captured_at)
     return result
 
 

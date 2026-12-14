@@ -35,6 +35,7 @@ CET_CEST = ZoneInfo("Europe/Berlin")
 RESTORE_SETTLE_SECONDS = 5
 COLLECTOR_REVISION = "expanded-tree-v5-partial-save"
 ZERO_GRID_CONFIRM_SECONDS = 0.5
+SMALL_GRID_VIEWPORT_LIMIT = 10
 
 
 def _cell(row, index, default=""):
@@ -267,14 +268,26 @@ return false;
 def _prepare_large_capture(driver, grid_count):
     """Enlarge capture before expanding a multi-row transaction tree."""
     original_rect = dict(driver.get_window_rect())
-    # A zero/one-result grid needs no extra screen space, regardless of ExtJS
-    # scroll metrics (a single parent may still expose several retry children).
-    if grid_count <= 1:
+    # Small result sets are already present in the current viewport.  Avoid
+    # resizing Edge just to expand and read a handful of parents; the harvest
+    # still detects and traverses a real scrollbar if expanded children create
+    # one later.
+    if grid_count < SMALL_GRID_VIEWPORT_LIMIT:
         return original_rect, False
 
-    # Do not use the compact grid's current scroll metrics to decide whether
-    # maximization is needed.  A large parent list can fit before expansion,
-    # then grow substantially when Windchill renders its object/retry rows.
+    # A larger count does not necessarily mean a virtualized/scrolling grid
+    # (for example, a tall current viewport can already expose every parent).
+    # Preserve the user's geometry when the compact list has no scroll range.
+    scroller = driver.execute_script(FIND_TRANSACTION_SCROLLER_JS)
+    if scroller is None:
+        return original_rect, False
+    scroll_range = int(driver.execute_script(
+        "return Math.max(0,arguments[0].scrollHeight-arguments[0].clientHeight);",
+        scroller,
+    ) or 0)
+    if scroll_range <= 0:
+        return original_rect, False
+
     driver.maximize_window()
     time.sleep(0.5)
     scroller = driver.execute_script(FIND_TRANSACTION_SCROLLER_JS)

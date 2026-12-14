@@ -27,6 +27,7 @@ from openpyxl.utils import get_column_letter
 from command_center.module.command_center_service import get_command_center_summary
 from command_center.module.wm_kpi_service import get_wm_kpis
 from common.config import AZURE_CSV_PATH, PTC_CSV_PATH, SNOW_EXCEL_PATH
+from common.utils.alert_subjects import format_alert_subject
 from common.utils.links import (
     AZURE_AUTOMATION_URL,
     AZURE_BUG_URL,
@@ -417,7 +418,7 @@ def _as_date(value):
     return parsed.date()
 
 
-def _format_ops_datetime(value, default_timezone="CET"):
+def _format_ops_datetime(value, default_timezone="CET", target_timezone=None):
     """Render timestamps in the date/time convention used by OPS Platform."""
     if value is None or (isinstance(value, float) and pd.isna(value)):
         return ""
@@ -438,6 +439,18 @@ def _format_ops_datetime(value, default_timezone="CET"):
         parsed = pd.to_datetime(parse_value, errors="coerce")
     if parsed is None or pd.isna(parsed):
         return raw
+    if target_timezone:
+        target_name = str(target_timezone).upper()
+        target_zone = IST if target_name == "IST" else ZoneInfo(str(target_timezone))
+        source_zones = {
+            "UTC": ZoneInfo("UTC"), "GMT": ZoneInfo("UTC"),
+            "IST": IST, "CET": BERLIN, "CEST": BERLIN,
+        }
+        if getattr(parsed, "tzinfo", None) is None and zone in source_zones:
+            parsed = parsed.replace(tzinfo=source_zones[zone])
+        if getattr(parsed, "tzinfo", None) is not None:
+            parsed = parsed.astimezone(target_zone)
+        return f"{parsed.strftime('%d-%b-%Y %H:%M')} {target_name}"
     if not zone and getattr(parsed, "tzinfo", None):
         zone = parsed.tzname() or ""
     return f"{parsed.strftime('%d-%b-%Y %H:%M')} {zone or default_timezone}"
@@ -1680,22 +1693,42 @@ def collect_digest_data(period="morning", now=None):
 
 
 def _kpi_card(value, label, sublabel, color="#0672ce", url=None, icon="&#9679;"):
-    content = f'<div style="font-size:12px;color:{color};line-height:1;margin-bottom:5px;">{icon}</div><div style="font-size:23px;font-weight:800;color:{color};line-height:1;">{_esc(value)}</div><div class="kpi-label" style="font-size:11px;font-weight:700;color:#17324d;mso-style-textfill-type:solid;mso-style-textfill-fill-color:#17324d;margin-top:7px;">{_esc(label)}</div><div class="muted" style="font-size:9px;color:#536b80;mso-style-textfill-type:solid;mso-style-textfill-fill-color:#536b80;margin-top:4px;">{_esc(sublabel)}</div>'
+    content = f'<div style="text-align:center;white-space:nowrap;line-height:22px;"><span style="font-size:12px;color:{color};vertical-align:middle;margin-right:5px;">{icon}</span><span style="font-size:21px;font-weight:800;color:{color};vertical-align:middle;">{_esc(value)}</span></div><div class="kpi-label" style="font-size:10px;line-height:13px;font-weight:700;color:#17324d;mso-style-textfill-type:solid;mso-style-textfill-fill-color:#17324d;margin-top:2px;">{_esc(label)}</div><div class="muted" style="font-size:8px;line-height:11px;color:#536b80;mso-style-textfill-type:solid;mso-style-textfill-fill-color:#536b80;margin-top:1px;">{_esc(sublabel)}</div>'
     if url:
         content = f'<a href="{html.escape(url, quote=True)}" style="text-decoration:none;display:block;">{content}</a>'
-    regular_card = f'<div class="kpi-card" style="border:1px solid #aebfd0;border-left:7px solid {color};border-radius:9px;background:#ffffff;padding:10px 8px;text-align:center;min-height:78px;overflow:hidden;">{content}</div>'
-    outlook_card = f'''<!--[if mso]><table role="presentation" align="center" width="170" height="100" cellpadding="0" cellspacing="0" border="0" style="width:170px;height:100px;border-collapse:collapse;border:1px solid #aebfd0;background:#ffffff;">
-<tr><td width="7" bgcolor="{color}" style="width:7px;background:{color};font-size:1px;line-height:1px;">&nbsp;</td><td align="center" valign="middle" bgcolor="#ffffff" style="padding:8px;text-align:center;background:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);color:#17324d;">{content}</td></tr></table><![endif]-->'''
-    return f'''<td width="20%" valign="top" style="width:20%;padding:0 4px 8px;">{outlook_card}
-<!--[if !mso]><!-->{regular_card}<!--<![endif]--></td>'''
+    return f'''<td class="kpi-info" width="__KPI_WIDTH__%" valign="middle" align="center" bgcolor="#ffffff" style="width:__KPI_WIDTH__%;height:68px;padding:5px 7px;text-align:center;vertical-align:middle;background:#ffffff;color:#17324d;overflow:hidden;__KPI_DIVIDER__">{content}</td>'''
 
 
-def _kpi_rows(cards, per_row=5):
+def _kpi_rows(cards, per_row=6):
     rows = []
     for index in range(0, len(cards), per_row):
         chunk = cards[index:index + per_row]
-        rows.append("<tr>" + "".join(chunk) + "".join('<td width="20%" style="width:20%;"></td>' for _ in range(per_row - len(chunk))) + "</tr>")
-    return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + "".join(rows) + "</table>"
+        width = 100 / len(chunk)
+        rendered = []
+        for cell_index, card in enumerate(chunk):
+            divider = "border-right:1px solid #b8cad9;" if cell_index < len(chunk) - 1 else ""
+            rendered.append(card.replace("__KPI_WIDTH__", f"{width:.4f}").replace("__KPI_DIVIDER__", divider))
+        # Each row needs its own table. A shared table inherits the column grid
+        # from row one and can collapse or stretch later rows in Outlook.
+        rows.append(
+            '<table class="kpi-row" role="presentation" width="100%" '
+            'cellpadding="0" cellspacing="0" border="0" '
+            'style="width:100%;table-layout:fixed;border-collapse:collapse;__ROW_DIVIDER__">'
+            '<tr>' + "".join(rendered) + '</tr></table>'
+        )
+    return "".join(
+        row.replace("__ROW_DIVIDER__", "border-bottom:1px solid #b8cad9;" if index < len(rows) - 1 else "")
+        for index, row in enumerate(rows)
+    )
+
+
+def _digest_subject(period: str) -> str:
+    """Return the compact, stable subject used by scheduled digest emails."""
+    label = "Morning" if period == "morning" else "Evening"
+    # Match critical alerts: description first and compact [ENV/SOURCE] last.
+    return format_alert_subject(
+        f"Daily Digest ({label})", environment=ENV, source="CC",
+    )
 
 
 def _zero_kpi(value):
@@ -1758,11 +1791,16 @@ def _classic_outlook_gap(height=24):
     return f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td height="{height}" style="height:{height}px;line-height:{height}px;font-size:1px;">&nbsp;</td></tr></table>'
 
 
-def _table(headers, rows, empty="No records.", *, column_widths=None, center_columns=()):
+def _table(headers, rows, empty="No records.", *, column_widths=None, center_columns=(), pinned_header=False):
     if not rows:
         return f'<div class="empty-state" style="padding:12px;color:#5b6f82;font-size:12px;background:#f1f5f8;border-radius:4px;">{_esc(empty)}</div>'
     widths = column_widths or {"description": "18%", "azure user story": "17%", "communication date": "14%"}
     centered = {str(value).casefold() for value in center_columns}
+    explicit_widths = [widths.get(str(value).casefold(), "") for value in headers]
+    colgroup = "<colgroup>" + "".join(
+        f'<col style="width:{width};">' if width else "<col>"
+        for width in explicit_widths
+    ) + "</colgroup>"
     head = "".join(
         f'<th align="center" valign="middle" bgcolor="#c9dff2" style="position:sticky;top:0;z-index:20;background:#c9dff2 !important;background-clip:padding-box;color:#17324d;text-align:center;vertical-align:middle;padding:9px 8px;border:1px solid #8da9c1;box-shadow:0 2px 0 #8da9c1;font-family:Segoe UI Semibold,Segoe UI,Arial,sans-serif;font-size:10px;line-height:1.3;letter-spacing:.35px;{("width:" + widths[str(value).casefold()] + ";") if str(value).casefold() in widths else ""}">{_esc(str(value).upper())}</th>'
         for value in headers
@@ -1779,7 +1817,30 @@ def _table(headers, rows, empty="No records.", *, column_widths=None, center_col
             cells.append(f'<td align="{alignment}" valign="middle" bgcolor="#ffffff" style="padding:8px;border:1px solid #b8cad9;font-family:Segoe UI,Arial,sans-serif;font-size:10px;line-height:14px;mso-line-height-rule:exactly;color:#243b53;background:#ffffff;text-align:{alignment};vertical-align:middle;{nowrap}{emphasis}">{value}</td>')
         body_rows.append('<tr>' + "".join(cells) + '</tr>')
     body = "".join(body_rows)
-    table = f'<table width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;min-width:100%;height:auto;border-collapse:collapse;border-spacing:0;mso-table-lspace:0pt;mso-table-rspace:0pt;table-layout:auto;background:#ffffff;"><thead style="background:#c9dff2;"><tr>{head}</tr></thead><tbody>{body}</tbody></table>'
+    layout = "fixed" if pinned_header else "auto"
+    table = f'<table width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;min-width:100%;height:auto;border-collapse:collapse;border-spacing:0;mso-table-lspace:0pt;mso-table-rspace:0pt;table-layout:{layout};background:#ffffff;">{colgroup}<thead style="background:#c9dff2;"><tr>{head}</tr></thead><tbody>{body}</tbody></table>'
+    if pinned_header:
+        # Outlook does not reliably preserve CSS sticky positioning. Keep the
+        # header outside the scrolling body and give both tables the same
+        # colgroup so the register remains aligned and full width.
+        header_table = (
+            '<table class="pinned-table-header" role="presentation" width="100%" '
+            'cellpadding="0" cellspacing="0" border="0" '
+            'style="width:100%;min-width:100%;table-layout:fixed;border-collapse:collapse;">'
+            f'{colgroup}<thead style="background:#c9dff2;"><tr>{head}</tr></thead></table>'
+        )
+        body_table = (
+            '<table class="pinned-table-body" width="100%" cellpadding="0" cellspacing="0" border="0" '
+            'style="width:100%;min-width:100%;table-layout:fixed;border-collapse:collapse;'
+            f'border-spacing:0;mso-table-lspace:0pt;mso-table-rspace:0pt;background:#ffffff;">{colgroup}<tbody>{body}</tbody></table>'
+        )
+        return (
+            '<div class="pinned-table" style="display:block;width:100%;max-width:none;box-sizing:border-box;margin-top:8px;">'
+            + header_table
+            + '<div class="table-scroll" style="display:block;width:100%;max-width:none;height:auto;max-height:360px;'
+              'overflow-y:auto;overflow-x:auto;box-sizing:border-box;border:0;margin:0;background:#ffffff;">'
+            + body_table + '</div></div>'
+        )
     # Overflow belongs to the table viewport only. Keeping the section outside
     # this element preserves its width, while sticky TH cells keep the header
     # fixed as the body rows scroll.
@@ -1802,13 +1863,13 @@ def _incident_table(rows, today):
     return _table(["#", "Incident", "Description", "Owner", "Hold reason", "PTC/Vendor case", "Email chain", "Age", "Required action"], rendered)
 
 
-def build_digest(data, included_sections=None):
+def build_digest(data, included_sections=None, show_outlook_switch=True):
     data = dict(data)
     data["failed_esi"] = normalize_failed_esi_rows(data.get("failed_esi", []))
     if included_sections is None:
         included_sections = data.get("_included_sections")
     generated = data["generated_at"].astimezone(IST)
-    period_label = "Morning" if data["period"] == "morning" else "Afternoon"
+    period_label = "Morning" if data["period"] == "morning" else "Evening"
     summary = data["command_summary"]
     wm = data["wm_kpis"]
     wvs_queue_summary = wm.get("wvs_queue_summary", []) or []
@@ -1915,8 +1976,8 @@ def build_digest(data, included_sections=None):
     breached_workers = [row for row in data["worker_stats"] if _failure_severity(row)]
     breached_apps = [row for row in data.get("authoring_app_stats", []) if _failure_severity(row)]
     email_workers = [row for row in data["worker_stats"] if _failure_percent(row.get("failed_pct") or row.get("failed_percent")) > 0]
-    worker_rows = [[str(i), _link(row.get("name"), WVS_MONITOR_URL) + _change_indicator(row), _esc(row.get("total")), _esc(row.get("failed")), _esc(row.get("success")), _severity_badge(row.get("failed_pct"), _failure_severity(row)) if _failure_severity(row) else _esc(row.get("failed_pct")), _esc(_format_ops_datetime(row.get("captured_at"), "IST"))] for i, row in enumerate(email_workers, 1)]
-    app_rows = [[str(i), _esc(row.get("authoring_application")) + _change_indicator(row), _esc(row.get("worker_type")), _esc(row.get("total")), _esc(row.get("failed")), _esc(row.get("success")), _severity_badge(f'{_failure_percent(row.get("failed_pct")):.2f}%', _failure_severity(row)) if _failure_severity(row) else _esc(f'{_failure_percent(row.get("failed_pct")):.2f}%'), _esc(_format_ops_datetime(row.get("captured_at"), "IST"))] for i, row in enumerate(data.get("authoring_app_stats", []), 1)]
+    worker_rows = [[str(i), _link(row.get("name"), WVS_MONITOR_URL) + _change_indicator(row), _esc(row.get("total")), _esc(row.get("failed")), _esc(row.get("success")), _severity_badge(row.get("failed_pct"), _failure_severity(row)) if _failure_severity(row) else _esc(row.get("failed_pct")), _esc(_format_ops_datetime(row.get("captured_at"), "IST", target_timezone="IST"))] for i, row in enumerate(email_workers, 1)]
+    app_rows = [[str(i), _esc(row.get("authoring_application")) + _change_indicator(row), _esc(row.get("worker_type")), _esc(row.get("total")), _esc(row.get("failed")), _esc(row.get("success")), _severity_badge(f'{_failure_percent(row.get("failed_pct")):.2f}%', _failure_severity(row)) if _failure_severity(row) else _esc(f'{_failure_percent(row.get("failed_pct")):.2f}%'), _esc(_format_ops_datetime(row.get("captured_at"), "IST", target_timezone="IST"))] for i, row in enumerate(data.get("authoring_app_stats", []), 1)]
     warning_html = ""
     if breached_apps or breached_workers:
         app_names = ", ".join(filter(None, (str(row.get("authoring_application") or row.get("worker_type") or "").strip() for row in breached_apps))) or "None"
@@ -1939,7 +2000,9 @@ def build_digest(data, included_sections=None):
     worker_statistics_html = warning_html + '<h4 style="margin:0 0 7px;">Authoring applications</h4>' + _table(["#", "Application", "Worker Type", "Total", "Failed", "Success", "Fail %", "Captured"], app_rows) + _classic_outlook_gap() + '<h4 style="margin:0 0 7px;">Worker nodes</h4>' + _table(["#", "Worker", "Total", "Failed", "Success", "Fail %", "Captured"], worker_rows)
     email_wvs_queues = [row for row in wvs_queue_summary if int(row.get("ready_jobs", 0) or 0) > 0 or int(row.get("executing_jobs", 0) or 0) > 0]
     ready_levels = _ready_job_levels()
-    wvs_captured = _format_ops_datetime(wm.get("wvs_summary_captured_at"))
+    wvs_captured = _format_ops_datetime(
+        wm.get("wvs_summary_captured_at"), "IST", target_timezone="IST",
+    )
     wvs_rows = [[
         str(i), _esc(row.get("queue_name")), _severity_badge(row.get("ready_jobs", 0), _ready_job_severity(row.get("ready_jobs", 0), ready_levels)),
         _badge(row.get("executing_jobs", 0), "executing"), _esc(wvs_captured),
@@ -1971,7 +2034,7 @@ def build_digest(data, included_sections=None):
 
     onr_pointer = _stale_indicator("Cache not updated for more than 3 working days") if onr_hours is not None and onr_hours > 72 else ""
     gap_rows = [["1", _link(_format_ops_datetime(latest_onr.get("last_modified")), ONR_DOC_URL) + onr_pointer, "", _badge(onr_age, "gap"), _link(latest_onr.get("file_name"), ONR_DOC_URL)]] if latest_onr else []
-    gap_rows += [[str(i + 1), _link(_format_ops_datetime(gap["from"]), ONR_DOC_URL), _link(_format_ops_datetime(gap["to"]), ONR_DOC_URL), _badge(_duration_days_hours(gap["hours"]), "gap"), _link(f'{gap["previous_file"]} -> {gap["next_file"]}', ONR_DOC_URL)] for i, gap in enumerate(data["onr_gaps"], 1)]
+    gap_rows += [[str(i + 1), _link(_format_ops_datetime(gap["from"]), ONR_DOC_URL), _link(_format_ops_datetime(gap["to"]), ONR_DOC_URL), _badge(_duration_days_hours(gap["hours"]), "gap"), _link(f'{gap["previous_file"]} -> {gap["next_file"]}', ONR_DOC_URL)] for i, gap in enumerate(data["onr_gaps"][:1], 1)]
     onr_start, onr_end = data.get("onr_week_window", _week_window(generated.date()))
     failed_esi_note = (
         "Rows are grouped by DCN: the DCN-level failure appears first, "
@@ -1979,7 +2042,7 @@ def build_digest(data, included_sections=None):
     )
 
     section_specs = [
-        ("incident_register", _section("Unified Incident Action Register", "Active incidents consolidated with linked PTC status, Azure environment/status, and only the latest support communication", _table(["#", "Incident", "Description", "PTC case", "Azure user story", "Support email correlation", "Communication date", "Age", "Required action"], correlated_rows, "No active correlated records found.", column_widths={"#": "3%", "incident": "9%", "description": "17%", "ptc case": "10%", "azure user story": "15%", "support email correlation": "17%", "communication date": "12%", "age": "4%", "required action": "13%"}), SNOW_AUTOMATION_URL)),
+        ("incident_register", _section("Unified Incident Action Register", "Active incidents consolidated with linked PTC status, Azure environment/status, and only the latest support communication", _table(["#", "Incident", "Description", "PTC case", "Azure user story", "Support email correlation", "Communication date", "Age", "Required action"], correlated_rows, "No active correlated records found.", column_widths={"#": "3%", "incident": "9%", "description": "17%", "ptc case": "10%", "azure user story": "15%", "support email correlation": "17%", "communication date": "12%", "age": "4%", "required action": "13%"}, pinned_header=True), SNOW_AUTOMATION_URL)),
         ("support_emails", _section("Support Emails - Unlinked Action Required", f"Only email chains not represented in the Unified Incident Action Register; details are for {data['action_day']:%d-%b-%Y}", support_html, PTC_AUTOMATION_URL)),
         ("azure_stories", _section("Azure User Stories Requiring Follow-Up", "All active Azure stories, including PROD stories and incident associations found in SNOW work notes", _table(["#", "Story", "Title", "Environment", "Incident", "Owner", "Status", "Action"], story_rows, "No active Azure stories require follow-up."), AZURE_STORIES_URL)),
         ("integration_failures", _section("PROD Integration Failures - OPS and WM", f"PROD-only failure details from {data['window_start']:%d-%b-%Y} through {data['window_end']:%d-%b-%Y}", _table(["#", "Source", "Time", "Env", "Integration", "Object", "Error", "Action"], failure_rows), TRANSACTION_URL)),
@@ -2022,20 +2085,21 @@ def build_digest(data, included_sections=None):
             'successfully sent digest establishes a baseline.</div>'
         )
 
-    subject = f"[{str(ENV).upper()}] [OPS {period_label}] Command Center Daily Digest - {generated:%d %b %Y}"
+    subject = _digest_subject(data["period"])
+    outlook_switch_html = '''<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#eef6ff" style="margin:0 0 12px;background:#eef6ff;border:1px solid #91b9dd;border-left:6px solid #0f6cbd;border-collapse:collapse;"><tr><td valign="top" style="padding:12px 14px;color:#17324d;font-size:11px;line-height:16px;"><strong style="font-size:12px;">For the best viewing experience, use new Outlook.</strong><br><span style="color:#536b80;">In classic Outlook, turn on <strong>Try the new Outlook</strong> in the upper-right corner.</span></td><td width="330" align="right" valign="middle" style="padding:8px 10px;"><img src="cid:digest-switch-new-outlook" width="320" height="110" alt="How to switch on new Outlook" style="display:block;width:320px;height:110px;max-width:100%;border:0;"></td></tr></table>''' if show_outlook_switch else ""
     html_body = f'''<!doctype html><html xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><head><meta charset="utf-8"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><!--[if gte mso 9]><xml><o:OfficeDocumentSettings><o:AllowPNG/><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><![endif]--><style>
 :root {{ color-scheme:light only; supported-color-schemes:light; }}
 body,.mail-bg {{ background:#e7eff6 !important;color:#1f3347 !important; }}
 .kpi-strip {{ background:#e7eff6 !important; }}
-.kpi-card,.detail-body,.digest-section {{ background:#ffffff !important;background-image:linear-gradient(#ffffff,#ffffff) !important;color:#1f3347 !important; }}
-.kpi-card .kpi-label {{ color:#17324d !important; }}
-.kpi-card .muted {{ color:#536b80 !important; }}
+.kpi-info,.detail-body,.digest-section {{ background:#ffffff !important;background-image:linear-gradient(#ffffff,#ffffff) !important;color:#1f3347 !important; }}
+.kpi-info .kpi-label {{ color:#17324d !important; }}
+.kpi-info .muted {{ color:#536b80 !important; }}
 .table-scroll {{ scrollbar-color:#8395a7 #e8eff6; }}
 a {{ color:#006fc9; }}
-[data-ogsc] .kpi-card,[data-ogsc] .detail-body,[data-ogsc] .digest-section {{ background:#ffffff !important;background-image:linear-gradient(#ffffff,#ffffff) !important;color:#1f3347 !important; }}
-[data-ogsc] .kpi-card .kpi-label {{ color:#17324d !important; }}
-[data-ogsc] .kpi-card .muted {{ color:#536b80 !important; }}
-</style></head><body class="mail-bg" bgcolor="#e7eff6" style="margin:0;background:#e7eff6;font-family:Segoe UI,Arial,sans-serif;color:#1f3347;"><div style="max-width:1180px;margin:0 auto;padding:18px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#1f4e78" style="background:#1f4e78;border:2px solid #163a63;border-collapse:collapse;"><tr><td align="center" style="padding:18px 20px 9px;color:#ffffff;font-size:21px;font-weight:800;">VCE Windchill Support Operations - {period_label} Digest</td></tr><tr><td align="center" style="padding:8px 20px 13px;color:#e7f1fa;font-size:11px;border-top:1px solid #7997b5;">Generated {generated:%d-%b-%Y %H:%M IST} | Support action date: {data['action_day']:%d-%b-%Y} | Integration window: {data['window_start']:%d-%b-%Y} to {data['window_end']:%d-%b-%Y}</td></tr></table>{_classic_outlook_gap(12)}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#eef6ff" style="margin:0 0 12px;background:#eef6ff;border:1px solid #91b9dd;border-left:6px solid #0f6cbd;border-collapse:collapse;"><tr><td valign="top" style="padding:12px 14px;color:#17324d;font-size:11px;line-height:16px;"><strong style="font-size:12px;">For the best viewing experience, use new Outlook.</strong><br><span style="color:#536b80;">In classic Outlook, turn on <strong>Try the new Outlook</strong> in the upper-right corner.</span></td><td width="330" align="right" valign="middle" style="padding:8px 10px;"><img src="cid:digest-switch-new-outlook" width="320" height="110" alt="How to switch on new Outlook" style="display:block;width:320px;height:110px;max-width:100%;border:0;"></td></tr></table><div class="kpi-strip" style="background:#e7eff6;padding:15px 12px 20px;border:1px solid #aebfd0;margin-bottom:12px;">{_kpi_rows(cards)}</div>{change_summary_html}{''.join(sections)}<div class="muted" style="padding:15px;text-align:center;color:#536b80;font-size:9px;">Generated from Command Center, Operations Center and Windchill Monitoring. Tables are constrained where supported; use each tracker link for live status.</div></div></body></html>'''
+[data-ogsc] .kpi-info,[data-ogsc] .detail-body,[data-ogsc] .digest-section {{ background:#ffffff !important;background-image:linear-gradient(#ffffff,#ffffff) !important;color:#1f3347 !important; }}
+[data-ogsc] .kpi-info .kpi-label {{ color:#17324d !important; }}
+[data-ogsc] .kpi-info .muted {{ color:#536b80 !important; }}
+</style></head><body class="mail-bg" bgcolor="#e7eff6" style="margin:0;background:#e7eff6;font-family:Segoe UI,Arial,sans-serif;color:#1f3347;"><div style="max-width:1180px;margin:0 auto;padding:18px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#1f4e78" style="background:#1f4e78;border:2px solid #163a63;border-collapse:collapse;"><tr><td align="center" style="padding:18px 20px 9px;color:#ffffff;font-size:21px;font-weight:800;">VCE Windchill Support Operations - {period_label} Digest</td></tr><tr><td align="center" style="padding:8px 20px 13px;color:#e7f1fa;font-size:11px;border-top:1px solid #7997b5;">Generated {generated:%d-%b-%Y %H:%M IST} | Support action date: {data['action_day']:%d-%b-%Y} | Integration window: {data['window_start']:%d-%b-%Y} to {data['window_end']:%d-%b-%Y}</td></tr></table>{_classic_outlook_gap(12)}{outlook_switch_html}<div class="kpi-strip" style="background:#e7eff6;padding:0;border:1px solid #aebfd0;margin-bottom:8px;">{_kpi_rows(cards)}</div>{change_summary_html}{''.join(sections)}<div class="muted" style="padding:15px;text-align:center;color:#536b80;font-size:9px;">Generated from Command Center, Operations Center and Windchill Monitoring. Tables are constrained where supported; use each tracker link for live status.</div></div></body></html>'''
     return {"subject": subject, "html": html_body}
 
 

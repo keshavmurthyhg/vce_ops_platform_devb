@@ -44,6 +44,7 @@ from windchill_monitoring.module.edge_manager import (
     SELENIUM_COMMAND_TIMEOUT,
     ensure_edge_debug_ready,
     fresh_edge_for_tracker,
+    prepare_tracker_driver,
 )
 from common.tracker_timing_preferences import tracker_timing
 from common.utils.automation_download_organizer import archive_tracker_export
@@ -85,6 +86,7 @@ def _build_nonblocking_driver():
     options.add_experimental_option("debuggerAddress", f"127.0.0.1:{DEBUG_PORT}")
     service = Service(popen_kw={"close_fds": True})
     driver = webdriver.Edge(options=options, service=service)
+    prepare_tracker_driver(driver)
 
     executor = driver.command_executor
     client_config = getattr(executor, "_client_config", None)

@@ -19,6 +19,81 @@ from selenium.common.exceptions import StaleElementReferenceException
 LARGE_SEQUENCE_GAP_THRESHOLD = 10
 
 
+def _js_click(driver, element):
+    """Click a Windchill control, falling back to DOM click when needed."""
+    try:
+        element.click()
+    except Exception:
+        driver.execute_script("arguments[0].click();", element)
+
+
+def _wait_for_element(driver, script, *, timeout=30, label="Windchill control"):
+    """Wait for a DOM lookup without depending on the removed automation module."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        element = driver.execute_script(script)
+        if element is not None:
+            return element
+        time.sleep(0.25)
+    raise RuntimeError(f"{label} did not load")
+
+
+def _open_advanced_search(driver):
+    """Open Windchill's Advanced Search form in the existing debug session."""
+    drawer_is_open = bool(driver.execute_script(r"""
+const tab=document.getElementById('object_search_navigation__advancedNavigation');
+if(!tab) return false;
+const rect=tab.getBoundingClientRect(), style=getComputedStyle(tab);
+return rect.width>0 && rect.height>0 && style.display!=='none' && style.visibility!=='hidden';
+"""))
+    if not drawer_is_open:
+        drawer = _wait_for_element(
+            driver,
+            "return document.getElementById('object_search_navigation_nav');",
+            label="Windchill Search drawer",
+        )
+        _js_click(driver, drawer)
+
+    _wait_for_element(driver, r"""
+const element=document.getElementById('object_search_navigation__advancedNavigation');
+if(!element) return null;
+const rect=element.getBoundingClientRect(), style=getComputedStyle(element);
+return rect.width>0 && rect.height>0 && style.display!=='none' && style.visibility!=='hidden'
+  ? element : null;
+""", label="Windchill Advanced Search tab")
+
+    activated = driver.execute_script(r"""
+const panel=window.Ext && Ext.getCmp('object_search_navigation');
+const tab=window.Ext && Ext.getCmp('advancedNavigation');
+if(!panel || !tab) return false;
+panel.setActiveTab(tab);
+return Boolean(panel.activeTab && panel.activeTab.id === 'advancedNavigation');
+""")
+    if not activated:
+        raise RuntimeError("Windchill could not activate the Advanced Search tab")
+
+    has_keyword = driver.execute_script(
+        "return !!document.getElementById('keywordkeywordField_SearchTextBox')"
+    )
+    if not has_keyword:
+        restart = driver.execute_script(
+            "const box=document.getElementById('startNewSearchLink') || "
+            "document.getElementById('editSearchCriteriaLink');"
+            "return box && (box.querySelector('a') || box)"
+        )
+        if restart is not None:
+            _js_click(driver, restart)
+
+    return _wait_for_element(driver, r"""
+const root=document.getElementById('advancedNavigation-contentDiv');
+const keyword=document.getElementById('keywordkeywordField_SearchTextBox');
+if(!root || !keyword) return null;
+const rect=keyword.getBoundingClientRect(), style=getComputedStyle(keyword);
+return rect.width>0 && rect.height>0 && style.display!=='none' && style.visibility!=='hidden'
+  ? root : null;
+""", timeout=60, label="Windchill Advanced Search form")
+
+
 def _add_created_on_criterion(driver, date_from, date_to, timeout=30):
     """Select Created On through Windchill's editable attribute dropdown."""
     def input_value(field):
@@ -157,8 +232,6 @@ for(const type of ['mousedown','mouseup','click']) {
 
 def submit_failed_dates_advanced_search(driver, date_from, date_to):
     """Build and submit a fresh Change Notice search, never a saved search."""
-    from Windchill_automation.module.wc_advanced_search import _open_advanced_search
-    from Windchill_automation.module.wc_search import _js_click
     from dcn_analytics.module.logic.dcn_saved_search_scraper import (
         _submit_created_on_date_window,
     )

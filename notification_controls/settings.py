@@ -47,11 +47,11 @@ DIGEST_SECTIONS = {
 DIGEST_SECTION_PERIODS = {"none", "morning", "evening", "both"}
 DIGEST_MEMBER_PERIODS = ("morning", "evening")
 MONTHLY_CHARTS = {
-    "incidents": "Incidents by status",
-    "ptc_cases": "PTC cases by status",
-    "azure_bugs": "Azure bugs by status",
-    "azure_stories": "Azure user stories by status",
-    "integration_failures": "PROD integration failures by integration (OPS + WM)",
+    "incidents": "Incidents",
+    "ptc_cases": "PTC cases",
+    "azure_bugs": "Azure bugs",
+    "azure_stories": "Azure user stories",
+    "integration_failures": "Int. failures (OPS + WM)",
 }
 MONTHLY_CHART_TYPES = {
     "bar": "Bar", "stacked_bar": "Stacked bar", "pie": "Pie",
@@ -114,7 +114,8 @@ ALERT_DEFINITIONS = {
             "frequency": "twice_daily", "freshness_minutes": 60,
             "morning": {"enabled": True, "time": "08:00"},
             "evening": {"enabled": False, "time": "14:50"},
-        }, "criteria": {}, "sections": {key: "both" for key in DIGEST_SECTIONS},
+        }, "criteria": {}, "show_outlook_switch_animation": True,
+        "sections": {key: "both" for key in DIGEST_SECTIONS},
         "section_labels": DIGEST_SECTIONS,
         "manual_action_label": "Run Daily Digest Now",
         "preview_action_label": "Preview HTML",
@@ -207,6 +208,16 @@ def validate_alerts(alerts):
                     value = int(value)
             rule["value"] = value
         if key in ("command_daily_digest", "command_summary"):
+            if key == "command_daily_digest":
+                show_switch = supplied.get(
+                    "show_outlook_switch_animation",
+                    definition["show_outlook_switch_animation"],
+                )
+                if type(show_switch) is not bool:
+                    raise ValueError(
+                        "command_daily_digest: Outlook switch animation must be true or false."
+                    )
+                target["show_outlook_switch_animation"] = show_switch
             available_sections = DIGEST_SECTIONS if key == "command_daily_digest" else MONTHLY_CHARTS
             supplied_sections = dict(supplied.get("sections") or definition["sections"])
             if key == "command_daily_digest":
